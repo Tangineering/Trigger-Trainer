@@ -26,8 +26,8 @@ How to use it:
   `docs/DECISIONS.md`.
 
 ```yaml
-next_id: WQ-054
-updated: 2026-10-29
+next_id: WQ-056
+updated: 2026-10-31
 ```
 
 ## Index
@@ -45,6 +45,8 @@ updated: 2026-10-29
 | WQ-043 | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
 | WQ-047 | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
 | WQ-049 | Run the browser suites (smoke, roundtrip) in GitHub Actions | P2 | S | queued | — | hygiene |
+| WQ-054 | Session summary names the drill and drops the qualifier notes (D-140) | P2 | S | queued | — | ui |
+| WQ-055 | Pause button beside the gear with a minimal pause menu (D-141) | P2 | M | queued | — | ui |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -632,6 +634,118 @@ pause / Settings screen instead of training on. The existing pause path is `setE
   Pixel 11 or S20+: normal use never opens Settings by itself, including after a return from the background.
 
 **Verification.** The smoke section; `npm test` output and the owner's two reports in the completion entry.
+
+---
+
+### WQ-054 — Session summary names the drill and drops the qualifier notes (D-140)
+
+- **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** any
+- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-140)
+- **Depends on:** — · **Blocks:** —
+
+**Context.** Ricky (2026-10-31): the session summary should say which drill was performed, and the "(reps with no
+alarm)"-style notes are clutter even though they are correct. Today `showSummary()` (`index.html:1407`) builds a
+table whose first row is **Time**; nothing on the summary names the drill, so a Bill Drill session and a Freestyle
+session look alike. Almost every label carries a qualifier: `of N shots with no alarm` on the Clean / Moved / Jerked
+rows, `(no alarm)` on the two movement rows, `(not graded below)`, `(all shots)`, `(finger off the frame)`
+(`index.html:1414`–1425). The drill results overlay has the same habit: `lowReadyRows()` writes "Average reaction
+(reps with no alarm)" and "Best reaction (reps with no alarm)" (`index.html:784`–785) and `showDrillResult()` writes
+"Best average reaction this session (runs with no alarm)" (`index.html:763`). The rule behind the qualifiers is
+D-45 (grades and movement figures cover only shots fired with no alarm) and stays; only the wording goes.
+
+**Scope.**
+- `index.html` only; the engine stays at 0.18.0 and no recording row changes.
+- `showSummary()`: add a first row **Drill** with the name of the selected drill (`DRILL_MODES` name for `drillSel`,
+  "Freestyle" for `freestyle`; with a class code on Low Ready, "Low Ready · class CODE" as the start button
+  reads, `renderDrillBtn`). When `engine.state.drillRuns` holds runs of other drills (the drill was changed in the
+  session through **Change drill**), list every distinct drill in the order first run, the current one last, so the
+  row never hides a drill that produced results. Add a **Drill runs** row (count of `drillRuns`) only when it is
+  greater than zero.
+- Shorten the summary labels: "Shots fired during an alarm", "Clean", "Moved", "Jerked", "Average movement during the
+  press", "Steadiest shot", "Most common miss", "Movement alarms", "180 violations"; the percentages stay on the three
+  grade rows. One `help` line under `#sumTable` (not under the plot; `#sumPlotNote` keeps its job) states the D-45 rule
+  once: "Grades and movement figures cover the N shots fired with no alarm." (N = `m.graded`; "—" wording when there
+  are none). Record the wording as a `Claude (proposed)` decision row (number from `python scripts/wq.py next`).
+- Drill results overlay: "Average reaction", "Best reaction", "Best average reaction this session"; the **With alarm**
+  row that already follows explains itself. "Best clean total this session" stays (one word, no bracket).
+- `docs/CLASS_USE.md` lines 119–124 (the **Finish** paragraph) name the Drill row; `CLAUDE.md` gets an append-only
+  `## WQ-054` block under the WQ-051 block; `CHANGELOG.md` Unreleased gets one user-facing line.
+- Out of scope: the pause menu and its **Finish** (WQ-055); the engine's `summarize()`; the plot; the results overlay's
+  per-rep rows. Touches `index.html`: do not run in parallel with WQ-050 or WQ-055.
+
+**Acceptance.**
+- `tests/smoke.js`: the existing summary checks (`tests/smoke.js:333`–351) still pass with the new labels (line 344,
+  "summary percentages say they cover the 2 shots with no alarm", now reads the help line); a new check opens the
+  summary during a Bill Drill session and finds a first row "Drill" / "Bill Drill", and after **Change drill** to
+  Freestyle with the Bill run kept, "Bill Drill · Freestyle" and "Drill runs" / "1"; a Freestyle session shows
+  "Drill" / "Freestyle" and no Drill runs row; no `#sumRows` cell contains "no alarm" or "(".
+- The Low Ready results overlay shows "Average reaction" and "Best reaction" with no bracket (the WQ-028 smoke section
+  is updated where it reads those labels).
+- `npm test` passes; every recording replays to identical events; engine `VERSION` unchanged.
+
+**Verification.** `npm test`; a screenshot of the summary for a drill session in `docs/screenshots/wq-054/`; the
+completion entry lists the labels before and after.
+
+---
+
+### WQ-055 — Pause button beside the gear with a minimal pause menu (D-141)
+
+- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** any
+- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-141)
+- **Depends on:** — · **Blocks:** —
+
+**Context.** Ricky (2026-10-31): the trainer screen gets a pause button right next to the settings button, opening a
+pause menu with **Resume**, **Reset drill** (stay on the screen, reset all statistics and drill timers), **Finish**
+(the session summary) and **New session** (back to the start screen); no descriptions, keep the screen minimal. Today
+the gear `#gear` (`index.html:231`, aria-label "Settings and pause", CSS `index.html:108`) is the only way to pause:
+`openSettings` (`index.html:1341`) opens `#settingsOv`, whose header says "(training paused)" and offers **Resume**
+(`#doneBtn`) and **Finish** (`#finishBtn`, handler `index.html:1438`). The pause itself comes from `tick()`:
+`setEnginePaused(!running || settingsOpen || summaryOpen || drillResOpen || …)` (`index.html:1047`), and
+`setEnginePaused` (`index.html:884`) logs the `['p', t, 0|1]` row and re-anchors a shared run on resume. A pause
+cancels an active drill run (`setPaused(true)` → `drillCancel`, D-98 e / D-107) and leaves a fresh standby, so a
+resumed drill waits for the finger on the frame and a new delay. The reset pieces exist: Settings **Reset stats &
+target** (`index.html:1266`: `engine.resetStats()`, `sessionT0`, `renderStats`, `drawTarget`), and `beginDrillRun(t)`
+(`index.html:728`) starts a fresh run with a new seed (Restore defaults already calls it while running). **New
+session** is the `#sumNew` handler (`index.html:1446`: reset stats, `sessionT0 = 0`, `classCode = ''`, `leaveToStart()`).
+
+**Scope.**
+- `index.html` only; the engine stays at 0.18.0 and no new row is logged (the pause is already the `p` row; a reset
+  logs the existing `r` row through `beginDrillRun`).
+- Markup: a `#pauseBtn` (`class="ui"`, aria-label "Pause", the ⏸ glyph or an inline SVG, same 40 px round style as
+  `#gear`) placed next to the gear inside `#readout` (`index.html:221`; the `.lh` row-reverse rule keeps both at the
+  rear of the slide). The gear's aria-label becomes "Settings". A sixth overlay `#pauseOv` (`class="ov ui"`,
+  `role="dialog" aria-modal="true"`, labelled by an `h1` "Paused") holding only four stacked buttons in this order:
+  **Resume** (`.primary`), **Reset drill**, **Finish**, **New session**. No help text.
+- Behaviour: `#pauseBtn` opens `#pauseOv` (during a recording the recording continues; a `p` row is logged as today).
+  `tick()` adds `pauseOpen` to the `setEnginePaused` condition, so the engine pauses and the alarm stops while the
+  menu is open and an active drill run is cancelled as with Settings. **Resume** closes the menu. **Reset drill**
+  does what **Reset stats & target** does, then `beginDrillRun(now())` (a fresh run and seed; Freestyle: stats only),
+  and closes the menu. **Finish** closes the menu and calls `showSummary()` (the Settings **Finish** keeps working).
+  **New session** does exactly what `#sumNew` does (shared helper; the class code is cleared, D-139). The start screen,
+  the Settings header text and the Settings **Resume** / **Finish** buttons are unchanged.
+- `window.__tdt()` adds `pauseOpen`. The WQ-044 smoke check on labelled modal dialogs (`tests/smoke.js:2123`) adds
+  `pauseOv`; the aria-label check (`tests/smoke.js:2135`) reads the gear's new label and the pause button's.
+- Hub files (append-only blocks): `CLAUDE.md` `## WQ-055` block under WQ-054's; `docs/CLASS_USE.md` lines 109–124
+  mention the pause button (the pause cancels a drill run, as Settings does); `CHANGELOG.md` Unreleased line;
+  `docs/DECISIONS.md` rows for anything decided beyond this text (`Claude (proposed)`, numbers from
+  `python scripts/wq.py next`), for example the glyph and the button order if changed.
+- Out of scope: the summary's content (WQ-054); removing **Finish** from Settings (a Ricky decision); any engine
+  change. Touches `index.html`: do not run in parallel with WQ-050 or WQ-054.
+
+**Acceptance.**
+- Agent-verifiable, a new `WQ-055` smoke section: tapping `#pauseBtn` while armed opens `#pauseOv`, `__tdt().paused`
+  is true, a sounding alarm stops and an active Bill run is cancelled (`drill.phase` standby, `dueSet` false);
+  **Resume** closes it and the engine runs again; **Reset drill** after one shot leaves `shots` 0, `violations` 0,
+  `drillRuns` 0 and a fresh run in standby, with the menu closed and `running` still true; **Finish** opens
+  `#summaryOv`; **New session** returns to `#startOv` with `running` false, stats 0 and `classCode` empty. The two
+  buttons are both visible and at least 40 px apart at 844×390 landscape, right- and left-handed (no overlap with
+  `#recPill` or `#motionBanner` when shown). The WQ-044 checks pass with the sixth dialog. `npm test` passes; every
+  recording replays to identical events; engine `VERSION` unchanged.
+- Owner-verifiable: iPhone 15 and Pixel 11, deployed page: the pause button is reachable with the off hand during a
+  drill without touching the frame strip; each of the four buttons does what its name says.
+
+**Verification.** The smoke section; screenshots of the trainer screen (both hands) and the menu in
+`docs/screenshots/wq-055/`; the owner's report in the completion entry.
 
 ---
 
