@@ -45,7 +45,7 @@ updated: 2026-10-31
 | WQ-043 | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
 | WQ-047 | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
 | WQ-049 | Run the browser suites (smoke, roundtrip) in GitHub Actions | P2 | S | queued | — | hygiene |
-| WQ-054 | Session summary names the drill and drops the qualifier notes (D-140) | P2 | S | queued | — | ui |
+| WQ-054 | Drop the qualifier notes from the summary and the drill results (D-140) | P2 | S | queued | — | ui |
 | WQ-055 | Pause button beside the gear with a minimal pause menu (D-141) | P2 | M | queued | — | ui |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
@@ -637,16 +637,15 @@ pause / Settings screen instead of training on. The existing pause path is `setE
 
 ---
 
-### WQ-054 — Session summary names the drill and drops the qualifier notes (D-140)
+### WQ-054 — Drop the qualifier notes from the summary and the drill results (D-140)
 
 - **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** any
-- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-140)
+- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-140) · **Updated:** 2026-10-31 by the same session (Ricky:
+  the drill name is already in the results screen's title, so the Drill row is dropped; the item is the wording change only)
 - **Depends on:** — · **Blocks:** —
 
-**Context.** Ricky (2026-10-31): the session summary should say which drill was performed, and the "(reps with no
-alarm)"-style notes are clutter even though they are correct. Today `showSummary()` (`index.html:1407`) builds a
-table whose first row is **Time**; nothing on the summary names the drill, so a Bill Drill session and a Freestyle
-session look alike. Almost every label carries a qualifier: `of N shots with no alarm` on the Clean / Moved / Jerked
+**Context.** Ricky (2026-10-31): the "(reps with no alarm)"-style notes are clutter even though they are correct.
+Today `showSummary()` (`index.html:1407`) builds the session summary table, and almost every label carries a qualifier: `of N shots with no alarm` on the Clean / Moved / Jerked
 rows, `(no alarm)` on the two movement rows, `(not graded below)`, `(all shots)`, `(finger off the frame)`
 (`index.html:1414`–1425). The drill results overlay has the same habit: `lowReadyRows()` writes "Average reaction
 (reps with no alarm)" and "Best reaction (reps with no alarm)" (`index.html:784`–785) and `showDrillResult()` writes
@@ -654,13 +653,9 @@ rows, `(no alarm)` on the two movement rows, `(not graded below)`, `(all shots)`
 D-45 (grades and movement figures cover only shots fired with no alarm) and stays; only the wording goes.
 
 **Scope.**
-- `index.html` only; the engine stays at 0.18.0 and no recording row changes.
-- `showSummary()`: add a first row **Drill** with the name of the selected drill (`DRILL_MODES` name for `drillSel`,
-  "Freestyle" for `freestyle`; with a class code on Low Ready, "Low Ready · class CODE" as the start button
-  reads, `renderDrillBtn`). When `engine.state.drillRuns` holds runs of other drills (the drill was changed in the
-  session through **Change drill**), list every distinct drill in the order first run, the current one last, so the
-  row never hides a drill that produced results. Add a **Drill runs** row (count of `drillRuns`) only when it is
-  greater than zero.
+- `index.html` only; the engine stays at 0.18.0 and no recording row changes. No new row on the summary: the drill
+  results screen already carries the drill name in its title (`#drillResTitle`), and the session summary stays as it is
+  apart from the wording.
 - Shorten the summary labels: "Shots fired during an alarm", "Clean", "Moved", "Jerked", "Average movement during the
   press", "Steadiest shot", "Most common miss", "Movement alarms", "180 violations"; the percentages stay on the three
   grade rows. One `help` line under `#sumTable` (not under the plot; `#sumPlotNote` keeps its job) states the D-45 rule
@@ -668,23 +663,21 @@ D-45 (grades and movement figures cover only shots fired with no alarm) and stay
   are none). Record the wording as a `Claude (proposed)` decision row (number from `python scripts/wq.py next`).
 - Drill results overlay: "Average reaction", "Best reaction", "Best average reaction this session"; the **With alarm**
   row that already follows explains itself. "Best clean total this session" stays (one word, no bracket).
-- `docs/CLASS_USE.md` lines 119–124 (the **Finish** paragraph) name the Drill row; `CLAUDE.md` gets an append-only
-  `## WQ-054` block under the WQ-051 block; `CHANGELOG.md` Unreleased gets one user-facing line.
-- Out of scope: the pause menu and its **Finish** (WQ-055); the engine's `summarize()`; the plot; the results overlay's
-  per-rep rows. Touches `index.html`: do not run in parallel with WQ-050 or WQ-055.
+- `docs/CLASS_USE.md` lines 119–124 (the **Finish** paragraph) are checked against the new labels; `CLAUDE.md` gets an
+  append-only `## WQ-054` block under the WQ-051 block; `CHANGELOG.md` Unreleased gets one user-facing line.
+- Out of scope: a drill name on the session summary (Ricky, 2026-10-31: not wanted); the pause menu and its **Finish**
+  (WQ-055); the engine's `summarize()`; the plot; the results overlay's per-rep rows. Touches `index.html`: do not run in parallel with WQ-050 or WQ-055.
 
 **Acceptance.**
 - `tests/smoke.js`: the existing summary checks (`tests/smoke.js:333`–351) still pass with the new labels (line 344,
-  "summary percentages say they cover the 2 shots with no alarm", now reads the help line); a new check opens the
-  summary during a Bill Drill session and finds a first row "Drill" / "Bill Drill", and after **Change drill** to
-  Freestyle with the Bill run kept, "Bill Drill · Freestyle" and "Drill runs" / "1"; a Freestyle session shows
-  "Drill" / "Freestyle" and no Drill runs row; no `#sumRows` cell contains "no alarm" or "(".
+  "summary percentages say they cover the 2 shots with no alarm", now reads the help line); a new check confirms that
+  no `#sumRows` cell contains "no alarm" or "(" and that the help line under the table states the graded count.
 - The Low Ready results overlay shows "Average reaction" and "Best reaction" with no bracket (the WQ-028 smoke section
   is updated where it reads those labels).
 - `npm test` passes; every recording replays to identical events; engine `VERSION` unchanged.
 
-**Verification.** `npm test`; a screenshot of the summary for a drill session in `docs/screenshots/wq-054/`; the
-completion entry lists the labels before and after.
+**Verification.** `npm test`; a screenshot of the summary and of a Low Ready results screen in `docs/screenshots/wq-054/`;
+the completion entry lists the labels before and after.
 
 ---
 
