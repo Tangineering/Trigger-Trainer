@@ -43,5 +43,5 @@ Commits: <hashes + one-line subjects, on branch wq-NNN>
 What was done: <2–6 sentences naming files/functions>
 Deviations: <what differs from the item and why; "None" only if truly none>
 Verification: <commands run and results, verbatim counts; what was NOT run>
-Follow-ups: <proposed new queue items, each with a one-line context; or "none">
+Follow-ups: <proposed new queue items, each with a 1–5 word name and a one-line context; or "none">
 ```

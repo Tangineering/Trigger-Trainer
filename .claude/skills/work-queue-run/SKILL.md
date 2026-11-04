@@ -170,7 +170,7 @@ For each finished item:
 
 1. Write the `docs/WORK_COMPLETED.md` entry in a scratch file using that file's
    template, filled from the agent's report and your own verification.
-   Preserve the item's ID and title; the "Deviations" field is mandatory
+   Preserve the item's ID, name and title; the "Deviations" field is mandatory
    and "None" must be earned.
 2. `python scripts/wq.py archive WQ-NNN --entry <scratch file>` — it cuts
    the item's section, drops its index row, prepends the entry (newest
@@ -185,11 +185,14 @@ For each finished item:
 
 ## 6. Round report
 
-End the round with a short report to the owner: items archived (ID +
-outcome, and which model ran each agent — see `MODELS.md` rule 5), items
+End the round with a short report to the owner: items archived (ID, name
+and outcome, and which model ran each agent — see `MODELS.md` rule 5), items
 returned to the queue and why, new items raised, open
 `blocked:user` questions (one line each), what `blocked:owner-machine`
-items need run, and the ready set for the next round. If a round untracked
+items need run, and the ready set for the next round. Every `WQ-`, `D-`,
+`Q-` and `I-` reference in the report carries its name ("WQ-014 Fuel Cell
+Voltage", "Q-15 Stack Temperature Limit"); the owner reads the report
+without the documents open. If a round untracked
 files (`git rm --cached`), warn that a `git pull` on another clone deletes
 the working copies and say how to keep them. Keep it under a screen; the
 documents hold the detail.
@@ -209,7 +212,8 @@ round ends (so a surviving `claimed:` row fails):
 - Each `docs/WORK_COMPLETED.md` entry has all eight fields (Closed, Executed
   by, Commits / PR, What was done, Why, Deviations, Verification,
   Follow-ups).
-- The index table matches the item sections (same IDs, same statuses).
+- The index table matches the item sections (same IDs, same statuses,
+  and — when the index has a `Name` column — same names, each 1–5 words).
 - Every `Depends on` target exists in one of the two files.
 
 ## Tools this session may lean on
