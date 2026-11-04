@@ -13,6 +13,10 @@ documents (default: the current directory, then its parents).
     python scripts/wq.py next                              # next free WQ / D / Q / I numbers across
                                                             # every branch (fetches first)
 
+Index columns are found by the header row, so an index with or without the
+`Name` column works; when it has one, `check` requires each name to be 1-5
+words and to match the `### WQ-NNN <Name> — <title>` heading.
+
 Why this exists: hand-edited regexes against the index table are how an
 orchestration session spliced two rows together (an unanchored `| WQ-005 |`
 matched inside another row's "Depends on" cell). Every edit here is
@@ -85,16 +89,31 @@ def _index_row(q, wq):
     return re.search(rf"^\| {wq} \|[^\n]*\n", q, re.M)
 
 
+def _columns(q):
+    """Index header cells, stripped: ['ID', 'Name', 'Title', ..., 'Track'].
+    Read from the header row so an index from before the Name column (7 cells)
+    and one with it (8 cells) both work."""
+    m = re.search(r"^\| ID \|[^\n]*", q, re.M)
+    if not m:
+        sys.exit(f"{QUEUE}: no index header row ('| ID | ...')")
+    return [c.strip() for c in m.group(0).split(" | ")]
+
+
+def _col(q, name):
+    cols = [c.strip("| ") for c in _columns(q)]
+    return cols.index(name) if name in cols else None
+
+
 def _set_status(q, wq, status):
     row = _index_row(q, wq)
     sec = _section(q, wq)
     if not row or not sec:
         sys.exit(f"{wq}: index row or section missing")
     cells = row.group(0).split(" | ")
-    # cells: ['| WQ-NNN', title, pri, size, status, depends, 'track |\n']
-    if len(cells) != 7:
-        sys.exit(f"{wq}: index row does not have 7 cells: {row.group(0)!r}")
-    cells[4] = status
+    # cells: ['| WQ-NNN', (name,) title, pri, size, status, depends, 'track |\n']
+    if len(cells) != len(_columns(q)):
+        sys.exit(f"{wq}: index row does not have {len(_columns(q))} cells: {row.group(0)!r}")
+    cells[_col(q, "Status")] = status
     new_row = " | ".join(cells)
     q = q[:row.start()] + new_row + q[row.end():]
     sec = _section(q, wq)
@@ -215,9 +234,22 @@ def cmd_check(root, args):
     claimed = re.findall(r"^\| (WQ-\d+) \|[^\n]*\| claimed:", q, re.M)
     if claimed and not args.allow_claimed:
         errors.append(f"claimed items present (a round is open): {claimed}")
-    # index status == section status
+    # index status == section status; index name == heading name, 1-5 words
+    status_col, name_col = _col(q, "Status"), _col(q, "Name")
     for wq in set(qi) & set(qs):
-        row = _index_row(q, wq).group(0).split(" | ")[4]
+        cells = _index_row(q, wq).group(0).split(" | ")
+        if len(cells) != len(_columns(q)):
+            errors.append(f"{wq}: index row has {len(cells)} cells, header has {len(_columns(q))}")
+            continue
+        row = cells[status_col]
+        if name_col is not None:
+            name = cells[name_col].strip()
+            head = re.search(rf"^### {wq} (.*?) — ", q, re.M)
+            if not 1 <= len(name.split()) <= 5:
+                errors.append(f"{wq}: name {name!r} is not 1-5 words")
+            elif not head or head.group(1).strip() != name:
+                errors.append(f"{wq}: index name {name!r} != heading name "
+                              f"{head.group(1).strip() if head else None!r} (heading form: '### {wq} <Name> -- <title>', em dash)")
         sec = _section(q, wq)
         st = re.search(r"- \*\*Status:\*\* ([^·\n]*)", sec.group(0)) if sec else None
         if not sec:

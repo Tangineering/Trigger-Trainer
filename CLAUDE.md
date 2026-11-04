@@ -21,6 +21,15 @@ skill. Queue edits get their own `queue:` commits, never bundled into feature co
 `Q`, `I-`) are assigned across all branches** (D-116): take them from `python scripts/wq.py next`, never from your
 own copy of a file; `check` fails when `next_id` is behind any branch.
 
+**Every numbered item has a name**: a 1–5 word noun phrase in Title Case that says what the item is about
+(`Class Code Beeps`, `Pause Menu`). The name sits right after the ID: in the `### WQ-NNN <Name> — …` heading and in
+the `Name` column of every index and log table. **In chat, round reports and any other text addressed to Ricky,
+always write the ID and the name together** — "Q22 Class Low Ready", never a bare "Q22" — so Ricky knows what the
+item is without opening the document. When an item has no name yet (it predates this rule), coin one from its text,
+use it, and add it to the document in the next `queue:` commit. A name is fixed for the item's life; change it only
+when the item's subject changes, and record the change in the item's `Updated` line or Notes. Questions keep their
+hyphenless `Q1`… IDs.
+
 How the queue and the other documents fit together:
 - A queue item is *work*; `docs/OPEN_QUESTIONS.md` holds the *question* behind a `blocked:user` or
   `blocked:owner-machine` item, and the item names the question (`Q-nn`). When the owner answers, the

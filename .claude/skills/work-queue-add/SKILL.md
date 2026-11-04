@@ -32,7 +32,7 @@ Copy this template exactly. Every heading stays, even when the answer is a
 single word.
 
 ```markdown
-### WQ-NNN — <imperative title, under 80 chars>
+### WQ-NNN <Name> — <imperative title, under 80 chars>
 
 - **Status:** queued · **Priority:** P0..P3 · **Size:** S | M | L · **Track:** <track> · **Env:** any | owner-machine | <platform> | browser
 - **Added:** YYYY-MM-DD by <session title or role> · (**Updated:** YYYY-MM-DD by …, when edited)
@@ -82,11 +82,20 @@ repeating it).
   and remote branch) and take the `next WQ-NNN` it prints; then set `next_id`
   to one above it. Never take `next_id` from your own copy of the file: side
   branches add items before they merge, and `next_id` on any one branch
-  lags them. IDs are never reused, even for closed-wontdo items. When the
-  repo keeps numbered companion logs (by default `docs/DECISIONS.md` `D-`,
-  `docs/OPEN_QUESTIONS.md` `Q`, `docs/IDEAS.md` `I-`; the list is `NUMBERED` in
-  `scripts/wq.py`), the same command prints their next free numbers too —
-  use those for the rows an item adds there, for the same reason.
+  lags them. IDs are never reused, even for closed-wontdo items. The same
+  command prints the next free `D-`, `Q-` and `I-` numbers for
+  `docs/DECISIONS.md`, `docs/OPEN_QUESTIONS.md` and `docs/IDEAS.md` (the paths
+  are the `NUMBERED` table in `scripts/wq.py`) — use those for the rows an
+  item adds there, for the same reason.
+- **Name**: a 1–5 word noun phrase in Title Case that names the item's
+  subject, not the action (`Fuel Cell Voltage`, not `Fix Voltage Logging`;
+  the title carries the action). It is how every session refers to the item
+  when it talks to the owner — "WQ-014 Fuel Cell Voltage" — so pick words
+  the owner would recognize without reading the item. Avoid a name another
+  live item already uses. The same rule applies to the `Name` column of a
+  `D-`, `Q-` or `I-` row; a decision that answers a question may reuse the
+  question's name. A name is fixed for the item's life: change it only when
+  the subject changes, and say so in the `Updated` line.
 - **Priority**: P0 = must ship before the next milestone can even start;
   P1 = required for the milestone; P2 = wanted, not gating; P3 = nice to
   have. Do not inflate — an all-P0 queue schedules nothing.
@@ -115,14 +124,15 @@ repeating it).
 ## Then
 
 1. Add the item's row to the **Index** table in priority order, then
-   dependency order within a priority.
+   dependency order within a priority. The row's `Name` cell matches the
+   name in the heading.
 2. Update `updated:` in the YAML block.
 3. If the item came from a completed item's follow-up, cross-reference:
    the completion entry's "Follow-ups" names the new ID, and the new item's
    Context names the completed one.
 4. Run `python scripts/wq.py check` (`--allow-claimed` while a round is
    open), then commit `docs/WORK_QUEUE.md` on its own
-   (message `queue: add WQ-NNN <title>`), so orchestration rounds can diff
+   (message `queue: add WQ-NNN <Name>`), so orchestration rounds can diff
    the queue cleanly. Do not bundle queue edits into feature commits.
 
 ## Numbering across branches
@@ -130,8 +140,8 @@ repeating it).
 The queue is meant to be fed from exploratory side sessions that experiment
 on their own branches and only then write the final brief. Every one of
 those branches holds its own copy of the numbered files, so a number is
-free only if **no branch** uses it. Before assigning any `WQ-` number, or a
-number in one of the companion logs `scripts/wq.py` tracks:
+free only if **no branch** uses it. Before assigning any `WQ-`, `D-`, `Q-`
+or `I-` number:
 
 1. `python scripts/wq.py next` — fetches, scans every ref, prints the next
    free number of each kind and which branch holds the current highest.
