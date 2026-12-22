@@ -354,10 +354,7 @@
       // A sample without rotation rates (no gyroscope, sensor blocked) says nothing about rotation: it is not a rate of
       // 0. Everything integrated from the rates uses the time since the last sample that had them (WQ-062).
       const rot = hasRotation(m), rotGap = st.lastRotT == null ? 0 : m.t - st.lastRotT;
-      if (st.refSet && rotGap > K.ORIENT_GAP_MS) {
-        st.refSet = false; st.dev180 = 0; st.prevW = null;   // orientation since downrange is unknown; must set it again
-        emit({ type: 'downrangeLost', t: m.t });
-      }
+      checkDownrange(m.t);
       const linDt = st.lastMotionT ? Math.min(Math.max(0, (m.t - st.lastMotionT) / 1000), K.MAX_DT_S) : 0;
       st.lastMotionT = m.t; st.motionEvents++;
 
@@ -372,6 +369,15 @@
       st.linNow = lin;
       st.linEMA += (lin - st.linEMA) * emaGain(linDt);
       if (rot) rotation(m, rotGap);
+    }
+
+    /** No rotation data for ORIENT_GAP_MS: the orientation since downrange is unknown, so it must be set again. Checked at
+     *  every sample and every tick: when the stream stops completely no sample comes to notice it, and a 180 alarm could
+     *  not end, because setDownrange() needs fresh data too. */
+    function checkDownrange(t) {
+      if (!st.refSet || t - st.lastRotT <= K.ORIENT_GAP_MS) return;
+      st.refSet = false; st.dev180 = 0; st.prevW = null;
+      emit({ type: 'downrangeLost', t });
     }
 
     /** The rotation half of motion(): m has rates; rotGap = ms since the previous sample that had them (0 = first). */
@@ -822,6 +828,7 @@
       if (st.paused) return;
       if (st.lastMotionT && t - st.lastMotionT > K.STALE_MOTION_MS) st.linEMA = 0;
       if (!rotationFresh(st.lastRotT, t)) st.rotEMA = 0;
+      checkDownrange(t);
 
       const rest = restTouch();
       st.restContact = !!rest;

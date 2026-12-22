@@ -80,7 +80,8 @@ The details that matter when changing it:
   the finger on the frame ends it. The press gives no `shot` event.
 - **Rotation data** (WQ-062): a sample with null rates is not a rate of 0. The engine keeps the time of the last sample
   with rates (`state.lastRotT`, fresh for `K.STALE_MOTION_MS`). Without fresh data a shot is `Not measured` and
-  `setDownrange()` returns `false`.
+  `setDownrange()` returns `false`. After `K.ORIENT_GAP_MS` without rates downrange is cleared; `tick()` checks this too,
+  because a stream that has stopped delivers no sample that could.
 - **Trigger wins** (D-75): a touch that engaged the trigger stays the trigger touch until lifted, even inside the
   frame strip. **One finger** (D-113, D-115): only one touch controls the engine (`resolveControl()`); a second
   finger is ignored until it lifts.

@@ -1031,6 +1031,35 @@ for (const [ua, list] of Object.entries(byDevice)) {
     const on = c.st.alarmReason === '180'; c.rates = 'null'; c.run(1100);
     t('rates turn null during a 180 alarm: downrange is lost after 1 s and the alarm clears with the finger on the frame', on && !c.st.refSet && c.of('downrangeLost').length === 1 && !c.st.alarmActive);
   }
+  for (const held of [false, true]) {
+    const c = mk(); c.frame(); c.eng.setDownrange(c.T); c.a = -120; while (c.st.dev180 < 100 && c.T < 9000) c.step(); c.a = 0; c.run(50);
+    const on = c.st.alarmReason === '180'; c.rates = 'none'; c.run(900);
+    const still = c.st.refSet && c.st.alarmActive && c.eng.setDownrange(c.T) === false;
+    if (held) { c.eng.setPaused(true, c.T); c.run(4000); c.eng.setPaused(false, c.T); c.step(); } else c.run(200);
+    t(`the stream stops completely during a 180 alarm${held ? ', then a pause and a resume' : ''}: downrange is lost after 1 s by the tick alone, the alarm ends`,
+      on && still && !c.st.refSet && c.st.dev180 === 0 && c.of('downrangeLost').length === 1 && (c.run(400), !c.st.alarmActive));
+    c.rates = 'ok'; c.run(100);
+    t('... and it is reported once; Set downrange works again when data is back', c.of('downrangeLost').length === 1 && c.eng.setDownrange(c.T) === true);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('data at trigger contact, none from there through the break: Not measured', c.st.shots.length === 1 && notMeasured(c));
+  }
+  {
+    const c = mk(); c.eng.startDrill(c.T, 'transitions', 5); c.touch([at(1, RP)]);
+    while (c.st.drill.phase !== 'live' && c.T < 9000) c.step();
+    c.off();
+    const shot = () => { for (const dx of [0, 20, 45, 70, 0]) { c.touch([at(2, TP, dx)]); c.run(50); } };
+    shot(); shot(); c.rates = 'none'; c.run(400); const blind = c.st.trig.blind; c.rates = 'ok'; c.run(100); shot();
+    t('Transitions: a stall between two targets that is over before the next pull does not cost the grade',
+      blind && c.st.shots.length === 3 && c.st.shots.every(s => s.grade === 'Clean'));
+  }
+  {
+    const s = { a: 1, b: 1, g: 1 };
+    t('rotation data means all three rates: a sample with one or two null rates has none',
+      TDT.hasRotation(s) && ['a', 'b', 'g'].every(k => !TDT.hasRotation({ ...s, [k]: null }) && !TDT.hasRotation({ a: null, b: null, g: null, [k]: 1 })));
+  }
   {
     // A phone in spec order: a real x/y/z recording with its columns put in spec order (alpha about z, beta about x, gamma about y).
     const f = files.find(x => /pixel-11/.test(x) && /drift|free/.test(x)) || files.find(x => /pixel-11/.test(x));
