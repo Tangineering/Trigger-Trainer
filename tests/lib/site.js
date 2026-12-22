@@ -18,10 +18,11 @@ function release(number, edits = {}) {
   return root;
 }
 
-/** The site as it was at a tag. A shallow clone (GitHub Actions) has no tags, so the tag is fetched when it is missing. */
+/** The site as it was at a tag or a commit (full number). A shallow clone (GitHub Actions) has neither, so it is fetched when it is missing. */
 function past(tag) {
   const git = (...a) => execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }), root = folder();
-  try { git('rev-parse', '--verify', `refs/tags/${tag}`); } catch (e) { git('fetch', '--depth=1', 'origin', `refs/tags/${tag}:refs/tags/${tag}`); }
+  const commit = /^[0-9a-f]{40}$/.test(tag);
+  try { git('cat-file', '-e', commit ? `${tag}^{commit}` : `refs/tags/${tag}`); } catch (e) { git('fetch', '--depth=1', 'origin', commit ? tag : `refs/tags/${tag}:refs/tags/${tag}`); }
   for (const f of git('ls-tree', '--name-only', tag).toString().split('\n').filter(f => /^(index\.html|engine\.js|sw\.js|manifest\.webmanifest|icon.*)$/.test(f))) put(root, f, git('show', `${tag}:${f}`));
   return root;
 }

@@ -71,6 +71,9 @@ class PageBase {
     await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 25, radiusY: 25 })) });
   }
 
+  /* ---- the offline copy; needs { real: true, serviceWorkers: 'allow' } ---- */
+  workerControls(ms = 10000) { return this.page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: ms, polling: 50 }).then(() => true, () => false); }
+
   /* ---- reading the page ---- */
   st() { return this.page.evaluate(() => window.__tdt()); }
   text(sel) { return this.page.textContent(sel); }

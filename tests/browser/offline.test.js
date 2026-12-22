@@ -20,9 +20,9 @@ test('icons', async p => {
 test('offline', { site: () => ({}), serviceWorkers: 'allow', real: true }, async p => {      // the worker is not on the simulated clock
   const { page, ctx, base } = p, line = () => p.text(at.start.version);
   const v0 = await page.evaluate(() => TDT.VERSION), number = await page.evaluate(() => PageLoad.release);
+  if (!check('the worker installed within 10 s (after an edit of a served file: npm run stamp)', await p.workerControls())) return;
   const got = await page.evaluate(async () => {           // Start is not tapped: a student who only opens the page gets the copy too
-    const reg = await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    const reg = await navigator.serviceWorker.getRegistration();
     const keys = await caches.keys(), c = await caches.open(keys[0] || 'none');
     return { script: reg.active && reg.active.scriptURL, regs: (await navigator.serviceWorker.getRegistrations()).length, keys, cached: (await c.keys()).map(q => new URL(q.url)).map(u => u.pathname + u.search).sort() };
   });

@@ -14,7 +14,9 @@
 // when another file does not load. The last script calls PageLoad.complete() before it starts and PageLoad.ready() at its end.
 window.PageLoad = (() => {
 'use strict';
-const RELEASE = document.documentElement.dataset.release, SLOW_MS = 10000, UPDATE_EVERY_MS = 10 * 60 * 1000;
+// The files of this site carry the release number. A browser extension or an in-app browser may insert scripts of its own.
+const RELEASE = document.documentElement.dataset.release, OWN = `script[src$="?v=${RELEASE}"]`, OURS = `${OWN}, link[rel="stylesheet"][href$="?v=${RELEASE}"]`;
+const SLOW_MS = 10000, UPDATE_EVERY_MS = 10 * 60 * 1000;
 let done = false, failed = false, box = null;
 function show(title) {
   if (!box) {                                      // its look does not depend on a style sheet, which may be the missing file
@@ -28,12 +30,12 @@ function show(title) {
 }
 function fail() { failed = true; show('The page did not load completely'); }
 addEventListener('error', e => {                   // a script or a style sheet that did not load
-  if (!done && e.target instanceof Element && e.target.matches('script, link[rel="stylesheet"]')) fail();
+  if (!done && e.target instanceof Element && e.target.matches(OURS)) fail();
 }, true);
-/** True when every script ran to its end and is of the same release as the page (last line of each file, scripts/stamp.js). */
+/** True when every script of the site ran to its end and is of the same release as the page (last line of each file, scripts/stamp.js). */
 function complete() {
   const got = window.TDT_LOADED || {};
-  if ([...document.querySelectorAll('script[src]')].every(s => got[s.getAttribute('src').split('?')[0]] === RELEASE)) return true;
+  if ([...document.querySelectorAll(OWN)].every(s => got[s.getAttribute('src').split('?')[0]] === RELEASE)) return true;
   fail(); return false;
 }
 function ready() { if (failed) return; done = true; if (box) box.remove(); }

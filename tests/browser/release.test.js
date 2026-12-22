@@ -8,7 +8,7 @@ const { release, past, put } = require('../lib/site.js');
 const engine = v => ({ 'engine.js': s => s.replace(/const VERSION = '[^']*'/, `const VERSION = '${v}'`) });
 const WEBKIT = process.env.TDT_ENGINE === 'webkit';
 const opts = root => ({ engine: WEBKIT ? 'webkit' : undefined, real: true, serviceWorkers: 'allow', site: () => ({ root: root(), maxAge: 0 }) });
-const OLD = 'v0.18.1';
+const OLD = 'v0.18.1', V017 = '340fb7bd9b5481c9bada4c98cc13938a2abfdf34';     // V017: a public 0.17.0 build with a worker; it has no tag
 
 // What the phone runs, and which sets it holds.
 const now = p => p.page.evaluate(async () => {
@@ -29,11 +29,11 @@ const installed = (p, number) => p.page.evaluate(async number => {
 async function launch(p, how = {}) { await p.page.close(); p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); await p.page.goto(p.base, how); }
 const refused = async p => ({ message: await p.page.locator(at.load.ov).count() === 1, start: await p.page.isEnabled(at.start.go), works: await p.page.evaluate(() => typeof window.__tdt === 'function') });
 
-async function onOldRelease(p) {
+async function onOldRelease(p, number = '0.18.1') {
   await p.start();
-  await p.page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 200 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 50)); });
+  await p.workerControls();
   const s = await now(p);
-  check('the phone runs the real 0.18.1 release with its worker', s.page === 'old' && s.engine === '0.18.1' && s.worker === 'sw.js?v=0.18.1' && s.sets.join() === 'tdt-0.18.1', s);
+  check(`the phone runs the real ${number} release with its worker`, s.page === 'old' && s.engine === number && s.worker === `sw.js?v=${number}` && s.sets.join() === `tdt-${number}`, s);
 }
 
 test('from 0.18.1', opts(() => past(OLD)), async p => {
@@ -86,6 +86,24 @@ test('bad connection', opts(() => release('1.0.0', engine('9.0.0'))), async p =>
   check('Load it gives the new release, from the phone', s.page === '1.1.0' && s.engine === '9.1.0' && s.works, s);
 });
 
+test('new page, slow scripts', opts(() => release('1.0.0', engine('9.0.0'))), async p => {      // D-164
+  check('installed', await installed(p, '1.0.0'));
+  p.site.root = release('1.1.0', engine('9.1.0')); p.site.fault = f => (f === 'index.html' ? 0 : 'stall');
+  for (const n of ['first', 'second']) { await launch(p); const s = await now(p); check(`the new page arrives but its script does not, ${n} load: the phone runs its stored release, whole`, s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s); }
+  p.own.cutStalled(); p.site.fault = f => (f === 'engine.js' ? 503 : 0); await launch(p); let s = await now(p);
+  check('an error for the script: the stored release too', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  p.site.fault = null; await launch(p); s = await now(p);
+  check('with a good connection the next load gives the new release', s.page === '1.1.0' && s.engine === '9.1.0' && s.works && await installed(p, '1.1.0'), s);
+});
+
+test('return after an old worker', opts(() => past(V017)), async p => {      // a phone that never ran 0.18.1
+  await onOldRelease(p, '0.17.0');
+  p.site.root = release('1.0.0', engine('9.0.0')); await launch(p); let s = await now(p);
+  check('from 0.17.0 to the new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
+  p.site.root = past(OLD); await launch(p); s = await now(p);
+  check('the first load after the return to 0.18.1 has the engine of 0.18.1, not the one of the old cache', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
+});
+
 test('incomplete set', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
   check('installed', await installed(p, '1.0.0'));
   // The server is in the middle of an update: a new list, but still an old icon.
@@ -103,6 +121,14 @@ test('mixed files', opts(() => { const a = release('1.0.0'), b = release('0.9.0'
   check('a page with a script of another release does not start', s.message && !s.start && !s.works, s);
   check('it says what to do', /did not load completely/.test(await p.text(at.load.title)) && await p.onTop(at.load.reload));
   await p.shoot('wq-068', 'load-message');
+});
+
+// A browser extension or an in-app browser can insert scripts of its own.
+const foreign = src => ({ site: () => ({}), init: `new MutationObserver((m, o) => { if (!document.head) return; o.disconnect(); document.head.prepend(Object.assign(document.createElement('script'), { src: '${src}' })); }).observe(document, { childList: true, subtree: true });` });
+if (!WEBKIT) for (const [what, src] of [['that loads', 'data:text/javascript,window.foreign=1'], ['that is blocked', 'http://127.0.0.1:1/x.js']]) test(`foreign script ${what}`, foreign(src), async p => {
+  await p.page.waitForTimeout(300);
+  const n = await p.page.evaluate(() => document.querySelectorAll('script[src]:not([src*="?v="])').length), s = await refused(p);
+  check('it is in the page, and the trainer starts all the same', n === 1 && !s.message && s.start && s.works, [n, s]);
 });
 
 if (!WEBKIT) test('missing file', { site: () => ({}) }, async p => {

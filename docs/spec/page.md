@@ -261,7 +261,8 @@ missing. **Start** is off until the last script has run.
 | A script stops before its last line, or is of another release | The same; the page does not start |
 | The page is not ready after 10 s | "The page is still loading" with **Reload**; it goes away when the page is ready |
 
-`complete()` checks the last line of each script (`TDT_LOADED`) before the last script starts. A new script needs only
+`complete()` checks the last line of each script (`TDT_LOADED`) before the last script starts. It looks only at links with
+the release number of the page, because a browser extension can insert scripts of its own (D-164). A new script needs only
 its link and `npm run stamp`; keep the script that calls `complete()` and `ready()` last.
 
 **Worker.** `sw.js` keeps an offline copy of the site (D-121, D-160).
@@ -271,8 +272,11 @@ its link and `npm run stamp`; keep the script that calls `complete()` and `ready
 - **Set.** The worker installs all files of the release or none. It compares each file with its checksum. The cache is
   `tdt-<release>-<number derived from the list>`.
 - **Page request.** The page comes from the network. After 2.5 s without an answer, or after an error, it comes from the
-  set. A page from the network is not stored.
-- **Other files.** A file is found only by its exact address, which holds the release number. A file that is not in a set
+  set. A page from the network is not stored. The worker answers with it only when the scripts and style sheets of that
+  page have arrived within the same 2.5 s (D-164). A new page without its engine is of no use when a whole release is
+  on the phone.
+- **Other files.** A file is found only by its exact address, which holds the release number. An address without a
+  number, as in releases up to 0.18.1, is never taken from another set. A file that is not in a set
   comes from the network. An icon that the manifest asks for falls back to the set.
 - **Update.** A new worker takes over when its set is complete. The set before it stays until the next release, because a
   page of that release may still be loading. The worker then tells the page its number. If the page is older, the start

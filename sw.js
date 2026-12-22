@@ -13,7 +13,7 @@ const FILES = {
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '7e05d9a20f9af7e2',
+  'index.html': '2d3db7219624da88',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };
 const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache
@@ -51,19 +51,44 @@ self.addEventListener('activate', ev => {
   })());
 });
 
-// The page: from the network when it answers in time and without an error, else from the set. The answer is not stored,
-// because a new page without its scripts is of no use later.
+// The scripts and style sheets of a page from the network, by address. asset() hands each out once.
+const early = new Map();
+// True when each of them is in a set or has arrived. A page without its scripts would only show the load message (D-164).
+async function withScripts(html) {
+  const urls = [];
+  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+    const u = (/^<script/i.test(tag) ? tag.match(/\ssrc="([^"]+)"/i) : /\srel="stylesheet"/i.test(tag) && tag.match(/\shref="([^"]+)"/i) || null);
+    if (u) urls.push(new URL(u[1], self.registration.scope));
+  }
+  return (await Promise.all(urls.filter(u => u.origin === self.location.origin).map(async ({ href }) => {
+    if (await stored(href)) return true;
+    const res = await fetch(href, { cache: 'no-cache' }), body = await res.arrayBuffer();
+    if (res.ok) early.set(href, copy(body, res));
+    return res.ok;
+  }))).every(Boolean);
+}
+
+// The page: from the network when it and its scripts arrive in time and without an error, else from the set. The answer is
+// not stored, because a new page without its scripts is of no use later.
 async function page(ev, req) {
   const cached = await mine('index.html'), net = fetch(req.url, { cache: 'no-cache' });
   if (!cached) { ev.waitUntil(installSet().catch(() => {})); return net; }       // the browser has cleared the cache
-  const whole = net.then(async res => (res.ok && !res.redirected ? copy(await res.blob(), res) : null)).catch(() => null);
+  const whole = net.then(async res => {
+    if (!res.ok || res.redirected) return null;
+    const body = await res.arrayBuffer();
+    return await withScripts(new TextDecoder().decode(body)) ? copy(body, res) : null;
+  }).catch(() => null);
   return await Promise.race([whole, new Promise(ok => setTimeout(ok, PAGE_WAIT_MS, null))]) || cached;
 }
 
+// A file of this set, or of another one by an address that holds a release number. The addresses of 0.18.1 and older hold
+// none, and the cache of an even older worker may have another engine under the same address.
+const stored = async href => await caches.match(href, { cacheName: CACHE }) || (new URL(href).searchParams.has('v') ? caches.match(href) : undefined);
+
 // Every other file: only by its exact address, which holds the release number, so that two releases never mix.
 async function asset(req, file) {
-  const hit = await caches.match(req.url, { cacheName: CACHE }) || await caches.match(req.url);
-  if (hit) return hit;
+  const hit = await stored(req.url) || early.get(req.url);
+  if (hit) { early.delete(req.url); return hit; }
   try { return await fetch(req); } catch (e) {
     const icon = !/\.(js|css)$/.test(file) && FILES[file] && await mine(file);      // an icon asked for by the manifest
     if (icon) return icon;
