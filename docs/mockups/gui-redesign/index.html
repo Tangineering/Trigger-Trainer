@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GUI redesign draft: Trigger Discipline Trainer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="strip">
+  <b class="draft">Design draft, not the working trainer</b>
+  <button data-strip="prev" aria-label="Previous screen">&larr;</button>
+  <label>Screen <select id="sScreen"></select></label>
+  <button data-strip="next" aria-label="Next screen">&rarr;</button>
+  <label>Drill <select id="sDrill"></select></label>
+  <label>Size <select id="sSize"></select></label>
+  <label>Hand <select id="sHand"><option value="right">Right</option><option value="left">Left</option></select></label>
+  <button data-strip="alarm">Move the phone (alarm)</button>
+  <button data-strip="turn">Turn away or back (180 alarm)</button>
+  <span class="hint">On the trainer, press on the frame or drag the trigger back with the mouse. No sound in this draft.</span>
+</header>
+<main id="desk"><div id="phone"></div></main>
+<script src="pics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

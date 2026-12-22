@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GUI redesign draft: sheets</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14171b}
+#sheet{width:1800px;padding:36px 44px 40px;background:#eef0f2}
+h1{font-size:38px;margin:0 0 4px;line-height:1.15}.lead{font-size:22px;margin:0 0 24px;color:#3b424b}
+img{display:block;width:100%;border-radius:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:36px}.pair h2{font-size:27px;margin:0 0 10px}.pair p{font-size:21px;line-height:1.35;margin:12px 0 26px}
+h2.b{color:#8f0f16}h2.a{color:#0d6b3a}
+.steps{display:grid;gap:0 16px;align-items:start;margin:0 0 30px}
+.steps figure{margin:0}.steps figcaption{font-size:20px;line-height:1.3;margin-top:9px}.steps figcaption b{font-size:22px}
+.ar{font-size:40px;font-weight:800;align-self:center;text-align:center;padding-bottom:60px;color:#3b424b}
+.bandt{font-size:28px;font-weight:800;margin:0 0 12px}
+.row{display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:start;margin-bottom:22px}
+.row figure{margin:0}.row figcaption{font-size:22px;line-height:1.28;margin-top:9px}.row .ar{font-size:42px;padding:0 0 70px}
+.band{border-top:3px solid #b9c1ca;padding-top:16px;margin-top:4px}
+</style></head><body><div id="sheet"></div>
+<script>
+const N = 'images/', B = 'images/before/', q = location.search.slice(1) || 'overview', S = document.getElementById('sheet');
+const fig = (src, cap) => `<figure><img src="${src}">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`, ar = '<span class="ar">&rarr;</span>';
+const seq = a => `<div class="steps" style="grid-template-columns:${a.map(() => '1fr').join(' 30px ')}">${a.map(x => fig(...x)).join(ar)}</div>`;
+const row = a => `<div class="row">${a.map(x => fig(...x)).join(ar)}</div>`;
+const pair = (b, bt, a, at) => `<div class="pair"><div><h2 class="b">Now</h2><img src="${b}"><p>${bt}</p></div><div><h2 class="a">Draft</h2><img src="${a}"><p>${at}</p></div></div>`;
+S.innerHTML = {
+  'compare-start-screen': '<h1>Start screen</h1><p class="lead">iPhone 15, first view without scrolling</p>' +
+    pair(B + 'ios-L-01-start-top.png', 'Start is 244 px below the fold. The first view is a warning and half of the rules.', N + '01-home-landscape.png', 'Everything fits. Start is the largest button. Drill, hand, sound and class are visible.') +
+    `<div style="width:1130px;margin:0 auto">${pair(B + 'ios-P-01-start-top.png', 'Upright, Start is also below the fold.', N + '02-home-portrait.png', 'Upright, Start is at the bottom, under the thumb.')}</div>`,
+  'compare-alarm': '<h1>Alarm and command on the slide</h1><p class="lead">Same touch zones. Only the drawing changes.</p>' +
+    pair(B + 'ios-L-17-alarm-move.png', 'The text is 15 px and says what went wrong. The red wash covers the text and the place to touch.', N + '21-trainer-movement-alarm.png', 'The text is 48 px and says what to do. The striped area is the frame, exactly as large as the touch zone.') +
+    pair(B + 'ios-L-43-bill-shot3.png', 'Bill Drill, shot 3. The large line is the Freestyle one, also in a drill that needs three more shots. The count is 12 px.', N + '28-trainer-bill-live.png', 'One command, chosen from the drill phase. Shot count in large type. Pause has a name.'),
+  'compare-change-drill': '<h1>Leaving a drill and changing to another</h1><p class="lead">From a running Bill Drill to another running drill</p><h2 class="bandt" style="color:#8f0f16">Now: 7 taps. The count and the class code are lost.</h2>' +
+    seq([[B + 'ios-L-20-settings-running.png', '<b>1, 2</b> Tap the gear, then Finish.'], [B + 'ios-L-21-summary.png', '<b>3</b> Tap New session.'], [B + 'ios-L-23-after-new-session.png', '<b>4</b> Scroll down. Tap Drill.'], [B + 'ios-L-04-picker-bill.png', '<b>5, 6, 7</b> Tap the drill, Choose, Start.']]) +
+    '<h2 class="bandt" style="color:#0d6b3a">Draft: 3 taps. The count and the class code stay.</h2>' +
+    seq([[N + '28-trainer-bill-live.png', '<b>1</b> Tap Pause.'], [N + '30-pause-bill.png', '<b>2</b> Tap Change drill. (Restart is here too.)'], [N + '06-drill-list.png', '<b>3</b> Tap the drill.'], [N + '53-box-drill-running.png', 'It runs. Finger on the frame, wait for the beep.']]),
+  overview: '<h1>Trigger Discipline Trainer: redesign draft</h1><p class="lead">The main flow. One command at a time, and everything else behind Pause.</p>' +
+    row([[N + '01-home-landscape.png', '<b>Home.</b> One screen. The green button is always the way forward.'], [N + '14-trainer-place-finger.png', '<b>Start.</b> The slide gives one command. The screen shows where.'], [N + '15-trainer-safe.png', '<b>Finger on the frame.</b> Green, a check, and a solid frame.']]) +
+    row([[N + '17-trainer-on-trigger.png', '<b>Press.</b> The dashed line shows how far.'], [N + '19-trainer-shot-moved.png', '<b>Shot.</b> The grade and one tip, then back to the frame.'], [N + '21-trainer-movement-alarm.png', '<b>Alarm,</b> if the phone moves with the finger off the frame. Same words, same action.']]) +
+    '<div class="band"><p class="bandt">To stop, restart or change: tap Pause</p></div>' +
+    row([[N + '30-pause-bill.png', '<b>Pause.</b> Restart is 2 taps from any drill.'], [N + '06-drill-list.png', '<b>Change drill.</b> The third tap starts it.'], [N + '35-results-bill.png', '<b>Result.</b> One verdict, one tip.']]) +
+    '<div class="band"><p class="bandt">For a large class</p></div>' +
+    row([[N + '44-instructor-join.png', '<b>Projector.</b> Students scan once.'], [N + '04-home-class-link.png', '<b>Class link.</b> Drill and code are set. Tap Start.'], [N + '38-next-student.png', '<b>Next student.</b> One tap picks the hand, clears and starts.']]),
+}[q] || '';
+</script></body></html>
