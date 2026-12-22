@@ -30,7 +30,7 @@ How to use it:
   Rules in `work-queue-add`, "Field rules".
 
 ```yaml
-next_id: WQ-085
+next_id: WQ-086
 updated: 2026-12-22
 ```
 
@@ -59,6 +59,7 @@ updated: 2026-12-22
 | WQ-065 | Session Clean-Up | Clear what the next student must not inherit | P1 | S | queued | — | ui |
 | WQ-066 | Test Harness | Share one fast test harness and split the suites | P1 | L | queued | WQ-059, WQ-060, WQ-061, WQ-062, WQ-063, WQ-064, WQ-065 | hygiene |
 | WQ-067 | Engine Comparison Test | Compare engine changes with a frozen engine | P1 | M | queued | WQ-066 | hygiene |
+| WQ-085 | Grading Origin | Grade every shot from the start of the pull | P1 | S | queued | WQ-067 | alarm |
 | WQ-068 | Release Identity | Give the page one release number and complete file sets | P1 | L | queued | WQ-066 | platform |
 | WQ-069 | Gated Release | Test before the public page changes, and describe the return | P2 | S | queued | WQ-066, WQ-068 | hygiene |
 | WQ-070 | Document Trim | Shorten CLAUDE.md and correct stale documents | P2 | M | queued | — | docs |
@@ -94,7 +95,7 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 ### WQ-051 Class Code Beeps — Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136)
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** L · **Track:** drills · **Env:** any
-- **Added:** 2026-10-27 by queue-add session (Ricky's request) · **Updated:** 2026-10-27 by the same session (Q22 answered,
+- **Added:** 2026-10-27 by queue-add session (Ricky's request) · **Updated:** 2026-10-27 by the same session (Q22 answered, · **Updated:** 2026-12-22: the class check failed (D-154): the beeps varied too much across phones. No further work on synchronised beeps before class mode is designed again.
   D-136: no separate drill — an optional class code entered when choosing Low Ready turns the shared clock on; 10 s cycle;
   a phone not ready at a slot stays silent and waits for the next one; status queued); 2026-10-27 by the orchestration session (orchestrated-feature round, Opus implementer, Sonnet test writer, Opus + Sonnet
   reviewers): the agent half landed in 92afd28 on `ccr-c9b0912d-5568lc` — `engine.js` 0.18.0 (`startDrill(t, id, seed, wall)`,
@@ -922,7 +923,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066 · **Blocks:** WQ-072
+- **Depends on:** WQ-066 · **Blocks:** WQ-072, WQ-085
 
 **Context.** Review E6: `tests/replay.js` caught 6 of 23 deliberate engine faults.
 
@@ -934,6 +935,27 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 - Reinsert the 23 faults of the review (or equal ones): at least 21 are caught. The run takes under a minute.
 
 **Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
+
+---
+
+### WQ-085 Grading Origin — Grade every shot from the start of the pull
+
+- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** alarm · **Env:** any
+- **Added:** 2026-12-22 by the restructure plan (D-152)
+- **Depends on:** WQ-067 · **Blocks:** —
+
+**Context.** D-152 (Ricky). Outside Transitions the aim origin is taken when the finger touches the trigger, so slow settling before the pull is graded Moved (review E9).
+
+**Scope.**
+- Use `retakeOrigin` for every drill and for Freestyle, not only for a def with `onTriggerFree`.
+- `VERSION`, changelog, and a list of the recordings whose grades change.
+- Out of scope: the alarms and the limits of the grades.
+
+**Acceptance.**
+- Engine tests: settle, wait, pull is Clean; movement during the pull is not. The comparison test shows grade and trace differences only.
+- *Owner-verifiable:* settle slowly on the trigger, then press straight: Clean.
+
+**Verification.** `npm test`; report counts and each recording whose outcome changes.
 
 ---
 
@@ -1201,7 +1223,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 ### WQ-081 Class Link — Set drill, code and sensitivity from a link
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** drills · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
+- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: do not start before class mode is designed again (D-154); a schedule that depends on the clocks of the phones is not usable.
 - **Depends on:** WQ-075, WQ-074 · **Blocks:** WQ-082, WQ-084
 
 **Context.** D-150, I-14. Review U-09, E13. Design: images 04, 05.
@@ -1221,7 +1243,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 ### WQ-082 Instructor Page — Show the class setup on a projector
 
 - **Status:** queued · **Priority:** P2 · **Size:** L · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
+- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: do not start before class mode is designed again (D-154); a schedule that depends on the clocks of the phones is not usable.
 - **Depends on:** WQ-081 · **Blocks:** WQ-083, WQ-084
 
 **Context.** D-150. Design: images 44 to 50.
