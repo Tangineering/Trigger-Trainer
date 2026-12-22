@@ -201,6 +201,10 @@ function targeted(T) {
     ready(p); p.put(null); p.run(100); p.put('trigger'); p.run(300); p.pull(30, 100);
     p.pause(true); p.run(300); p.put('rest'); p.pause(false); p.run(300); p.put(null); p.run(100); p.put('trigger'); p.run(200); shoot(p);
   });
+  make('stalled samples while the finger rests on the trigger, then a pull', {}, p => {
+    ready(p); p.put(null); p.run(100); p.put('trigger'); p.run(200); p.data = 'none'; p.run(400); p.data = 'ok'; p.run(200); shoot(p);
+    p.pull(30, 100); p.data = 'none'; p.run(400); p.data = 'ok'; p.run(200); shoot(p);
+  });
   make('stalled samples while moving off the frame', {}, p => {
     ready(p); p.rate = [60, 0, 0]; p.acc = 3; p.run(300); p.data = 'none'; p.run(200); p.put(null); p.run(1200);
   });

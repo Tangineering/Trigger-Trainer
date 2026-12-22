@@ -3,6 +3,12 @@
 This list holds the checks that only a real phone can make. Do each step on the iPhone and on the Android phone unless
 the step names one of them.
 
+## Grading (engine 0.20.0)
+
+1. Put the finger on the trigger and let the muzzle settle slowly for two seconds. Hold still, then press straight. The
+   shot is Clean.
+2. Press again and move the muzzle a little during the pull. The shot is Moved or Jerked.
+
 ## Safety fixes (engine 0.19.0)
 
 1. Tap **Start**. Put the finger on the trigger before the frame. The alarm sounds until the finger is on the frame,

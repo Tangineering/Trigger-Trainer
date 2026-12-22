@@ -72,11 +72,8 @@ next tick (D-112 f, g):
 - at the tenth shot, which also resets the movement time of the press (`st.trig.moveMs`)
 - when `startDrill` or `cancelDrill` replaces or drops a run inside the window (`closeWindow()`)
 
-**Grading origin** (D-112 i). While the run is live, a shot is graded from the start of its press. `retakeOrigin(tr)`
-moves the origin with the muzzle and clears the trace as long as `tr.pull < tr.minPull + S.pullPx ×
-K.PULL_START_FRACTION`. `tr.minPull` is the lowest pull of the current press attempt. The origin moves at every touch
-update and at every tick, because a finger that is held still sends no touch events. As a result, neither a trigger
-reset ridden between targets nor an aborted press adds the swing to the grade. No other drill does this.
+**Grading.** Each shot is graded from the start of its pull, as in every drill ("Shot grading" in `behavior.md`). As a
+result, neither a trigger reset held between two targets nor an aborted press adds the swing to the grade.
 
 ## 6. Definitions and phases
 

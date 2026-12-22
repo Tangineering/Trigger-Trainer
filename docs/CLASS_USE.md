@@ -45,6 +45,9 @@ WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If t
 WQ-059: a call, Siri or the lock screen can stop the sound of the page. The trainer then shows **TAP FOR SOUND**: tap
 anywhere on the screen. An alarm that is still active starts to sound again.
 
+WQ-085: a shot is graded from the start of the trigger pull to the break. A student may settle with the finger on the
+trigger; only movement during the pull counts in the grade. The alarms still apply while the finger rests there.
+
 ## Drills
 - **Ready and move:** finger on the frame, move between "targets" around the room. No alarm should sound.
 - **Finger off = freeze:** lift the finger to the trigger only when the phone is still. Any movement → alarm.
@@ -118,7 +121,7 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   shot put the finger back on the frame: the completion tone plays and the results open: first shot (beep to first
   shot), the five pair splits (first to second shot of each pair), the four transitions (last shot of a pair to the
   first shot of the next), the average transition, the total (beep to the tenth shot), the grade of each shot (each
-  graded from where the muzzle pointed when that press started, so the swing is not counted), early shots, "With
+  graded from the start of its pull, so the swing is not counted), early shots, "With
   alarm", and the best total of the session among runs with no alarm. **Again** starts a new run; **Change drill**
   goes back to the start screen.
 - **Bill Drill results:** first shot (beep to first shot), the five splits, total (beep to sixth shot), the grade of each

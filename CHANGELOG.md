@@ -57,6 +57,18 @@ Page and project changes with no engine change (the engine version shown in Sett
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
 
+## [0.20.0] - 2026-12-22
+
+### Changed
+- Every shot is now graded from the start of the trigger pull, in Freestyle and in every drill, as in Transitions. Movement
+  while the finger rests on the trigger before the pull, or between two shots, no longer counts in the grade. Movement
+  during the pull still does. The alarms are unchanged, so moving too far while the finger rests on the trigger still
+  sounds the alarm.
+- The pull starts when the trigger has moved 15% of the trigger travel (9 px of 60).
+- The line on the target now shows the movement from the start of the pull. The line of the last shot stays until the next
+  pull starts.
+- A shot is **Not measured** only when rotation data was missing during the pull itself.
+
 ## [0.19.0] - 2026-12-22
 
 ### Changed

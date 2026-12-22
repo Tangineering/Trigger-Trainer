@@ -158,6 +158,7 @@ const check = (name, cond, state) => {
   // The press checks below depend on how far the muzzle turns and how long it moves: run them on the held clock.
   await holdClock();
   await touch('touchMove', [[TRG[0] - 10, TRG[1], 2]]); await motion(0, 0, 3);
+  await touch('touchMove', [[TRG[0] - 30, TRG[1], 2]]); await motion(0, 0, 3);   // the pull starts: the grade counts from here (D-152)
   await motion(-15, 0, 6);                                   // muzzle dips ~1.4 deg during the press
   await touch('touchMove', [[TRG[0] - 75, TRG[1], 2]]); await page.waitForTimeout(50);
   s = await st(); check('trigger reset allows follow-up; drift graded as moved', s.shots === 2 && s.lastGrade === 'Moved', s);
