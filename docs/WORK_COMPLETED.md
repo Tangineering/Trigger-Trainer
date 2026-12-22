@@ -35,6 +35,42 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-058 Pause Menu — Pause button beside the gear with a minimal pause menu (D-145)
+
+- **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-074
+- **Executed by:** — (closed by the orchestrator) · **Round:** restructure plan, Round 0
+- **Commits / PR:** —
+
+**What was done.** Nothing was built under this item. The wider pause menu of D-146 replaces the four-button menu of D-145.
+
+**Why.** The redesign of 2026-12-22 (D-146) replaces the screen that this item changes.
+
+**Deviations.** The scope moves to WQ-074.
+
+**Verification.** Not applicable.
+
+**Follow-ups.** WQ-074.
+
+---
+
+### WQ-057 Summary Qualifier Notes — Drop the qualifier notes from the summary and the drill results (D-144)
+
+- **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-077
+- **Executed by:** — (closed by the orchestrator) · **Round:** restructure plan, Round 0
+- **Commits / PR:** —
+
+**What was done.** Nothing was built under this item. The removal of the qualifier notes (D-144) is part of the new results screens.
+
+**Why.** The redesign of 2026-12-22 (D-146) replaces the screen that this item changes.
+
+**Deviations.** The scope moves to WQ-077.
+
+**Verification.** Not applicable.
+
+**Follow-ups.** WQ-077.
+
+---
+
 ### WQ-055 GrapheneOS Motion Note — Document the Android Motion sensors setting (GrapheneOS Vanadium) for students
 
 - **Closed:** 2026-11-02 · **Outcome:** done
