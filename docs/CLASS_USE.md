@@ -15,7 +15,8 @@
 ## Student setup (about 1 minute)
 1. Open the link, tap **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
    below if the **No motion data** banner appears).
-2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left.
+2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left. If the screen does not turn, switch off
+   rotation lock (the page shows how).
 3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
 4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
    check is off. Tap it again to reset; if the page goes to the background, set it again.

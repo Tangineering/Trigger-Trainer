@@ -39,6 +39,8 @@ Page and project changes with no engine change (the engine version shown in Sett
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
 ### Fixed
+- The page that asks to turn the phone now explains how to switch off rotation lock and has a **Back** button. It shows at
+  once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
 - Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
   frame, or **Again** right after a drill.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows

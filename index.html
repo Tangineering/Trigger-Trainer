@@ -261,9 +261,10 @@
   .tu-blink { animation: tu-blink .7s steps(2) infinite; }
   .tu-pulse { animation: tu-pulse 1.6s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .tu-sway, .tu-pull, .tu-bang, .tu-blink, .tu-pulse { animation: none; } }
-  #rotateOv { z-index: 20; text-align: center; }
-  #rotateOv .inner { padding-top: 30vh; }
-  #rotateOv.armed.portrait { display: block; }   /* .portrait is set by tick() once portrait has lasted PORTRAIT_HOLD_MS (D-60) */
+  #rotateOv { z-index: 20; }                     /* shown by tick(), only over the trainer (WQ-063) */
+  #rotateOv .inner { padding-top: max(24px, 12vh); }
+  #rotateOv p.big { font-size: 18px; }
+  #rotateOv .lock { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; margin: 18px 0; }
 </style>
 </head>
 <body>
@@ -464,7 +465,18 @@
   </div>
 </div>
 
-<div id="rotateOv" class="ov ui"><div class="inner"><h1>Rotate to landscape</h1><p>Turn the phone sideways to continue.</p></div></div>
+<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+  <div class="inner">
+    <h1 id="rotateTitle">Turn the phone sideways</h1>
+    <p class="big">Training is paused while the phone is upright.</p>
+    <div class="lock">
+      <h2>Screen does not turn? Switch off rotation lock</h2>
+      <p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (iPhone with a Home button: swipe up from the bottom.)</p>
+      <p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
+    </div>
+    <div class="row"><button class="btn" id="rotateBack" type="button">Back</button></div>
+  </div>
+</div>
 
 <script src="engine.js"></script>
 <script>
@@ -771,7 +783,9 @@ const REC_MAX_MS = 180000;
 // D-60: a phone swung hard can report portrait for 1.5-4 s. Pause only once portrait has lasted this long;
 // until then the engine keeps running on the last landscape screen angle and touch list (D-68).
 const PORTRAIT_HOLD_MS = 3000;
+// The hold is for a phone that was sideways: with no landscape frame since Start, portrait counts at once (WQ-063).
 let portraitT0 = null, portraitHeld = false;          // first portrait frame time; true once the hold expired
+let landSeen = false;                                 // a landscape frame has been seen since Start
 let landAngle = null, landTouches = { list: [], vw: 0, vh: 0 };   // last landscape inputs
 const portraitPending = () => isPortrait() && !portraitHeld;
 const DRILLS = [
@@ -895,7 +909,7 @@ function leaveToStart() {
   const t = now();
   if (engine.state.drill) { engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
   running = false;
-  $('rotateOv').classList.remove('armed');
+  $('rotateOv').classList.remove('show');
   buildSettings(); renderDrillBtn(); $('startOv').classList.add('show');
 }
 const secs2 = ms => (ms / 1000).toFixed(2);
@@ -1225,10 +1239,13 @@ function tick() {
   if (settingsOpen) { renderLive(); drawAxis(); }
   const summaryOpen = $('summaryOv').classList.contains('show');
   const drillResOpen = $('drillResOv').classList.contains('show');
-  if (!isPortrait()) { portraitT0 = null; portraitHeld = false; }
-  else if (portraitT0 === null) portraitT0 = t;
-  else if (t - portraitT0 >= PORTRAIT_HOLD_MS) portraitHeld = true;
-  $('rotateOv').classList.toggle('portrait', portraitHeld);
+  if (!isPortrait()) { portraitT0 = null; portraitHeld = false; if (running) landSeen = true; }
+  else {
+    if (portraitT0 === null) portraitT0 = t;
+    if (t - portraitT0 >= PORTRAIT_HOLD_MS || (running && !landSeen)) portraitHeld = true;
+  }
+  // The rotate page covers the trainer only: results, summary and Settings can be read upright (WQ-063).
+  $('rotateOv').classList.toggle('show', running && portraitHeld && !overlayOpen());
   setEnginePaused(!running || settingsOpen || summaryOpen || drillResOpen || portraitHeld || document.visibilityState !== 'visible', t);
   logRow(['f', t]);
   engine.tick(t);
@@ -1556,11 +1573,10 @@ async function start(tap) {
   }
   requestWakeLock();
   registerOffline();
-  running = true; startedAt = now();
+  running = true; startedAt = now(); landSeen = !isPortrait();
   beginDrillRun(startedAt);
   if (!sessionT0) sessionT0 = startedAt;
   $('startOv').classList.remove('show');
-  $('rotateOv').classList.add('armed');
   layout(); renderStats();
 }
 function openSettings(section) {
@@ -1880,6 +1896,7 @@ onTap($('drillChoose'), () => {
   renderDrillBtn(); closePicker();
 });
 onTap($('drillCancelBtn'), closePicker);
+onTap($('rotateBack'), leaveToStart);                // the start screen can be used upright; the session is kept
 onTap($('drillAgain'), () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
 onTap($('drillChange'), () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
 

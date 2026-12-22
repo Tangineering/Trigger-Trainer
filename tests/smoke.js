@@ -2919,6 +2919,60 @@ const check = (name, cond, state) => {
     await lift(); await wp.close(); await wctx.close();
   }
 
+  // WQ-063: the rotate page. Upright at Start: it shows at once and has rotation-lock help and a Back button. Once the phone
+  // has been sideways, the 3 s hold of D-60 applies. It never covers Settings, the summary or the drill results.
+  {
+    const rctx = await browser.newContext({ viewport: { width: H, height: W }, hasTouch: true, isMobile: true });
+    const rp = await rctx.newPage();
+    rp.on('pageerror', e => errors.push('rotate page: ' + e.message));
+    await rp.addInitScript(() => {
+      Element.prototype.requestFullscreen = undefined;   // a phone that cannot lock the orientation (iPhone); also keeps setViewportSize usable
+      setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: 0, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })), 16);
+    });
+    await rp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+    await rp.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await rp.reload();
+    const rst = () => rp.evaluate(() => window.__tdt());
+    const turn = async up => { await rp.setViewportSize(up ? { width: H, height: W } : { width: W, height: H }); };
+    const rotate = () => rp.$eval('#rotateOv', e => getComputedStyle(e).display !== 'none');
+    const onTop = sel => rp.$eval(sel, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    await rp.waitForTimeout(3300);
+    check('WQ-063: 390x844: the start screen is not covered, however long it stays upright', !(await rotate()) && await onTop('#startBtn'));
+    await rp.click('#startBtn'); await rp.waitForTimeout(200);
+    let r = await rst();
+    check('WQ-063: Start while upright: the rotate page shows at once and the engine is paused', await rotate() && r.running && r.paused, r);
+    const txt = await rp.textContent('#rotateOv');
+    const fit = await rp.evaluate(() => { const o = document.getElementById('rotateOv'), b = document.getElementById('rotateBack').getBoundingClientRect(); return { v: o.scrollHeight - o.clientHeight, h: o.scrollWidth - o.clientWidth, bh: b.height, bottom: b.bottom }; });
+    check('WQ-063: it has rotation-lock help for iPhone and Android, and a Back button; nothing to scroll', /rotation lock/.test(txt) && /iPhone:/.test(txt) && /Android:/.test(txt) && await onTop('#rotateBack') && fit.v <= 1 && fit.h <= 1 && fit.bh >= 44, [txt, fit]);
+    if (process.env.WQ_SCREENSHOTS) {
+      const dir = path.resolve(__dirname, '..', 'docs', 'screenshots', 'wq-063'); require('fs').mkdirSync(dir, { recursive: true });
+      await rp.screenshot({ path: path.join(dir, 'rotate-390x844.png') });
+    }
+    await rp.click('#rotateBack'); await rp.waitForTimeout(200); r = await rst();
+    check('WQ-063: Back returns to the start screen', !r.running && !(await rotate()) && await onTop('#startBtn'), r);
+    await rp.click('#startBtn'); await rp.waitForTimeout(150);
+    check('WQ-063: Start again while still upright: at once again', await rotate());
+    await turn(false); await rp.waitForTimeout(300); r = await rst();
+    check('WQ-063: turned sideways: the page goes and the trainer runs', !(await rotate()) && r.running && !r.paused, r);
+    await turn(true); await rp.waitForTimeout(1500); r = await rst();
+    check('WQ-063: upright for 1.5 s after sideways: D-60 hold, no page, not paused', !(await rotate()) && !r.paused, r);
+    await rp.waitForTimeout(2000); r = await rst();
+    check('WQ-063: upright for 3.5 s: page and pause', await rotate() && r.paused && r.portraitHeld, r);
+    await turn(false); await rp.waitForTimeout(200);
+
+    // Settings, summary and results stay readable upright. The results screen is shown by its class (WQ-027 covers real runs).
+    await rp.click('#gear'); await turn(true); await rp.waitForTimeout(3300);
+    check('WQ-063: Settings opened from the trainer stays visible upright', !(await rotate()) && await onTop('#doneBtn'));
+    await rp.click('#finishBtn'); await rp.waitForTimeout(150);
+    check('WQ-063: the summary stays visible upright', !(await rotate()) && await onTop('#sumNew') && (await rst()).summaryOpen);
+    await rp.click('#sumBack'); await rp.waitForTimeout(150);
+    check('WQ-063: Keep training while upright: the rotate page', await rotate());
+    await rp.evaluate(() => document.getElementById('drillResOv').classList.add('show')); await rp.waitForTimeout(150);
+    check('WQ-063: the drill results stay visible upright', !(await rotate()) && await onTop('#drillAgain') && await onTop('#drillChange'));
+    check('WQ-063: no page errors in this section', errors.filter(e => e.startsWith('rotate page')).length === 0, errors);
+    await rp.close(); await rctx.close();
+  }
+
   check('no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : '\nall passed');
