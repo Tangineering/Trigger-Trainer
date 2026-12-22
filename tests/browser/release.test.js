@@ -25,6 +25,10 @@ const installed = (p, number) => p.page.evaluate(async number => {
   }
   return false;
 }, number);
+const idle = p => p.page.evaluate(async () => {
+  for (let i = 0, quiet = 0; i < 200; i++) { const reg = await navigator.serviceWorker.getRegistration(); quiet = reg && !reg.installing ? quiet + 1 : 0; if (quiet === 10) return true; await new Promise(r => setTimeout(r, 50)); }
+  return false;
+});
 // Open the page again as the home-screen icon does: no page of the site is open, then a new load of the start address.
 async function launch(p, how = {}) { await p.page.close(); p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); await p.page.goto(p.base, how); }
 const refused = async p => ({ message: await p.page.locator(at.load.ov).count() === 1, start: await p.page.isEnabled(at.start.go), works: await p.page.evaluate(() => typeof window.__tdt === 'function') });
@@ -92,6 +96,7 @@ test('new page, slow scripts', opts(() => release('1.0.0', engine('9.0.0'))), as
   for (const n of ['first', 'second']) { await launch(p); const s = await now(p); check(`the new page arrives but its script does not, ${n} load: the phone runs its stored release, whole`, s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s); }
   p.own.cutStalled(); p.site.fault = f => (f === 'engine.js' ? 503 : 0); await launch(p); let s = await now(p);
   check('an error for the script: the stored release too', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  check('and the installation that failed has ended', await idle(p));      // WebKit never ends the next one when the page closes in the middle of this one
   p.site.fault = null; await launch(p); s = await now(p);
   check('with a good connection the next load gives the new release', s.page === '1.1.0' && s.engine === '9.1.0' && s.works && await installed(p, '1.1.0'), s);
 });
