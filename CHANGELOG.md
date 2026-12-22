@@ -38,6 +38,10 @@ Page and project changes with no engine change (the engine version shown in Sett
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
+### Fixed
+- Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
+  **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
+
 ## [0.19.0] - 2026-12-22
 
 ### Changed

@@ -41,6 +41,9 @@ screen": the rate values move when the phone moves.
 WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If there is no sound, turn Silent mode off
 (it can mute the page on some iOS versions).
 
+WQ-059: a call, Siri or the lock screen can stop the sound of the page. The trainer then shows **TAP FOR SOUND**: tap
+anywhere on the screen. An alarm that is still active starts to sound again.
+
 ## Drills
 - **Ready and move:** finger on the frame, move between "targets" around the room. No alarm should sound.
 - **Finger off = freeze:** lift the finger to the trigger only when the phone is still. Any movement → alarm.

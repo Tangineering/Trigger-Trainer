@@ -2737,6 +2737,88 @@ const check = (name, cond, state) => {
     await uctx.close();
   }
 
+  // WQ-059: the phone can stop the audio context (a call, the lock screen). While it is stopped nothing is scheduled and
+  // TAP FOR SOUND shows; a tap brings the sound back and restarts an alarm that is still active, once and with no burst.
+  // The page's AudioContext is wrapped to count started sources and to measure the output level.
+  {
+    const qctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true });
+    const qp = await qctx.newPage();
+    qp.on('pageerror', e => errors.push('sound page: ' + e.message));
+    await qp.addInitScript(() => {
+      const A = window.__audio = { ctx: null, starts: 0, tap: null, refuse: false };
+      const Real = window.AudioContext;
+      window.AudioContext = class extends Real { constructor(...a) { super(...a); A.ctx = this; } };
+      const start = AudioScheduledSourceNode.prototype.start, resume = Real.prototype.resume, connect = AudioNode.prototype.connect;
+      AudioScheduledSourceNode.prototype.start = function (...a) { A.starts++; return start.apply(this, a); };
+      Real.prototype.resume = function () { return A.refuse ? Promise.reject(new DOMException('refused', 'NotAllowedError')) : resume.call(this); };
+      AudioNode.prototype.connect = function (d, ...a) {
+        if (d instanceof AudioDestinationNode && !(this instanceof AudioScheduledSourceNode)) {
+          A.tap = d.context.createAnalyser(); A.tap.fftSize = 32768; connect.call(this, A.tap);
+        }
+        return connect.call(this, d, ...a);
+      };
+      A.peak = () => { const b = new Float32Array(A.tap.fftSize); A.tap.getFloatTimeDomainData(b); return b.reduce((m, x) => Math.max(m, Math.abs(x)), 0); };
+      window.__spin = 0;
+      setInterval(() => { const r = window.__spin && Math.floor(performance.now() / 16) % 2 ? -window.__spin : window.__spin;
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: r, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })); }, 16);
+    });
+    await qp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+    await qp.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await qp.reload();
+    const qcdp = await qctx.newCDPSession(qp);
+    const qtouch = (type, pts) => qcdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 25, radiusY: 25 })) });
+    const qlook = () => qp.evaluate(() => { const n = document.getElementById('soundNotice');
+      return { s: window.__tdt(), ctx: __audio.ctx && __audio.ctx.state, starts: __audio.starts, notice: getComputedStyle(n).display !== 'none' ? n.textContent : null, pill: document.getElementById('status').textContent }; });
+    const suspend = () => qp.evaluate(async () => { await __audio.ctx.suspend(); });
+    const MOUSE = [REST[0], 20];                         // on the slide: no zone, no button
+    await qp.click('#startBtn'); await qp.waitForTimeout(700);
+    let q = await qlook();
+    check('WQ-059: after Start the sound runs and there is no notice', q.ctx === 'running' && q.notice === null && !q.s.soundOff, q);
+    await qtouch('touchStart', [REST]); await qp.waitForTimeout(400);
+    await suspend(); await qp.waitForTimeout(700);
+    q = await qlook();
+    check('WQ-059: context suspended while training: TAP FOR SOUND shows; the pill still says SAFE', q.ctx === 'suspended' && q.notice === 'TAP FOR SOUND' && q.s.soundOff && q.pill === 'SAFE', q);
+    if (process.env.WQ_SCREENSHOTS) {
+      const dir = path.resolve(__dirname, '..', 'docs', 'screenshots', 'wq-059'); require('fs').mkdirSync(dir, { recursive: true });
+      await qp.screenshot({ path: path.join(dir, 'tap-for-sound-844x390.png') });
+    }
+    // A resume the browser refuses is not an error, and the notice stays. The lift is a tap for the page.
+    await qp.evaluate(() => { __audio.refuse = true; });
+    await qtouch('touchEnd', []); await qp.waitForTimeout(400);
+    q = await qlook();
+    check('WQ-059: a refused resume leaves the notice up', q.ctx === 'suspended' && q.notice === 'TAP FOR SOUND', q);
+    const n0 = q.starts;
+    await qp.evaluate(() => { window.__spin = 80; }); await qp.waitForTimeout(500);
+    q = await qlook();
+    check('WQ-059: finger off, phone moving, context stopped: the alarm is active and no source is started', q.s.alarmActive && q.s.alarmSound === null && q.starts === n0, q);
+    // OK tone, alarm end and a second alarm, all with the context stopped: still nothing scheduled.
+    await qtouch('touchStart', [REST]); await qp.waitForTimeout(300);
+    const okd = (await qlook()).s;
+    await qtouch('touchEnd', []); await qp.waitForTimeout(900);
+    q = await qlook();
+    check('WQ-059: back on the frame (OK tone) and a second alarm with the context stopped schedule nothing', okd.onRest && !okd.alarmActive && q.s.alarmActive && q.s.violations === 2 && q.starts === n0, [okd.onRest, q]);
+    if (process.env.WQ_SCREENSHOTS) await qp.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', 'wq-059', 'alarm-without-sound-844x390.png') });
+    await qp.evaluate(() => { __audio.refuse = false; window.__spin = 0; });
+    await qtouch('touchStart', [[...MOUSE, 5]]); await qtouch('touchEnd', []); await qp.waitForTimeout(600);
+    q = await qlook();
+    const peak = await qp.evaluate(() => __audio.peak());
+    check('WQ-059: a tap on the slide brings the sound back: notice gone, the alarm sounds, started once (two oscillators)',
+      q.ctx === 'running' && q.notice === null && q.s.alarmActive && q.s.alarmSound === 'move' && q.starts === n0 + 2, [n0, q]);
+    check(`WQ-059: no burst: the output peak is the alarm's own level (${peak.toFixed(2)})`, peak > 0.05 && peak < 0.6, peak);
+    await suspend(); await qp.waitForTimeout(100);
+    await qp.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await qp.waitForTimeout(300);
+    q = await qlook();
+    check('WQ-059: a return to the page (visibilitychange) also resumes; the alarm starts afresh', q.ctx === 'running' && q.s.alarmSound === 'move' && q.starts === n0 + 4 && q.notice === null, [n0, q]);
+    await qtouch('touchStart', [REST]); await qp.waitForTimeout(600);
+    q = await qlook();
+    check('WQ-059: finger on the frame ends it: alarm off, OK tone (two sources)', !q.s.alarmActive && q.s.alarmSound === null && q.starts === n0 + 6 && await qp.evaluate(() => __audio.peak()) < 0.6, [n0, q]);
+    await suspend(); await qp.waitForTimeout(50);
+    await qp.mouse.move(...MOUSE); await qp.mouse.down(); await qp.mouse.up(); await qp.waitForTimeout(200);
+    check('WQ-059: a mouse click resumes too', (await qlook()).ctx === 'running');
+    check('WQ-059: no page errors in this section', errors.filter(e => e.startsWith('sound page')).length === 0, errors);
+    await qtouch('touchEnd', []); await qp.close(); await qctx.close();
+  }
+
   check('no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : '\nall passed');

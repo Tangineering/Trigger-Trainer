@@ -105,6 +105,10 @@
                   color: #ffe2b0; font-size: 11px; line-height: 1.25; overflow: hidden; pointer-events: none; }
   #motionBanner.show { display: flex; flex-direction: column; justify-content: center; }
   #motionBanner b { color: #fff; }
+  /* WQ-059: training with the sound stopped by the phone. Touches pass through; any tap brings the sound back. */
+  #soundNotice { display: none; flex: none; padding: 8px 12px; border-radius: 8px; background: var(--warn); color: #2a1a00;
+                 font-size: 16px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+  #soundNotice.show { display: block; }
   #recPill { pointer-events: auto; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #d13438;   /* 4.93:1, D-130 */
              border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   #recPill[hidden] { display: none; }
@@ -273,6 +277,7 @@
   </div>
   <div id="readout" data-z="slide">
     <div id="motionBanner" role="status"><b id="motionHead">No motion data. The alarms cannot work.</b><span id="motionFix"></span></div>
+    <div id="soundNotice" role="status"></div>
     <div id="statusBox">
       <div id="status" class="pill" aria-live="polite">TAP START</div>
       <div id="drillLine" aria-live="polite"></div>
@@ -501,8 +506,13 @@ const stage = $('stage'), statusEl = $('status');
 const now = () => TDT.rt(performance.now());
 
 /* ======================= audio ======================= */
+// The phone can take the sound away (a call, Siri, the lock screen): the context is then 'suspended' or 'interrupted'
+// (WQ-059). Nothing is scheduled while it is not running, because everything scheduled on a stopped clock plays at once on
+// resume. An alarm is remembered (`want`) and starts fresh when the context runs again; other sounds are dropped, except
+// the last one asked for by a button (`play`), which may wait a moment for the context that the same tap started.
+// All sounds go through `bus`; it is replaced when the context stops, so no old sound is left over.
 const Snd = {
-  ctx: null, master: null, alarm: null,
+  ctx: null, master: null, bus: null, alarm: null, want: null, pending: null,
   init() {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -512,20 +522,39 @@ const Snd = {
     this.master = this.ctx.createGain();
     this.master.gain.value = S.volume;
     this.master.connect(this.ctx.destination);
+    this.newBus();
+    this.ctx.addEventListener('statechange', () => this.onState());
     const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();  // iOS unlock
     s.buffer = b; s.connect(this.ctx.destination); s.start(0);
   },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
+  on() { return !!this.ctx && this.ctx.state === 'running'; },
+  resume() {                                        // may be refused outside a tap; every later tap tries again
+    if (!this.ctx || this.on()) return;
+    try { const p = this.ctx.resume(); if (p && p.then) p.then(() => this.onState(), () => {}); } catch (e) {}
+  },
+  newBus() {
+    if (this.bus) this.bus.disconnect();
+    this.bus = this.ctx.createGain(); this.bus.connect(this.master);
+    this.alarm = null;
+  },
+  onState() {
+    if (!this.on()) { this.newBus(); return; }
+    const p = this.pending; this.pending = null;
+    if (p && Date.now() < p.until) p.fn();
+    if (this.want) this.startAlarm(this.want);
+  },
+  /** A sound that answers a tap: now, or as soon as the context runs (within 3 s; only the last one is kept). */
+  play(fn) { if (this.on()) fn(); else this.pending = { fn, until: Date.now() + 3000 }; },
   setVolume(v) { if (this.master) this.master.gain.value = v; },
   tone(freq, delay, dur, type = 'sine', peak = 0.5) {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.bus);
     o.start(t); o.stop(t + dur + 0.05);
   },
   ok() { this.tone(660, 0, 0.12); this.tone(990, 0.11, 0.22); },
@@ -534,7 +563,7 @@ const Snd = {
   // shot timer; tone()'s decaying envelope is not used for it. Completion: a rising C5-E5-G5-C6 arpeggio, about 0.9 s.
   // Cue (Low Ready: back to low ready; Box Drill: move to the next spot): three 70 ms beeps at 1.76 kHz, 120 ms apart.
   timerBeep(delay = 0) {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const t = this.ctx.currentTime + delay, dur = Math.max(0.05, S.beepMs / 1000), peak = 0.6;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = 'square'; o.frequency.value = S.beepHz;
@@ -542,26 +571,27 @@ const Snd = {
     g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
     g.gain.setValueAtTime(peak, t + dur - 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.bus);
     o.start(t); o.stop(t + dur + 0.05);
   },
   cue3(delay = 0) { [0, 0.12, 0.24].forEach(o => this.tone(1760, delay + o, 0.07, 'square', 0.6)); },
   complete(delay = 0) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, delay + i * 0.18, 0.32)); },
   shot() {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * 0.06);
     const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
     src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8; g.gain.value = 1.2;
-    src.connect(bp); bp.connect(g); g.connect(this.master); src.start(t);
+    src.connect(bp); bp.connect(g); g.connect(this.bus); src.start(t);
     this.tone(110, 0, 0.08, 'square', 0.4);
   },
   // kind 'move': fast high beeps. kind '180': slow low wail, so the instructor can tell them apart.
   startAlarm(kind) {
-    if (!this.ctx) return;
+    this.want = kind;                               // not running: onState() starts it
+    if (!this.on()) return;
     if (this.alarm && this.alarm.kind === kind) return;
-    this.stopAlarm();
+    this.stopAlarm(); this.want = kind;
     const c = this.ctx, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
     if (kind === '180') {
       o.type = 'sawtooth'; o.frequency.value = 560;
@@ -571,11 +601,12 @@ const Snd = {
       lfo.type = 'square'; lfo.frequency.value = 4; lg.gain.value = 250;
     }
     lfo.connect(lg); lg.connect(o.frequency);
-    g.gain.value = 0.35; o.connect(g); g.connect(this.master);
+    g.gain.value = 0.35; o.connect(g); g.connect(this.bus);
     o.start(); lfo.start();
     this.alarm = { o, lfo, g, kind };
   },
   stopAlarm() {
+    this.want = null;
     if (!this.alarm) return;
     const { o, lfo, g } = this.alarm, t = this.ctx.currentTime;
     g.gain.setTargetAtTime(0, t, 0.015);
@@ -938,7 +969,7 @@ function onEvent(e) {
     case 'alarmStop': Snd.stopAlarm(); stage.classList.remove('alarm'); break;
     case 'shot': Snd.shot(); buzz(45); flash(); renderStats(); break;
     case 'downrange': {
-      Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); buzz(30);
+      Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30);
       const b = $('downrangeBtn'); b.classList.add('ack'); setTimeout(() => b.classList.remove('ack'), 400);
       break;
     }
@@ -1160,8 +1191,22 @@ function tick() {
   render(t);
 }
 
+// TAP FOR SOUND (WQ-059, D-147): training while the audio context is not running. The wait keeps it from flashing while
+// Start or a return to the page is still bringing the sound up. The text is set only then, so a screen reader reads it.
+const SOUND_OFF_MS = 500;
+let soundOffT = null, soundOff = false;
+function updateSoundNotice(t) {
+  if (!running || !Snd.ctx || Snd.on()) soundOffT = null;
+  else if (soundOffT === null) soundOffT = t;
+  const off = soundOffT !== null && t - soundOffT >= SOUND_OFF_MS;
+  if (off === soundOff) return;
+  soundOff = off;
+  $('soundNotice').textContent = off ? 'TAP FOR SOUND' : '';
+  $('soundNotice').classList.toggle('show', off);
+}
 function render(t) {
   const s = engine.state;
+  updateSoundNotice(t);
   const rotOk = TDT.rotationFresh(lastRotT, t);
   $('restZone').classList.toggle('on', s.restContact);
   $('restZone').classList.toggle('nodata', !rotOk);
@@ -1491,8 +1536,10 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   // rAF stops while hidden, so pause here rather than in tick().
   if (document.visibilityState !== 'visible') setEnginePaused(true, now());
-  else if (running) requestWakeLock();
+  else { Snd.resume(); if (running) requestWakeLock(); }
 });
+// Any tap brings lost sound back (WQ-059). touchend and click are the events Safari accepts for it; pointerup serves the mouse.
+['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.resume(), { capture: true, passive: true }));
 addEventListener('resize', layout);
 if (screen.orientation) screen.orientation.addEventListener('change', layout);
 
@@ -1500,7 +1547,7 @@ $('startBtn').addEventListener('click', start);
 $('downrangeBtn').addEventListener('click', () => {
   Snd.init(); Snd.resume();
   const t = now();
-  if (engine.setDownrange(t) === false) Snd.tone(330, 0, 0.25, 'triangle');   // refused: no rotation data (#dirLine says so)
+  if (engine.setDownrange(t) === false) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data (#dirLine says so)
   logRow(['d', t]);
 });
 
@@ -1514,7 +1561,7 @@ function bindTestSound(btn) {
     held = true; btn.classList.add('down');
     Snd.init(); Snd.resume();
     const k = btn.dataset.sound || 'move';
-    if (k === 'ok') Snd.ok(); else if (k === 'shot') Snd.shot(); else Snd.startAlarm(k);
+    if (k === 'ok') Snd.play(() => Snd.ok()); else if (k === 'shot') Snd.play(() => Snd.shot()); else Snd.startAlarm(k);
     try { btn.setPointerCapture(e.pointerId); } catch (err) {}
   };
   const up = () => {
@@ -1688,7 +1735,7 @@ function tutSteps() {
              <p class="note">You can open this again from the start screen at any time.</p>` },
   ].slice(0, TUT_N);
 }
-function stopHearSound() { if (Snd.alarm && !engine.state.alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
+function stopHearSound() { if (Snd.want && !engine.state.alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
 function renderTutorial() {
   const steps = tutSteps(), i = tutStep - 1, s = steps[i], last = tutStep === steps.length;
   $('tutOf').textContent = `${tutStep} of ${steps.length}`;
@@ -1793,7 +1840,7 @@ window.__tdt = () => {
     shots: s.shots.length, lastGrade: s.shots.length ? s.shots[s.shots.length - 1].grade : null,
     trig: s.trig ? { pull: s.trig.pull, fired: s.trig.fired } : null, ignored: s.ignored.size, restContact: s.restContact, rotEMA: s.rotEMA, aimH: s.aimH, aimV: s.aimV,
     recording: !!rec, motionSeen: lastRotT !== null, motionBannerOpen, axisMismatch: axisMismatch(),
-    motionPaused: motionNotice && motionBannerOpen && $('settingsOv').classList.contains('show'), alarmSound: Snd.alarm ? Snd.alarm.kind : null, paused: enginePaused, portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
+    motionPaused: motionNotice && motionBannerOpen && $('settingsOv').classList.contains('show'), alarmSound: Snd.alarm ? Snd.alarm.kind : null, soundOff, paused: enginePaused, portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
     summary: TDT.summarize(s), summaryOpen: $('summaryOv').classList.contains('show'),
     drill: s.drill ? { id: s.drill.id, phase: s.drill.phase, shots: s.drill.shots.length, early: s.drill.early,
                        rep: s.drill.rep, repsDone: s.drill.reps.length, curShots: s.drill.cur ? s.drill.cur.shots.length : 0,
