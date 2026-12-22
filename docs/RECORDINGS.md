@@ -19,6 +19,7 @@ recording back through `engine.js` and checks it.
 5. **Save last recording** (Settings) saves the most recent recording again: use it if you cancelled the
    share sheet or want a second copy. Opening Settings mid-recording stops it without saving; save it there.
    Recordings stop on their own at 3 minutes (not saved; Settings opens so you can save it).
+   **Change drill** on the drill results also ends the recording without saving it: open Settings and save it there.
 
 Nothing is sent anywhere unless you share the file.
 

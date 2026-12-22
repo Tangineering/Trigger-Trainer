@@ -514,7 +514,7 @@ try {
     }
   }
 } catch (e) {}
-let S = Object.assign({}, DEFAULTS);
+const S = Object.assign({}, DEFAULTS);        // changed in place, never replaced: the engine holds this object
 try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(S, changedFrom(JSON.parse(raw))); } catch (e) {}
 const save = () => {
   try {
@@ -917,10 +917,11 @@ function beginDrillRun(t) {
   }
   drillCancelled = false;                        // after startDrill: its drillCancel (a run in progress) sets it
 }
-/** Leaving the trainer for the start screen: the run is dropped ('x' row) and the trainer stops. */
+/** Leaving the trainer for the start screen: the run is dropped ('x' row), a recording ends and is kept, the trainer stops. */
 function leaveToStart() {
   const t = now();
   if (engine.state.drill) { engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
+  endRecording('It ended when you left the trainer. Tap Save last recording.');
   running = false;
   $('rotateOv').classList.remove('show');
   buildSettings(); renderDrillBtn(); $('startOv').classList.add('show');
@@ -1088,12 +1089,17 @@ function startRecording() {
   $('recPill').hidden = false;
   updateRecUi();
 }
-function stopRecording(share) {
+/** End the recording and keep it for Save last recording. */
+function endRecording(note = '') {
   if (!rec) return;
   rec.t1 = now();
-  lastRec = rec; rec = null; saveMsg = '';
+  lastRec = rec; rec = null; saveMsg = note;
   $('recPill').hidden = true;
   updateRecUi();
+}
+function stopRecording(share) {
+  if (!rec) return;
+  endRecording();
   if (share) saveRecording(lastRec);                // first: sharing needs the tap's user activation
   openSettings('recorder');                         // land on the recorder, not back in the trainer
 }
@@ -1176,9 +1182,12 @@ function onTouch(e) {
 }
 // Mouse fallback so the page can be demonstrated on a laptop (no motion sensors there).
 function onMouse(e) {
+  if (e.type === 'mouseup') {                       // before the UI check: a release over a button also lifts the finger (WQ-065)
+    if (mouseDown) { mouseDown = false; mousePt = null; feedTouches(); }
+    return;
+  }
   if (isUi(e.target)) return;
   if (e.type === 'mousedown') mouseDown = true;
-  if (e.type === 'mouseup') { mouseDown = false; mousePt = null; feedTouches(); return; }
   if (!mouseDown) return;
   mousePt = { id: 'mouse', cx: TDT.r2(e.clientX), cy: TDT.r2(e.clientY), rx: 0, ry: 0 };
   feedTouches();
@@ -1507,7 +1516,10 @@ function bindSettings() {
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
   onTap($('axisZero'), () => { axisZero = { h: engine.state.aimH, v: engine.state.aimV }; });
   onTap($('resetStats'), () => { engine.resetStats(); sessionT0 = running ? now() : 0; renderStats(); drawTarget(engine.state); });
-  onTap($('resetDefaults'), () => { S = Object.assign({}, DEFAULTS); clearSaved(); setShotFlash(true); newEngine(); if (running) beginDrillRun(now()); buildSettings(); Snd.setVolume(S.volume); layout(); });
+  onTap($('resetDefaults'), () => {
+    Object.assign(S, DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
+    buildSettings(); Snd.setVolume(S.volume); layout(); renderStats();
+  });
 
   $('recLabel').innerHTML = DRILLS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
   const showHint = () => { $('recHint').textContent = (DRILLS.find(d => d.id === $('recLabel').value) || {}).hint || ''; };
@@ -1896,10 +1908,11 @@ onTap($('sumBack'), () => {
   if (!running) $('startOv').classList.add('show');
 });
 onTap($('sumNew'), () => {
-  engine.resetStats(); sessionT0 = 0; renderStats(); drawTarget(engine.state);
   $('summaryOv').classList.remove('show');
   classCode = '';                                 // D-139: a new session drops the class code (Change drill keeps it)
-  leaveToStart();
+  leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
+  newEngine(); sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
+  drawTarget(engine.state);
 });
 onTap($('drillBtn'), openPicker);
 onTap($('drillChoose'), () => {

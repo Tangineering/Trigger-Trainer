@@ -39,6 +39,11 @@ Page and project changes with no engine change (the engine version shown in Sett
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
 ### Fixed
+- **New session** also clears downrange, so the next student does not start with the direction of the last one.
+- **Restore defaults** changes the settings only. The shots, the results and downrange stay.
+- A recording ends when you leave the trainer (**Change drill**, or **Back** on the page that asks to turn the phone) and is
+  kept for **Save last recording**.
+- Laptop demo: a mouse button released over a page button no longer leaves a finger on the frame.
 - Phones that had saved settings before 2026-10-21 could keep the old trigger travel of 35 px. It is set back to the
   default of 60 px one time. If you chose 35 px yourself, choose it again; it then stays.
 - The page that asks to turn the phone now explains how to switch off rotation lock and has a **Back** button. It shows at

@@ -2994,6 +2994,70 @@ const check = (name, cond, state) => {
     await rp.close(); await rctx.close();
   }
 
+  // WQ-065: what the next student must not inherit, and what Restore defaults must not take away.
+  {
+    const ectx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true });
+    const ep = await ectx.newPage();
+    ep.on('pageerror', e => errors.push('clean-up page: ' + e.message));
+    await ep.addInitScript(() => { window.__turn = 0;
+      setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: window.__turn, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })), 16); });
+    await ep.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+    await ep.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await ep.reload();
+    const ecdp = await ectx.newCDPSession(ep);
+    const etouch = (type, pts) => ecdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 25, radiusY: 25 })) });
+    const est = () => ep.evaluate(() => window.__tdt()), ewait = ms => ep.waitForTimeout(ms);
+    const eshot = async () => {
+      await etouch('touchStart', [REST]); await ewait(150); await etouch('touchEnd', []); await etouch('touchStart', [TRG]); await ewait(60);
+      for (const dx of [25, 50, 70]) { await etouch('touchMove', [[TRG[0] - dx, TRG[1], 2]]); await ewait(40); }
+      await etouch('touchEnd', []); await ewait(60);
+    };
+    await ep.click('#startBtn'); await ewait(300);
+    await ep.click('#downrangeBtn'); await eshot(); await ewait(1200);
+    let e1 = await est();
+    check('WQ-065: set-up: one shot, downrange set', e1.shots === 1 && e1.refSet, e1);
+
+    // Restore defaults: settings back (also in the running engine), session kept.
+    await ep.click('#gear'); await ewait(100);
+    await ep.$eval('#s_sliders2_pullPx', el => { el.value = '100'; el.dispatchEvent(new Event('input')); });
+    await ep.$eval('#hand', el => { el.value = 'left'; el.dispatchEvent(new Event('change')); });
+    await ep.click('#resetDefaults'); e1 = await est();
+    check('WQ-065: Restore defaults keeps the shots, the totals and downrange', e1.shots === 1 && e1.summary.shots === 1 && e1.refSet && await ep.$eval('#s_sliders2_pullPx', el => +el.value) === 60 && await ep.$eval('#hand', el => el.value) === 'right', e1);
+    await ep.click('#doneBtn'); await ewait(150); await eshot(); e1 = await est();
+    check('WQ-065: ... and the same engine uses the restored values (a 70 px pull fires, right-handed)', e1.shots === 2, e1);
+
+    // New session: turn away, then hand the phone over. The next student must not get a 180 alarm.
+    await ep.click('#gear'); await ep.click('#finishBtn'); await ep.click('#sumNew'); await ewait(100); e1 = await est();
+    check('WQ-065: New session clears downrange, stats and the last grade', !e1.running && !e1.refSet && e1.shots === 0 && e1.summary.shots === 0 && e1.lastGrade === null && (await ep.textContent('#lastShot')) === '', e1);
+    await ep.evaluate(() => { window.__turn = 150; }); await ewait(1000); await ep.evaluate(() => { window.__turn = 0; });
+    await ep.click('#startBtn'); await ewait(300); await etouch('touchStart', [REST]); await ewait(200); e1 = await est();
+    check('WQ-065: next student, phone turned far away: no 180 alarm, the button reads Set downrange', e1.armed && !e1.alarmActive && e1.breaks180 === 0 && (await ep.textContent('#downrangeBtn')) === 'Set downrange', e1);
+    await etouch('touchEnd', []);
+
+    // A recording: leaving the trainer by Change drill or by the rotate page's Back ends it and keeps it.
+    await ep.click('#gear'); await ep.click('#recStart'); await ewait(300);
+    check('WQ-065: a recording runs', (await est()).recording);
+    await ep.$eval('#drillChange', e => e.click()); await ewait(100); e1 = await est();
+    const info = await ep.textContent('#recInfo');
+    check('WQ-065: leaving by Change drill ends the recording and keeps it; the start screen stays', !e1.recording && !e1.running && /^Last recording: .*ended when you left/.test(info) && await ep.$eval('#recPill', e => e.hidden) &&
+      await ep.$eval('#startOv', e => e.classList.contains('show')) && !(await ep.$eval('#settingsOv', e => e.classList.contains('show'))), [e1, info]);
+    await ep.click('#startSettingsBtn'); await ep.evaluate(() => { navigator.canShare = undefined; });
+    const [edl] = await Promise.all([ep.waitForEvent('download'), ep.click('#recSave')]);
+    const erec = JSON.parse(require('fs').readFileSync(await edl.path(), 'utf8'));
+    check('WQ-065: Save last recording saves it, with its end time', erec.format === 'tdt-recording' && erec.t1 > erec.t0 && erec.log.length > 5);
+    await ep.click('#doneBtn');
+
+    // Laptop demo: press on the frame, release over the gear.
+    await ep.click('#startBtn'); await ewait(300);
+    await ep.mouse.move(REST[0], REST[1]); await ep.mouse.down(); await ewait(150); e1 = await est();
+    const g = await (await ep.$('#gear')).boundingBox();
+    await ep.mouse.move(g.x + g.width / 2, g.y + g.height / 2, { steps: 5 }); await ep.mouse.up(); await ewait(150);
+    const e2 = await est();
+    check('WQ-065: laptop demo: a mouse button released over the gear leaves no finger on the frame', e1.onRest && !e2.onRest && !e2.restContact && !(await ep.$eval('#settingsOv', e => e.classList.contains('show'))), [e1.onRest, e2]);
+    check('WQ-065: no page errors in this section', errors.filter(e => e.startsWith('clean-up page')).length === 0, errors);
+    await ep.close(); await ectx.close();
+  }
+
   check('no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : '\nall passed');

@@ -135,6 +135,14 @@ const check = (name, cond, extra) => {
     !rec.log.some(r => r[0] === 'r' || r[0] === 'x') && !recH.log.some(r => r[0] === 'r' || r[0] === 'x') &&
     !rec.observed.concat(recH.observed).some(o => /^drill/.test(o[1])));
 
+  // WQ-065: Change drill leaves the trainer, which ends the recording and keeps it: save it from Settings.
+  const saveKept = async () => {
+    check('WQ-065: leaving by Change drill ended the recording and kept it', await page.evaluate(() => !window.__tdt().recording && !window.__tdt().running &&
+      !document.getElementById('recSave').hidden && /ended when you left the trainer/.test(document.getElementById('recInfo').textContent)));
+    await page.click('#startSettingsBtn');
+    return Promise.all([page.waitForEvent('download'), page.click('#recSave')]);
+  };
+
   // WQ-027: a Bill Drill run recorded in the page replays with identical events; the log starts the run with an 'r' row.
   await touch('touchEnd', []);
   await page.reload();
@@ -169,7 +177,7 @@ const check = (name, cond, extra) => {
   check('WQ-027: Bill run finished live (results open, one run)', liveB.drillResOpen && liveB.drillRuns === 1, liveB);
   await touch('touchEnd', []);
   await page.click('#drillChange');                       // leaves the trainer: logs an x row while recording
-  const [dl4] = await Promise.all([page.waitForEvent('download'), page.$eval('#recPill', el => el.click())]);   // the start screen covers the pill
+  const [dl4] = await saveKept();
   const recB = JSON.parse(fs.readFileSync(await dl4.path(), 'utf8'));
   const resB = TDT.replay(recB);
   const firstRow = recB.log[0], runRow = firstRow;
@@ -234,7 +242,7 @@ const check = (name, cond, extra) => {
   check('WQ-028: Low Ready recording: all five reps ran live and the results opened', lrOk && lrLast.drillResOpen && lrLast.drillRuns === 1 && lrLast.paused === true, lrLast);
   await touch('touchEnd', []);
   await page.click('#drillChange');
-  const [dl5] = await Promise.all([page.waitForEvent('download'), page.$eval('#recPill', el => el.click())]);
+  const [dl5] = await saveKept();
   const recL = JSON.parse(fs.readFileSync(await dl5.path(), 'utf8'));
   const resL = TDT.replay(recL);
   const obsL = k => recL.observed.filter(o => o[1] === k);
@@ -292,7 +300,7 @@ const check = (name, cond, extra) => {
     (await page.$$eval('#drillResRows tr', trs => trs.map(tr => [...tr.children].map(td => td.textContent))))[0]?.[0] === 'Class code');
   await touch('touchEnd', []);
   await page.click('#drillChange');
-  const [dlCls] = await Promise.all([page.waitForEvent('download'), page.$eval('#recPill', el => el.click())]);
+  const [dlCls] = await saveKept();
   const recC = JSON.parse(fs.readFileSync(await dlCls.path(), 'utf8'));
   const resC = TDT.replay(recC);
   const obsC = k => recC.observed.filter(o => o[1] === k);
@@ -355,7 +363,7 @@ const check = (name, cond, extra) => {
   check('WQ-029: Box recording: all five positions ran live and the results opened, engine paused', boxOk && oneShotNoCue && boxLast.drillResOpen && boxLast.drillRuns === 1 && boxLast.paused === true, [boxOk, oneShotNoCue, boxLast]);
   await touch('touchEnd', []);
   await page.click('#drillChange');
-  const [dl6] = await Promise.all([page.waitForEvent('download'), page.$eval('#recPill', el => el.click())]);
+  const [dl6] = await saveKept();
   const recX = JSON.parse(fs.readFileSync(await dl6.path(), 'utf8'));
   const resX = TDT.replay(recX);
   const obsX = k => recX.observed.filter(o => o[1] === k);
@@ -422,7 +430,7 @@ const check = (name, cond, extra) => {
   check('WQ-030: Transitions recording: the results opened, one run, engine paused', trLast.drillResOpen && trLast.drillRuns === 1 && trLast.paused === true, trLast);
   await touch('touchEnd', []);
   await page.click('#drillChange');
-  const [dl7] = await Promise.all([page.waitForEvent('download'), page.$eval('#recPill', el => el.click())]);
+  const [dl7] = await saveKept();
   const recT = JSON.parse(fs.readFileSync(await dl7.path(), 'utf8'));
   const resT = TDT.replay(recT);
   const obsT = k => recT.observed.filter(o => o[1] === k);
