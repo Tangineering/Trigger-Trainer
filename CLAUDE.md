@@ -95,11 +95,11 @@ engine.
 
 ```
 npm install                            # once per clone or worktree; development only
-npx playwright install chromium        # once per machine
-npm test                               # the three suites, one after another
-npm run test:replay                    # every recording, Node only, about 1 s
-node tests/smoke.js                    # the page in a headless browser, about 5 min
-node tests/roundtrip.js                # record in the page, replay in Node, about 2 min
+npx playwright install chromium webkit # once per machine
+npm test                               # every test file, several at a time, less than 1 min
+npm test -- settings                   # only the files, or else the tests, with this text in the name
+npm run test:fast                      # Node only: recordings and engine rules, about 2 s
+npm run test:replay                    # every recording, about 1 s
 npm run axis-estimate                  # gyro axis-order estimators over the recordings
 npm run synthetic                      # regenerate tests/recordings/synthetic/
 node scripts/render-icons.js           # render the PNG icons from icon.svg
@@ -140,7 +140,11 @@ index.html, engine.js     the page and the engine
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
 scripts/                  wq.py (queue tool), render-icons.js
-tests/                    replay.js, smoke.js, roundtrip.js, expectations.js, make-synthetic.js, axis-estimate.js
+tests/                    run.js (the runner), replay.js, expectations.js, make-synthetic.js, axis-estimate.js
+tests/engine/             engine rules, in Node
+tests/browser/            the page in Chromium on a simulated clock, one file for each subject
+tests/realtime/, tests/webkit/    checks on the real clock; every screen in WebKit
+tests/lib/                helpers: page, fingers, simulated clock, screens, server
 tests/recordings/         one folder for each phone, and synthetic/
 docs/spec/                current behavior, by subject
 docs/ARCHITECTURE.md      structure of the code, engine contract, adding a drill

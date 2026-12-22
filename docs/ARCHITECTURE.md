@@ -126,6 +126,7 @@ A drill touches both files:
    in `drillLineText()`, the results rows in `showDrillResult()` (the per-drill helpers are `lowReadyRows`,
    `boxRows` and `transitionsRows`), the sounds in `onEvent`, and a recorder label in `DRILLS`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
-   `tests/make-synthetic.js`, a smoke section, and real phone recordings once it runs on a phone.
+   `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, a page test in `tests/browser/`, and real
+   phone recordings once it runs on a phone.
 
 A new drill is a scope change: it needs a decision from Ricky in `docs/DECISIONS.md` first.

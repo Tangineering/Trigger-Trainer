@@ -21,12 +21,14 @@ derive it from CLAUDE.md / README / CI and propose text for it here. -->
 ## Checks
 
 - **Fast checks** (implementer may run): `node -e "require('./engine.js')"`
-  (engine loads in Node); `npm run test:replay`.
+  (engine loads in Node); `npm run test:fast`.
 - **Test suite**: `npm test` — `tests/replay.js` (every recording against
-  `tests/expectations.js`, live == replay, axis diagnosis), `tests/smoke.js`
-  (browser state machine with simulated touch and `DeviceMotionEvent`),
-  `tests/roundtrip.js` (record in the page, replay in Node, identical events).
-  The two browser suites need Playwright (`npm install` in a new worktree).
+  `tests/expectations.js`, live == replay, axis diagnosis), `tests/engine/`
+  (engine rules in Node), `tests/browser/` and `tests/realtime/` (the page in
+  Chromium), `tests/webkit/` (every screen in WebKit). `npm test -- <text>`
+  runs the files, or else the tests, with that text in the name. See
+  `docs/spec/tests.md`. The browser files need Playwright (`npm install` in a
+  new worktree).
 - **Slow regression checks** (orchestrator only): `npm run test:replay`
   before and after the change, stating which recordings change outcome.
   `node tests/make-synthetic.js` regenerates `tests/recordings/synthetic/`
@@ -69,7 +71,8 @@ can live:
   D-66; bump the key on an incompatible schema change), `SLIDERS`, `onEvent`, the Settings
   readout, the Summary table, `window.__tdt()`.
 - Tests: `tests/expectations.js`, `tests/make-synthetic.js`, the drill list
-  in `index.html` (`id`, `name`, `hint`), `tests/smoke.js`.
+  in `index.html` (`id`, `name`, `hint`), `tests/lib/screens.js`
+  (selectors), the file of the subject in `tests/browser/` or `tests/engine/`.
 - Docs: the tables in `docs/spec/` (settings in `behavior.md`, storage in
   `page.md`, `__tdt()` fields in `tests.md`), the event table in
   `docs/ARCHITECTURE.md`, `docs/RECORDINGS.md` drill table,

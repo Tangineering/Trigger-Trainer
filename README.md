@@ -83,17 +83,17 @@ No build step. `index.html` is the UI; `engine.js` is the logic (how they fit to
 
 ```
 npm install
-npx playwright install chromium
-npm test              # replays + browser state-machine test + record/replay round trip
-npm run test:replay   # replays only (no browser needed)
+npx playwright install chromium webkit
+npm test              # everything: recordings, engine rules, the page in a browser
+npm run test:fast     # recordings and engine rules only (no browser needed)
 ```
 
 Home-screen icons (WQ-037): `icon.svg` is the source; after changing it, run `node scripts/render-icons.js` to
 re-render `icon-180.png` (apple-touch-icon), `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`, and commit them
 with `git add -f` (`*.png` is gitignored).
 
-All three suites run in GitHub Actions on every push and pull request (`.github/workflows/test.yml`, jobs `replay`
-and `browser`).
+All tests run in GitHub Actions on every push and pull request (`.github/workflows/test.yml`, jobs `replay`, `browser`
+and `webkit`). What each group covers: `docs/spec/tests.md`.
 
 ### Test data from real phones
 
