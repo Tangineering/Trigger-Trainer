@@ -44,6 +44,22 @@ test('no motion after Start, then a gap', { motion: 'none', drill: 'bill' }, asy
   check('the stopped recording is kept (Save last recording available)', /Last recording/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save));
 });
 
+// The wait for the first sample starts again whenever the trainer comes back on the screen, however long it was away.
+test('a new wait after the start screen', { motion: 'none' }, async p => {
+  await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.newSession);
+  await p.sensor('none'); await p.wait(6500); await p.start(500); let l = await look(p);
+  check('6.5 s on the start screen, then Start: 0.5 s later no banner, Settings closed, not paused', l.s.running && !l.s.motionBannerOpen && !l.banner && !l.settings && !l.s.paused, l);
+  await p.sensor('ok'); await p.wait(300); l = await look(p);
+  check('and the trainer runs when the samples come', l.s.running && !l.s.motionBannerOpen && !l.settings && !l.s.paused, l);
+});
+test('a new wait after the upright phone', async p => {
+  await p.start(500); let l;
+  await p.turnPhone('portrait'); await p.sensor('none'); await p.wait(6500); await p.turnPhone('landscape'); await p.wait(500); l = await look(p);
+  check('6.5 s upright without samples, then sideways: no banner, Settings closed, not paused', !l.s.motionBannerOpen && !l.settings && !l.s.paused, l);
+  await p.sensor('ok'); await p.wait(300); await p.onFrame(); l = await look(p);
+  check('and the frame arms as usual', l.s.armed && l.pill === 'SAFE' && !l.settings, l);
+});
+
 test('trigger before the frame', async p => {              // WQ-061, D-149
   await p.start(); await p.onTrigger(6); let l = await look(p);
   check('right after Start, finger on the trigger first, phone still: move alarm sounds, pill names the frame', l.s.alarmActive && l.s.alarmReason === 'move' && l.s.alarmSound === 'move' && !l.s.armed && l.s.violations === 1 && l.pill === 'ALARM — FINGER ON FRAME FIRST' && /bad/.test(l.cls), l);
