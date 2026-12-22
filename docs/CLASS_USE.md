@@ -24,6 +24,9 @@
 WQ-045: if a **No motion data** banner appears over the slide on an iPhone, the alarms cannot work: close the tab, reopen
 the link and tap **Allow** (or turn on Settings → Safari → Motion & Orientation Access).
 
+WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
+sounds until the finger is flat on the frame, and the shot does not count.
+
 WQ-055: Android shows no prompt for motion access. If the **No motion data** banner appears on an Android phone, allow
 **Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings → Site settings → Motion
 sensors; then reload the page. Vanadium on GrapheneOS blocks them by default; there also check Settings → Apps → the

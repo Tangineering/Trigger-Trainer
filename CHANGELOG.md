@@ -38,6 +38,13 @@ Page and project changes with no engine change (the engine version shown in Sett
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
+## [0.19.0] - 2026-12-22
+
+### Changed
+- Touching the trigger before the finger has been on the frame now sounds the alarm at once, even with the phone still.
+  This applies after **Start** and after every pause. The alarm stops when the finger is flat on the frame. A shot
+  fired before that does not count, has no grade and is not part of a drill.
+
 ## [0.18.1] - 2026-10-28
 
 ### Changed

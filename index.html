@@ -1159,9 +1159,10 @@ function render(t) {
   const shift = s.trig ? Math.min(s.trig.pull, S.pullPx * 1.2) * (S.hand === 'left' ? 1 : -1) : 0;
   $('blade').style.transform = shift ? `translateX(${shift}px)` : '';
 
-  if (!s.armed) setStatus('', 'PLACE FINGER ON FRAME');
-  else if (s.alarmActive && s.alarmReason === '180') setStatus('bad', '180 — TURN BACK DOWNRANGE');
+  if (s.alarmActive && s.alarmReason === '180') setStatus('bad', '180 — TURN BACK DOWNRANGE');
+  else if (s.alarmActive && !s.armed) setStatus('bad', 'ALARM — FINGER ON FRAME FIRST');   // trigger before the frame (D-149)
   else if (s.alarmActive) setStatus('bad', 'ALARM — MOVED, FINGER OFF FRAME');
+  else if (!s.armed) setStatus('', 'PLACE FINGER ON FRAME');
   else if (s.onRest) setStatus('safe', 'SAFE');
   else if (s.trig) setStatus('trig', s.trig.fired ? 'SHOT — RESET OR RETURN TO FRAME' : 'ON TRIGGER — HOLD STILL');
   else setStatus('warn', 'OFF FRAME — HOLD STILL');

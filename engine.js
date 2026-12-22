@@ -12,7 +12,7 @@
 
   // Bump when a change alters engine outputs for the same inputs. Recordings store this;
   // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.18.1';
+  const VERSION = '0.19.0';
 
   const DEFAULTS = Object.freeze({
     hand: 'right',       // 'right' => muzzle at screen right, rear at left
@@ -480,6 +480,7 @@
             st.trig = { id, base: rearPx(tc), pull: 0, fired: false, breakT: 0, breakIdx: -1,
                         oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0, minPull: 0 };
             emit({ type: 'trigOn', t });
+            if (!st.armed && !st.alarmActive) startMoveAlarm(t);       // trigger before the frame (D-149)
             break;
           }
         }
@@ -507,6 +508,12 @@
       }
     }
 
+    function startMoveAlarm(t) {
+      st.alarmActive = true; st.alarmReason = 'move'; st.violations++;
+      drillAlarm();
+      emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
+    }
+
     function retakeOrigin(tr) {
       if (!tr.fired && st.drill && DRILL_DEFS[st.drill.id].onTriggerFree && st.drill.phase === 'live'
           && tr.pull < tr.minPull + S.pullPx * K.PULL_START_FRACTION) {
@@ -527,6 +534,8 @@
 
     function fire(t) {
       const tr = st.trig;
+      // Trigger before the frame (D-149): the trigger moves and resets, but there is no shot: no event, count or grade.
+      if (!st.armed) { tr.fired = true; tr.breakT = t; tr.breakIdx = 0; return; }
       const h = st.aimH - tr.oh, v = st.aimV - tr.ov;
       const g = gradeShot(h, v, S.steadyDeg);
       const shot = { t, h, v, dev: g.dev, grade: g.grade, dir: g.dir, unsafe: st.alarmActive, motion: st.motionEvents > 0 };
@@ -802,7 +811,12 @@
       st.dev180 = st.refSet ? deviation180() : 0;     // live readout even before arming
       st.devOff = st.qOff ? deviationFrom(st.qOff) : 0;
       if (!st.armed) {
-        if (st.onRest) { st.armed = true; emit({ type: 'armed', t }); }
+        // The only alarm before arming is the one for a trigger touched before the frame (D-149); the frame ends it.
+        // `armed` plays the OK tone, so no separate `ok` follows.
+        if (st.onRest) {
+          if (st.alarmActive) { st.alarmActive = false; st.alarmReason = null; emit({ type: 'alarmStop', t }); }
+          st.armed = true; emit({ type: 'armed', t });
+        }
       } else {
         if (S.rule180 && st.refSet && st.dev180 > S.limit180Deg && st.alarmReason !== '180') {
           const wasActive = st.alarmActive;
@@ -832,11 +846,7 @@
           else alarm = moving && t - st.offSince > S.graceMs && t - st.pressEndAt > S.graceMs && t - st.trigOffAt > S.graceMs
                        && (!st.trig || t - st.movingSince > K.ON_TRIGGER_CONFIRM_MS);
           if (!alarm && st.qOff && st.devOff > S.offFrameDeg && t - st.offSince > S.graceMs) alarm = true;
-          if (alarm) {
-            st.alarmActive = true; st.alarmReason = 'move'; st.violations++;
-            drillAlarm();
-            emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
-          }
+          if (alarm) startMoveAlarm(t);
         }
       }
       st.wasOnRest = st.onRest;
@@ -844,7 +854,7 @@
 
       const tr = st.trig;
       if (tr) retakeOrigin(tr);                       // Transitions grading origin (D-112 i); no-op otherwise
-      if (tr && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
+      if (tr && st.armed && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
         tr.trace.push([st.aimH - tr.oh, st.aimV - tr.ov]);
       }
     }

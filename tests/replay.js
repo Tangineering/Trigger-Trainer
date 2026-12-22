@@ -798,6 +798,8 @@ if (trFile) {
     t('three-quarters through a pair swing: window open', c.eng.state.drillFree === true && c.d().shots.length === 2);
     c.eng.setPaused(true, c.T + 1);
     t('pause: one drillCancel (transitions), fresh standby with no shots', c.of('drillCancel').length === 1 && c.of('drillCancel')[0].drill === 'transitions' && c.d().phase === 'standby' && c.d().shots.length === 0 && c.d().dueAt === null);
+    // The finger comes off the trigger during the pause: held across the resume it alarms (D-149, WQ-061 block below).
+    c.eng.touches(c.T + 1, [], W, H);
     c.eng.setPaused(false, c.T + 2); c.eng.touches(c.T + 2, REST, W, H); c.run(100);
     t('resumed: window closed (drillFree false) and no alarm', c.eng.state.drillFree === false && c.alarms().length === 0);
     t('and a new beep comes (rep 1) with the old shots gone', c.until(() => c.of('drillBeep').length === 2, 7000) && c.d().shots.length === 0 && c.d().early === 0);
@@ -915,6 +917,77 @@ for (const [ua, list] of Object.entries(byDevice)) {
     const pass = chosen !== null && common.has(chosen);
     console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${x.label}: auto → ${chosen || 'unresolved'}; fits: ${[...common].join(', ') || 'none'}  (${x.rel})`);
     if (!pass) failures++;
+  }
+}
+
+// WQ-061 (D-149), engine level: a trigger touched before the frame.
+{
+  const t = (desc, pass) => { console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${desc}`); if (!pass) failures++; };
+  const W = 844, H = 390, mid = z => [(z.x + z.w / 2) * W, (z.y + z.h / 2) * H];
+  const at = (id, [cx, cy], dx = 0) => ({ id, cx: cx - dx, cy, rx: 0, ry: 0 });
+  const RP = mid(TDT.ZONES.rest), TP = mid(TDT.zoneFor('trigger', W));
+  // rates: what each motion sample carries: 'ok' (rates), 'null' (null rates, live gravity), 'allnull', 'none' (no sample)
+  const mk = (settings = {}) => {
+    const evs = [], eng = TDT.createEngine(Object.assign({}, TDT.DEFAULTS, settings), { onEvent: e => evs.push(e) });
+    const c = { evs, eng, st: eng.state, T: 1000, rates: 'ok', a: 0 };
+    c.step = () => {
+      c.T += 1000 / 60;
+      const none = { t: c.T, a: null, b: null, g: null, ax: null, ay: null, az: null, gx: null, gy: null, gz: null, angle: 90 };
+      if (c.rates === 'ok') eng.motion({ ...none, a: c.a, b: 0, g: 0, ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 9.8 });
+      else if (c.rates === 'null') eng.motion({ ...none, ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 9.8 });
+      else if (c.rates === 'allnull') eng.motion(none);
+      eng.tick(c.T);
+    };
+    c.run = ms => { const e = c.T + ms; while (c.T < e) c.step(); };
+    c.touch = list => eng.touches(c.T, list, W, H);
+    c.frame = () => { c.touch([at(1, RP)]); c.run(400); };
+    c.off = () => { c.touch([]); c.run(100); };
+    c.pull = (id = 2) => { for (const dx of [0, 20, 45, 70]) { c.touch([at(id, TP, dx)]); c.run(50); } };
+    c.press = (id = 2) => { c.pull(id); c.off(); };
+    c.names = () => evs.map(e => e.type);
+    c.of = k => evs.filter(e => e.type === k);
+    eng.setPaused(false, c.T);
+    return c;
+  };
+
+  console.log('\nTrigger before the frame (WQ-061, D-149; in memory)');
+  {
+    const c = mk(); c.run(200); c.touch([at(2, TP)]);
+    t('after Start: trigger contact starts the move alarm in the same call, phone still',
+      c.names().join() === 'trigOn,alarmStart' && c.of('alarmStart')[0].reason === 'move' && c.of('alarmStart')[0].t === c.T && c.st.violations === 1);
+    c.pull();
+    t('the pull gives no shot event, count, grade or trace', !c.of('shot').length && c.st.shots.length === 0 && c.st.tally.shots === 0 && c.st.lastTrace === null && c.st.trig.fired && c.st.trig.trace.length === 0);
+    c.touch([at(2, TP, 5)]); c.run(50); c.touch([at(2, TP, 75)]); c.run(50);
+    t('a reset and second pull gives none either', !c.of('shot').length && c.st.tally.shots === 0);
+    c.off(); c.run(1000);
+    t('lifting the finger does not end the alarm', c.st.alarmActive && !c.st.armed);
+    c.touch([at(3, TP)]); c.run(100);
+    t('a second trigger contact does not start a second alarm', c.of('alarmStart').length === 1 && c.st.violations === 1);
+    c.off(); const n = c.evs.length; c.frame();
+    t('the finger on the frame ends it: alarmStop, then armed (one OK tone)', c.evs.slice(n).map(e => e.type).join() === 'alarmStop,armed' && !c.st.alarmActive && c.st.armed);
+    c.off(); c.press();
+    t('the next press, after the frame, is an ordinary Clean shot with no alarm', c.st.tally.shots === 1 && c.st.tally.Clean === 1 && c.of('alarmStart').length === 1);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.eng.setPaused(true, c.T); c.run(500); c.eng.setPaused(false, c.T); c.run(100); c.press();
+    t('after a pause: trigger first alarms and the shot does not count', c.of('alarmStart').length === 1 && c.st.tally.shots === 0 && c.st.alarmActive);
+    c.eng.setPaused(true, c.T);
+    t('a pause silences it', !c.st.alarmActive && c.of('alarmStop').length === 1);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.eng.setPaused(true, c.T); c.run(300);
+    const quiet = !c.of('alarmStart').length; c.eng.setPaused(false, c.T);
+    t('a finger still on the trigger at the resume alarms at once', quiet && c.st.alarmActive && c.of('alarmStart')[0].t === c.T);
+  }
+  {
+    const c = mk(); c.touch([at(2, TP)]); c.eng.touches(c.T, [at(2, RP)], W, H); c.run(200);
+    t('the trigger finger slid onto the strip does not end it (D-75)', c.st.alarmActive && !c.st.armed);
+  }
+  {
+    const c = mk(); c.eng.startDrill(c.T, 'bill', 5); c.press(); c.run(6000);
+    t('a drill in standby: the shot is not even an early shot, the delay has not started', c.st.drill.phase === 'standby' && c.st.drill.early === 0 && c.st.drill.dueAt === null);
+    c.touch([at(1, RP)]); c.run(5000);
+    t('then the finger on the frame gives a normal run with no alarm counted', c.of('drillBeep').length === 1 && c.st.drill.alarms === 0 && c.st.drill.early === 0);
   }
 }
 

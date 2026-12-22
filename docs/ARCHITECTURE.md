@@ -76,6 +76,8 @@ The details that matter when changing it:
 - **180 rule:** after **Set downrange**, the muzzle pointing more than `limit180Deg` from downrange sounds a separate
   alarm in any state, finger on the frame or not (D-26, D-31). The orientation is integrated from the gyro, so it
   drifts slowly; a long gap in the motion data clears downrange.
+- **Trigger before the frame** (D-149): while not armed, trigger contact starts the `move` alarm in the touch call itself;
+  the finger on the frame ends it. The press gives no `shot` event.
 - **Trigger wins** (D-75): a touch that engaged the trigger stays the trigger touch until lifted, even inside the
   frame strip. **One finger** (D-113, D-115): only one touch controls the engine (`resolveControl()`); a second
   finger is ignored until it lifts.

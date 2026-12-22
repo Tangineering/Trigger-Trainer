@@ -223,6 +223,17 @@ module.exports = {
     ['largest excursion reads as muzzle UP', dominant(r.peak, 'v', +1)],
   ],
   // WQ-031 (D-113, D-115): only a touch that lands while no other touch controls counts (tests/make-synthetic.js).
+  // WQ-061 (D-149): the trigger is touched before the frame, after the start and again after a pause.
+  'trigger-first': r => {
+    const at = s => 1000 + s * 1000, inside = (x, a, b) => x >= at(a) && x < at(b);
+    return [
+      ['two move alarms, each at the trigger contact (0.5 s and 4.5 s)',
+        r.alarmsMove === 2 && r.b180 === 0 && inside(r.alarmTs[0], 0.5, 0.55) && inside(r.alarmTs[1], 4.5, 4.55)],
+      ['the only shot is the one after the finger was on the frame (2.6-3.0 s), Clean',
+        r.shotTimes.length === 1 && inside(r.shotTimes[0], 2.6, 3.0) && r.shots[0].grade === 'Clean' && !r.shots[0].unsafe],
+      ['arms twice (start, after the pause); no alarm at the end', r.armed === 2 && !r.finalAlarm],
+    ];
+  },
   'two-finger': r => {
     const T0 = 1000, at = s => T0 + s * 1000, inside = (x, a, b) => x >= at(a) && x < at(b);
     return [
