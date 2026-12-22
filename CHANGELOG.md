@@ -23,11 +23,20 @@ Page and project changes with no engine change (the engine version shown in Sett
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
   in GitHub Actions on every push and pull request, `docs/ARCHITECTURE.md`, README screenshots and a browser
   support / known limitations section.
+- Start screen: a **How it works** button (above **Drill**) opens an eight-step picture guide to the rules, with
+  **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
+  the trainer. It never opens by itself.
 
 ### Changed
+- When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
+  Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
+  with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has
+  come back and stopped once more.
 - Low Ready with a class code: the code now lasts for the session only. **Again** keeps it; **New session** and
   reopening the page clear it, so a code typed in an earlier class no longer turns the next Low Ready into a class
   run.
+- No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
+  GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
 ## [0.18.1] - 2026-10-28
 

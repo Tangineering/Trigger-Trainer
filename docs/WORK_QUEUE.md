@@ -24,29 +24,34 @@ How to use it:
   `VERSION` when outputs change for the same inputs; real-phone checks are owner-verifiable
   acceptance lines; decisions an agent makes are logged as `Claude (proposed)` in
   `docs/DECISIONS.md`.
+- Every item, decision, question and idea has a **name**: a 1–5 word noun
+  phrase after its ID (`WQ-051 Class Code Beeps`). Sessions write the ID
+  and the name together whenever they refer to an item in text for Ricky.
+  Rules in `work-queue-add`, "Field rules".
 
 ```yaml
-next_id: WQ-056
-updated: 2026-10-31
+next_id: WQ-059
+updated: 2026-11-09
 ```
 
 ## Index
 
-| ID | Title | Pri | Size | Status | Depends on | Track |
-|----|-------|-----|------|--------|------------|-------|
-| WQ-051 | Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136) | P1 | L | blocked:owner-machine | — | drills |
-| WQ-031 | Let only one fresh touch control the engine; ignore later fingers (D-113, D-115) | P1 | M | blocked:owner-machine | — | alarm |
-| WQ-006 | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
-| WQ-045 | Tell the user when no motion data arrives after Start | P1 | S | blocked:owner-machine | — | platform |
-| WQ-050 | Stale motion data pauses the trainer and opens Settings (D-134) | P1 | M | queued | — | platform |
-| WQ-023 | Find out why the shot vibration never fires on Android | P2 | S | blocked:owner-machine | — | platform |
-| WQ-037 | Add PNG home-screen icons for iOS and Android | P2 | S | blocked:owner-machine | — | ui |
-| WQ-042 | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:owner-machine | — | docs |
-| WQ-043 | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
-| WQ-047 | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
-| WQ-049 | Run the browser suites (smoke, roundtrip) in GitHub Actions | P2 | S | queued | — | hygiene |
-| WQ-054 | Drop the qualifier notes from the summary and the drill results (D-140) | P2 | S | queued | — | ui |
-| WQ-055 | Pause button beside the gear with a minimal pause menu (D-141) | P2 | M | queued | — | ui |
+| ID | Name | Title | Pri | Size | Status | Depends on | Track |
+|----|------|-------|-----|------|--------|------------|-------|
+| WQ-051 | Class Code Beeps | Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136) | P1 | L | blocked:owner-machine | — | drills |
+| WQ-031 | One Finger Control | Let only one fresh touch control the engine; ignore later fingers (D-113, D-115) | P1 | M | blocked:owner-machine | — | alarm |
+| WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
+| WQ-045 | No-Motion Banner | Tell the user when no motion data arrives after Start | P1 | S | blocked:owner-machine | — | platform |
+| WQ-050 | Stale Motion Pause | Stale motion data pauses the trainer and opens Settings (D-134) | P1 | M | blocked:owner-machine | — | platform |
+| WQ-023 | Android Shot Vibration | Find out why the shot vibration never fires on Android | P2 | S | blocked:owner-machine | — | platform |
+| WQ-037 | PNG Home Icons | Add PNG home-screen icons for iOS and Android | P2 | S | blocked:owner-machine | — | ui |
+| WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:owner-machine | — | docs |
+| WQ-043 | Offline Service Worker | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
+| WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
+| WQ-054 | Android Motion Setting Hint | No-motion banner: name the browser's Motion sensors setting on Android (D-123 c) | P2 | S | blocked:owner-machine | — | platform |
+| WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
+| WQ-057 | Summary Qualifier Notes | Drop the qualifier notes from the summary and the drill results (D-144) | P2 | S | queued | — | ui |
+| WQ-058 | Pause Menu | Pause button beside the gear with a minimal pause menu (D-145) | P2 | M | queued | — | ui |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -62,7 +67,7 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 
 ## Items
 
-### WQ-051 — Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136)
+### WQ-051 Class Code Beeps — Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136)
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** L · **Track:** drills · **Env:** any
 - **Added:** 2026-10-27 by queue-add session (Ricky's request) · **Updated:** 2026-10-27 by the same session (Q22 answered,
@@ -151,7 +156,7 @@ completion entry the hash function used and any replay or layout deviation.
 
 ---
 
-### WQ-031 — Let only one fresh touch control the engine; ignore later fingers (D-113, D-115)
+### WQ-031 One Finger Control — Let only one fresh touch control the engine; ignore later fingers (D-113, D-115)
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
 - **Added:** 2026-10-25 by queue-add session (Ricky's request) · **Updated:** 2026-10-25 by the same session (D-115: a
@@ -224,7 +229,7 @@ fix the remaining details; D-114 (a) is superseded by D-115. Real recordings con
 
 ---
 
-### WQ-006 — Record axis and clean-press drills on an iPhone and a second Android phone
+### WQ-006 Second Phone Recordings — Record axis and clean-press drills on an iPhone and a second Android phone
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** S · **Track:** recordings · **Env:** owner-machine
 - **Added:** 2026-10-20 by recordings-review session · **Updated:** 2026-10-21 by iPhone-15 analysis session (iPhone half done; second Android phone and the iPhone 3-minute drift run remain, D-61); 2026-10-21 by orchestration session (Ricky: the second Android phone waits for later; the iPhone 3-minute drift run also waits for later (Ricky, 2026-10-21); nothing is expected from the owner until Ricky says so); 2026-10-21 by orchestration session (D-76: Ricky will re-record the full drill set on the 0.12.0 layout on both phones; the old sets become legacy — see "Re-record on the new layout" below); 2026-10-21 by orchestration session (round-20261021-2 closed: the owner-verifiable checks of WQ-001, WQ-002, WQ-009, WQ-011, WQ-012, WQ-013, WQ-014, WQ-015, WQ-016, WQ-017, WQ-018, WQ-019, WQ-020 and WQ-021 are collected below, so phone work lives in one item); 2026-10-22 by S20+ recordings session (second Android phone: axis drills in, D-80)
@@ -321,7 +326,7 @@ entry. If a new recording fails an expectation, stop and report it (do not edit 
 
 ---
 
-### WQ-023 — Find out why the shot vibration never fires on Android
+### WQ-023 Android Shot Vibration — Find out why the shot vibration never fires on Android
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** platform · **Env:** any
 - **Added:** 2026-10-24 by start-screen review session · **Updated:** 2026-10-24 by orchestration session (round-20261024-1: agent half landed in 3588041 — `buzz()` keeps the last `navigator.vibrate` result, the debug readout shows `vib: <true|false|n/a|threw> (pattern <p>)`, `docs/CLASS_USE.md` "Checking the shot vibration" explains it, smoke test added. Call-path facts for the next step: the shot buzz runs synchronously inside the `touchmove` listener (`onTouch` → `feedTouches` → `engine.touches` → `shot` event), not the rAF tick, and always after `start()` has awaited `requestFullscreen` where it exists; nothing ever leaves fullscreen. **Owner next:** on the Pixel 11 and the S20+, debug readout on, fire three shots per case (a) straight after Start, (b) after opening and closing Settings, (c) with the phone's touch-vibration setting confirmed on; report the `vib:` line and whether a buzz was felt for each)
@@ -359,7 +364,7 @@ WQ-022.
 
 ---
 
-### WQ-037 — Add PNG home-screen icons for iOS and Android
+### WQ-037 PNG Home Icons — Add PNG home-screen icons for iOS and Android
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** any
 - **Added:** 2026-10-25 by public-release review session · **Updated:** 2026-10-26 by the orchestration session (round-20261025-6, execution agent on opus): the agent half landed in fafba65 (merged on the orchestration branch): `scripts/render-icons.js` (system Playwright Chromium, no dependency) renders `icon.svg` to `icon-180.png` (opaque, corners filled with the icon's #121417 since iOS masks itself), `icon-192.png`, `icon-512.png` (purpose `any`) and a fourth file `icon-maskable-512.png` (the artwork at 0.75 scale on a full-bleed background, farthest artwork pixel 198 px from the centre against the 204.8 px safe circle; the unpadded art reaches ~264 px, so `icon-512.png` is not marked maskable, D-127); `<link rel="apple-touch-icon" href="icon-180.png">` after the SVG icon link; the manifest keeps the SVG first and adds the three PNG entries; smoke block `// WQ-037` serves the tree over a throwaway HTTP server and checks 200 for the page, the manifest and every icon with its stated size; CLAUDE.md constraint 1 companions and layout, README "Develop" render command. `npm test` exit 0 (replay 46 recordings, smoke, roundtrip; 0 FAIL), engine `VERSION` 0.17.0 unchanged. Remaining, owner half, from the deployed page: (1) iPhone 15 Safari → Share → **Add to Home Screen** → the trainer icon (dark square, green strip), not a page screenshot; (2) Pixel 11 or S20+ Chrome → menu → **Add to Home screen** / Install → the icon in the prompt and on the launcher, with the round or squircle crop showing the whole pistol. Report both in a chat line. WQ-043 may proceed on the agent side (it only needs the files to exist)
@@ -394,7 +399,7 @@ completion entry.
 
 ---
 
-### WQ-042 — Set the GitHub repository description, topics, website and social preview
+### WQ-042 GitHub Repo Metadata — Set the GitHub repository description, topics, website and social preview
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** docs · **Env:** owner-machine
 - **Added:** 2026-10-25 by public-release review session
@@ -424,7 +429,7 @@ with `minimal_output: false` shows `description`, `homepage`, `topics`).
 
 ---
 
-### WQ-043 — Offline use: cache the page with a service worker (D-121)
+### WQ-043 Offline Service Worker — Offline use: cache the page with a service worker (D-121)
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** M · **Track:** platform · **Env:** any
 - **Added:** 2026-10-25 by public-release review session (Ricky promoted idea I-11, D-121) · **Updated:** 2026-10-26 by the orchestration session (round-20261025-7, execution agent on opus): the agent half landed in 6c7bcec (merged on the orchestration branch): `sw.js` (version from `?v=`, cache `tdt-<VERSION>` holding `./`, `index.html`, `engine.js`, `manifest.webmanifest`, `icon.svg` and the four PNG icons; page, engine and manifest network first with cache fallback, icons cache first; only GET, only this origin, only the listed paths; old `tdt-` caches deleted on activate; `skipWaiting` + `clients.claim`, D-128); `registerOffline()` at the end of `start()` registers `sw.js?v=<TDT.VERSION>` with `updateViaCache: 'none'` only on http(s) with service workers, in a try/catch; `renderVersionLine()` appends " · offline ready" once a worker controls the page; smoke block `// WQ-043` (9 checks on a localhost server: registration, cache name and contents, offline reload shows `#startOv` with the same `TDT.VERSION`, no request leaves the origin, a new version string leaves only the new cache); README "Use it" line, CLAUDE.md constraint 1 and layout, `## WQ-043` block, ARCHITECTURE "Files served" paragraph. `npm test` exit 0 (replay 46 recordings, smoke, roundtrip; 0 FAIL); engine `VERSION` 0.17.0 unchanged. Deviations: manifest network first (D-128 b); no network timeout before the cache answers (D-128 e, a follow-up if reloads on a weak signal feel slow). Remaining, owner half, from the deployed page: (1) iPhone 15, as a home-screen app and as a Safari tab, and (2) a Pixel 11 or S20+: load once online, tap Start (the worker registers at Start; Settings then shows "Engine 0.17.0 · offline ready" on the next open), turn on flight mode, close and reopen → the trainer starts and a drill runs; (3) after the next deploy, open online: the Settings engine line shows the new version within two loads. Report in a chat line
@@ -468,7 +473,7 @@ versions seen before and after a deploy.
 
 ---
 
-### WQ-045 — Tell the user when no motion data arrives after Start
+### WQ-045 No-Motion Banner — Tell the user when no motion data arrives after Start
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** S · **Track:** platform · **Env:** any
 - **Added:** 2026-10-25 by public-release review session · **Updated:** 2026-10-25 by the orchestration session (round-20261025-5, execution agent on opus): the agent half landed in 7d4cdc3 (merged on the orchestration branch): `index.html` records `lastMotionT` on the page clock in `onMotion` (an all-null `devicemotion` event does not count, D-123 e), `updateMotionBanner(t)` in `tick()` opens `#motionBanner` (rear ~46 % of the slide, `pointer-events: none`, D-123 a) after 2 s with no sample since Start or 5 s with no sample while running, visible and landscape, the first sample hides it, the engine is never paused; the fix line follows the feature check (Safari steps where `DeviceMotionEvent.requestPermission` exists in a secure context, else "Open the page over HTTPS on a phone"); the pill reads "NO MOTION · <state>" (D-124); `__tdt()` adds `motionSeen`, `motionBannerOpen`; the old `#warnLine` "No motion sensor data" text is gone (D-123 d); smoke block `// WQ-045` (10 checks); `docs/CLASS_USE.md` note; `CLAUDE.md` block. `npm test` exit 0 in the worktree (replay 46 recordings, smoke incl. the new block, roundtrip; 0 FAIL), engine `VERSION` 0.17.0 unchanged, no recording changed. Remaining, owner half: (1) iPhone 15, Safari: open the deployed page, tap Start, tap **Don't Allow** on the motion prompt → after about 2 s the banner "No motion data. The alarms cannot work." with the Safari steps, and the pill prefixed NO MOTION; follow the steps (close the tab, reopen, Allow) → no banner and the alarms work. (2) Pixel 11 or S20+, Chrome: normal use → the banner never appears, including after a return from the background. Report both in a chat line
@@ -510,7 +515,7 @@ condition (`#rotateOv`, `index.html:354`) and a status pill (`#status`, `index.h
 
 ---
 
-### WQ-047 — Protect main: require a pull request and the replay check
+### WQ-047 Main Branch Protection — Protect main: require a pull request and the replay check
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** hygiene · **Env:** owner-machine
 - **Added:** 2026-10-25 by public-release review session · **Updated:** 2026-10-27 by review-triage session: WQ-049 adds a `browser` job; keep `replay` as the only required check until that job has a record of green runs, then add `browser`
@@ -540,49 +545,10 @@ records it in this item's completion entry.
 
 ---
 
-### WQ-049 — Run the browser suites (smoke, roundtrip) in GitHub Actions
+### WQ-050 Stale Motion Pause — Stale motion data pauses the trainer and opens Settings (D-134)
 
-- **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** hygiene · **Env:** any
-- **Added:** 2026-10-27 by review-triage session (promoted from the parking lot; ChatGPT's blind review of 2026-10-26 raised it as its first finding)
-- **Depends on:** — · **Blocks:** —
-
-**Context.** `.github/workflows/test.yml` (WQ-033) runs one job, `replay`, which executes `node tests/replay.js` only.
-`tests/smoke.js` (browser state machine, icons, offline, accessibility) and `tests/roundtrip.js` (record in the page,
-replay in Node) run only when a contributor remembers `npm test` locally; `README.md:89`–90 says so. A change can pass
-the replay suite and still break Start, the touch wiring, the recorder or the service worker. WQ-036 (D-126) made the
-smoke press block deterministic (held test clock), which was the reason the browser suites were kept out of CI.
-Both suites use `require('playwright')` and `chromium.launch()` with no options (`tests/smoke.js:3`, `:19`;
-`tests/roundtrip.js:4`, `:22`); `package.json` pins `playwright` 1.63.0 and has no lockfile.
-
-**Scope.**
-- Add a second job `browser` to `.github/workflows/test.yml`: checkout, `actions/setup-node` with Node 22, `npm install`
-  (no lockfile, so not `npm ci`), `npx playwright install --with-deps chromium`, then `node tests/smoke.js` and
-  `node tests/roundtrip.js` as two steps so the log shows which suite failed. Same `permissions: contents: read`.
-- Move `actions/checkout` and `actions/setup-node` to v5 in both jobs (WQ-033 saw the Node 20 runner deprecation
-  warning on v4).
-- Keep `replay` as the only check WQ-047 requires until `browser` has a record of green runs; say so in a comment in
-  the workflow file and in WQ-047's Updated line.
-- `README.md:89`–90: the two sentences become "All three suites run in GitHub Actions on every push and pull request
-  (`.github/workflows/test.yml`, jobs `replay` and `browser`)". `CLAUDE.md` layout line for `test.yml` (append the job name).
-- If a smoke or roundtrip check fails on the runner but passes locally, fix the test's timing (held clock, waits on
-  state rather than sleeps), never the page, and record the flaky check in the completion entry; if it cannot be made
-  stable in this item, leave the step `continue-on-error: true` with a comment naming the check and open a follow-up.
-- Out of scope: the replay job's content; branch protection (WQ-047); any change to `index.html` or `engine.js`.
-
-**Acceptance.**
-- Agent-verifiable: the workflow file parses; `npm test` passes locally; the Actions run on the pushed branch shows
-  both jobs green (the executing session reads the run via the GitHub tools or the owner reports it); the three
-  suites' PASS/FAIL counts in the Actions log equal the local counts.
-- README and CLAUDE.md updated as above.
-
-**Verification.** The Actions run URL and both jobs' durations in the completion entry.
-
----
-
-### WQ-050 — Stale motion data pauses the trainer and opens Settings (D-134)
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** any
-- **Added:** 2026-10-27 by review-triage session (Ricky's decision D-134 in chat, 2026-10-27, on ChatGPT's blind review finding "missing motion must never read as stationary")
+- **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** any
+- **Added:** 2026-10-27 by review-triage session (Ricky's decision D-134 in chat, 2026-10-27, on ChatGPT's blind review finding "missing motion must never read as stationary") · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in 9242310 and 980eb69 on `main` — stale motion (2 s / 5 s, unchanged) now stops a recording, opens Settings at a new **Motion data** section and pauses the engine; armed once per no-motion episode, re-armed only by a motion sample (D-141); 12 smoke checks; `npm test` 641 PASS / 0 FAIL, all 47 recordings identical, engine 0.18.1. Remaining, owner half: iPhone 15 Safari with **Don't Allow** → about 2 s after Start Settings opens with Motion data and the Safari steps, follow them → the trainer runs and Settings does not reopen; Pixel 11 or S20+: normal use, including a return from the background, never opens Settings by itself
 - **Depends on:** — (WQ-045's agent half landed 7d4cdc3; its owner check is independent) · **Blocks:** —
 
 **Context.** When `devicemotion` samples stop, the engine has no way to know: `motion()` is simply not called, so
@@ -637,11 +603,138 @@ pause / Settings screen instead of training on. The existing pause path is `setE
 
 ---
 
-### WQ-054 — Drop the qualifier notes from the summary and the drill results (D-140)
+### WQ-054 Android Motion Setting Hint — No-motion banner: name the browser's Motion sensors setting on Android (D-123 c)
+
+- **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** platform · **Env:** any
+- **Added:** 2026-11-02 by student-support session (Ricky's report of a student's Pixel 9 on GrapheneOS with no motion data) · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in 8c5a2c0 and f3d6e93 on `main` — `isAndroidUA()` and an Android branch in `motionFixText()` (wording: "Allow Motion sensors for this site (padlock → Permissions, or the browser's Settings → Site settings → Motion sensors), then reload. On Vanadium (GrapheneOS) also check Settings → Apps → the browser → Permissions → Sensors."), shown in the banner and in Settings → Motion data; the decision is D-142 (D-140 was taken); smoke user agent `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36`; screenshots in `docs/screenshots/wq-054/`; `npm test` 646 PASS / 0 FAIL, engine 0.18.1. Remaining, owner half: Pixel 11 Chrome with Motion sensors blocked at `chrome://settings/content/sensors` → the Android line about 2 s after Start, allow and reload → no banner and the alarms work; a report from the student's Pixel 9 (Vanadium)
+- **Depends on:** — · **Blocks:** —
+
+**Context.** The first Android no-motion case has been observed: a student on a Pixel 9 running GrapheneOS and its
+Vanadium browser gets no `devicemotion` samples and never sees a permission prompt. Vanadium ships with the Chromium
+**Motion sensors** site setting off by default (a per-site toggle was added in Vanadium 144; the global toggle was always
+off), and GrapheneOS also has an OS-level per-app **Sensors** permission. Chromium on Android never prompts: `start()`
+(`index.html:1322`–1326) awaits `DeviceMotionEvent.requestPermission()` inside a try/catch, which resolves silently on
+Android, and then binds `onMotion`. The banner's fix line, `motionFixText()` (`index.html:1015`–1019), chooses the Safari
+steps ("Close this tab, reopen the link and tap Allow; or Settings → Safari → Motion & Orientation Access") whenever
+`DeviceMotionEvent.requestPermission` exists in a secure context, and Android Chromium exposes that function too (D-53),
+so this student was told to open Safari settings. D-123 c accepted that outcome "since that case has not been observed";
+it now has. `isIOS` (`index.html:422`–425) is the page's only user-agent test, used for the recorder's `device.ios` field
+and the debug readout; D-53 says behavior uses feature checks, never the platform.
+
+**Scope.**
+- In `motionFixText()` add an Android wording branch: when `window.isSecureContext !== false` and the user agent names
+  Android (`/Android/i.test(navigator.userAgent)`, or `navigator.userAgentData.platform === 'Android'` where that API
+  exists), the fix line names the browser setting instead of Safari's. Proposed text, to be shortened if it does not fit
+  the banner at 844×390 (two sentences at most): "Allow Motion sensors for this site: tap the padlock → Permissions, or
+  the browser's Settings → Site settings → Motion sensors. Vanadium on GrapheneOS blocks them by default; there also check
+  Settings → Apps → the browser → Permissions → Sensors." Order of the checks: non-secure context → HTTPS line (unchanged);
+  Android → the new line; `requestPermission` present → the Safari line; else the HTTPS line.
+- This reads the user agent to choose *wording*, not behavior; the engine, the permission call and when the banner opens
+  are unchanged. Log that as D-140 (`Claude (proposed)`, number from `python scripts/wq.py next`) in `docs/DECISIONS.md`:
+  help text may consult the user agent, D-53 still governs every behavior. Append a `## WQ-054` block to `CLAUDE.md`
+  (append-only hub file) under the WQ-045 block, and extend the WQ-045 block's "Known platform facts" claim that the
+  case had not been observed with a pointer to the new block.
+- `tests/smoke.js`: the `// WQ-045` block (`tests/smoke.js:1921`–1965) checks the fix line only against the feature check
+  (`tests/smoke.js:1944`–1945, `b.perm`). Add a context created with a Pixel-style Android `userAgent` (Playwright's
+  `browser.newContext({ userAgent })`) that starts the trainer with no motion and sees the Android line after 2 s, and
+  keep the existing check for the non-Android user agent. Both must pass in headless Chromium, whose default user agent
+  does not contain "Android".
+- Take a screenshot of the banner with the Android line at 844×390 into `docs/screenshots/wq-054/`.
+- Out of scope: pausing or opening Settings on stale motion (WQ-050 owns `updateMotionBanner` changes); the permission
+  flow itself; the engine and recordings; `docs/CLASS_USE.md` and the README (WQ-055). Touches `index.html`: not in
+  parallel with WQ-050 or any other `index.html` item.
+
+**Acceptance.**
+- Agent-verifiable: the two smoke checks (Android user agent → the Motion sensors line; default user agent → the
+  existing branch) pass; `npm test` passes; engine `VERSION` 0.18.0 unchanged; no recording changes; D-140 logged;
+  the screenshot exists.
+- Owner-verifiable: Pixel 11, Chrome: block Motion sensors at `chrome://settings/content/sensors`, open the deployed
+  page, tap Start → after about 2 s the banner with the Android line; allow the setting, reload → no banner and the
+  alarms work. The student's Pixel 9 (Vanadium): the same line appears, and after allowing Motion sensors for the site
+  the trainer works (a report from the student counts).
+
+**Verification.** `npm test`; the screenshot; the completion entry records the final wording and the user agent string
+the smoke test uses.
+
+---
+
+### WQ-056 How It Works Tutorial — Add a "How it works" visual tutorial opened from the start screen (D-140)
+
+- **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
+- **Added:** 2026-11-02 by tutorial-mockup session (I-34 promoted by Ricky's D-140 after reviewing the mockup) · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in fd548dc, 62c1870 and 2fd1d12 on `main` — `#howBtn` above the drill button, `#tutorialOv` with the eight mocked steps (inline SVG from the mockup's helpers, animations only without reduced motion, step 4 flash inside the picture and only with Shot flash on), **Hold to hear** through `bindTestSound` `data-sound` (ok / move / shot / 180), step 8 **Start** calls `start()` in the tap, `tutorialOv` in `overlayOpen()`, `__tdt().tutorialOpen` / `tutorialStep`; wording tightened to the page's terms (D-143: step 5 "Clean", picker-order drills on step 7, step 4 text adapts to Shot flash / reduced motion, step 6 reads `S.limit180Deg`); 23 smoke checks, built screenshots in `docs/screenshots/wq-056/built-*.png` (steps 2–5 mid-animation); `npm test` 325 / 581 / 88 PASS, 0 FAIL, engine 0.18.1, recordings identical. Remaining, owner half: iPhone Safari (silent switch on) and Android Chrome: open **How it works**, step through all eight, hold each **Hold to hear** button and hear it at the set volume, **Start** from step 8 starts the trainer with sound; with Reduce Motion on the pictures are still
+- **Depends on:** — · **Blocks:** —
+
+**Context.** New students currently learn the rules from four lines of text on the start screen (`index.html:255`–260)
+and then from the alarm itself. Ricky asked for a visual tutorial reachable from the start screen (I-34). A mockup was
+built and reviewed: `docs/mockups/tutorial/index.html` (open it in a browser; the top frame is clickable, the grid
+below shows every step) with screenshots `docs/screenshots/wq-056/mockup-entry.png` and `mockup-step-1.png` …
+`mockup-step-8.png`. Ricky's verdict (D-140): build it as mocked, minus the step 3 slow-drift note and the start
+screen's "New?" hint; open it only from the button; keep the **Hold to hear** buttons; eight steps is the maximum.
+The mockup already has those changes applied, so it is the visual spec.
+
+**Scope.**
+- `index.html` only (markup, CSS, wiring). The engine is untouched: no `VERSION` bump, no `CHANGELOG.md` section, nothing
+  logged in a recording, every recording replays identically.
+- **Entry.** A **How it works** button on the start screen (`#startOv`, `index.html:246`), placed above `#drillBtn`
+  (`index.html:262`) as in `mockup-entry.png`. No hint text, no badge, no first-run auto-open, nothing stored about
+  having seen the tutorial (D-140 b, c).
+- **Overlay.** A new `#tutorialOv` built on the existing `.ov` overlay pattern (`index.html:127`), `role="dialog"`
+  `aria-modal="true"` labelled by its title, like the five overlays of WQ-044. Header "How it works · n of 8" with
+  **Skip** (on the last step **Close**); body = picture + title + 2–3 lines; footer **Back** / step dots / **Next**
+  (last step: **Start**, which closes the tutorial and calls the same `start()` as `#startBtn`, `index.html:1322`, so
+  the audio unlock and motion permission still happen inside that tap). **Skip** / **Close** return to the start
+  screen. The engine is not running while it is open (it opens only from the start screen).
+- **Steps.** Exactly the eight in the mockup, in that order, with its wording: 1 hold the phone like the side of a
+  pistol; 2 finger flat on the frame = safe; 3 finger off the frame, hold still (no drift sentence, D-140 a); 4 press
+  the trigger straight back; 5 read the shot; 6 Set downrange and the 180 rule; 7 drills; 8 ready. Never more than
+  eight (D-140 e). Wording may be tightened to `docs/CLASS_USE.md`'s terms; the facts must match CLAUDE.md's behavior
+  spec.
+- **Pictures.** Inline SVG (no new files, so `sw.js` needs no change and the tutorial works offline), ported from the
+  mockup's `screen()`, `hold()` and `drillPic()` helpers. Pictures are the right-handed layout. Colours from the page's
+  `:root` tokens. Animations (sway, pull, flash, alarm blink, highlight pulse) only when `reducedMotion()` is false
+  and under `@media (prefers-reduced-motion: reduce) { animation: none }`; every picture must read correctly static.
+  The step 4 flash stays inside the picture (never full-screen) and is left out when Shot flash is off (`shotFlash`,
+  WQ-044) or reduced motion is on.
+- **Hold to hear** (D-140 d) on steps 2 (OK tone, `Snd.ok()`), 3 (move alarm, `Snd.startAlarm('move')` while held,
+  `stopAlarm()` on release), 4 (shot, `Snd.shot()`) and 6 (180 wail, `Snd.startAlarm('180')` while held). Reuse or
+  generalise `bindTestSound` (`index.html:1381`), which already does `Snd.init()` / `resume()` inside the press and
+  handles pointer capture and release; one-shot sounds play on press.
+- **Layout.** No scrolling at 844×390 landscape (picture left, text right, as mocked) and readable in portrait at
+  390×844 (picture above text; the start screen is shown in portrait too). Touch targets at least 44 px.
+- `window.__tdt()` adds `tutorialOpen` and `tutorialStep` (1-based, `null` when closed).
+- Hub files (append-only blocks): `CLAUDE.md` `## WQ-056` block (entry, overlay, steps, sounds, test hooks) and one
+  line in its `index.html` table; `docs/CLASS_USE.md` one line pointing students to **How it works**;
+  `docs/DECISIONS.md` `Claude (proposed)` rows for anything decided beyond this text (numbers from
+  `python scripts/wq.py next`). Screenshots of the built tutorial (each step at 844×390, the entry, one portrait step)
+  go in `docs/screenshots/wq-056/` beside the mockup ones.
+- Out of scope: mirroring the pictures for left-handed students (step 1's text points to Settings → Shooting hand);
+  per-drill tutorials (the picker already has diagrams); any engine or recorder change; auto-opening or "seen" flags
+  (D-140 c). Touches `index.html`: do not run in parallel with another item that edits it (WQ-050).
+
+**Acceptance.**
+- Agent-verifiable, in a new `WQ-056` section of `tests/smoke.js`: the start screen shows **How it works** and no
+  tutorial is open at load, and it never opens after a reload or after Start; clicking it opens `#tutorialOv` at step
+  1; **Next** ×7 reaches step 8 and there are exactly eight steps; **Back** goes back; **Skip** returns to the start
+  screen with the engine untouched; step 8's **Start** closes the tutorial and the trainer starts as from `#startBtn`;
+  holding the step 3 button sets `Snd.alarm.kind === 'move'` and releasing clears it (step 6: `'180'`); no step's text
+  contains "drift"; at 844×390 `#tutorialOv` does not scroll on any step; nothing new in `localStorage`. The WQ-044
+  dialog check covers `tutorialOv` too (add it to the list at `tests/smoke.js:2123`). `npm test` passes; every
+  recording replays to identical events; engine `VERSION` unchanged.
+- Owner-verifiable: on an iPhone (Safari) and an Android phone (Chrome): open **How it works**, step through all eight,
+  hold each **Hold to hear** button and hear the sound at the set volume (on the iPhone with the silent switch on);
+  **Start** from step 8 starts the trainer with sound; with Reduce Motion on, the pictures are still.
+
+**Verification.** The smoke section and `npm test` output; the screenshots in `docs/screenshots/wq-056/`; the owner's
+two phone reports in the completion entry (the item returns `blocked:owner-machine` for that half).
+
+---
+
+### WQ-057 Summary Qualifier Notes — Drop the qualifier notes from the summary and the drill results (D-144)
 
 - **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** any
-- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-140) · **Updated:** 2026-10-31 by the same session (Ricky:
-  the drill name is already in the results screen's title, so the Drill row is dropped; the item is the wording change only)
+- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-144) · **Updated:** 2026-10-31 by the same session (Ricky:
+  the drill name is already in the results screen's title, so the Drill row is dropped; the item is the wording change only) · **Updated:** 2026-11-09: renumbered from WQ-054 / D-140 (D-116 number collision with the
+  merged round-20261102-1)
 - **Depends on:** — · **Blocks:** —
 
 **Context.** Ricky (2026-10-31): the "(reps with no alarm)"-style notes are clutter even though they are correct.
@@ -664,9 +757,9 @@ D-45 (grades and movement figures cover only shots fired with no alarm) and stay
 - Drill results overlay: "Average reaction", "Best reaction", "Best average reaction this session"; the **With alarm**
   row that already follows explains itself. "Best clean total this session" stays (one word, no bracket).
 - `docs/CLASS_USE.md` lines 119–124 (the **Finish** paragraph) are checked against the new labels; `CLAUDE.md` gets an
-  append-only `## WQ-054` block under the WQ-051 block; `CHANGELOG.md` Unreleased gets one user-facing line.
+  append-only `## WQ-057` block under the WQ-051 block; `CHANGELOG.md` Unreleased gets one user-facing line.
 - Out of scope: a drill name on the session summary (Ricky, 2026-10-31: not wanted); the pause menu and its **Finish**
-  (WQ-055); the engine's `summarize()`; the plot; the results overlay's per-rep rows. Touches `index.html`: do not run in parallel with WQ-050 or WQ-055.
+  (WQ-058); the engine's `summarize()`; the plot; the results overlay's per-rep rows. Touches `index.html`: do not run in parallel with WQ-050 or WQ-058.
 
 **Acceptance.**
 - `tests/smoke.js`: the existing summary checks (`tests/smoke.js:333`–351) still pass with the new labels (line 344,
@@ -681,10 +774,11 @@ the completion entry lists the labels before and after.
 
 ---
 
-### WQ-055 — Pause button beside the gear with a minimal pause menu (D-141)
+### WQ-058 Pause Menu — Pause button beside the gear with a minimal pause menu (D-145)
 
 - **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** any
-- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-141)
+- **Added:** 2026-10-31 by queue-add session (Ricky's request, D-145) · **Updated:** 2026-11-09: renumbered from WQ-055 / D-141 (D-116 number
+  collision with the merged round-20261102-1)
 - **Depends on:** — · **Blocks:** —
 
 **Context.** Ricky (2026-10-31): the trainer screen gets a pause button right next to the settings button, opening a
@@ -718,15 +812,15 @@ session** is the `#sumNew` handler (`index.html:1446`: reset stats, `sessionT0 =
   the Settings header text and the Settings **Resume** / **Finish** buttons are unchanged.
 - `window.__tdt()` adds `pauseOpen`. The WQ-044 smoke check on labelled modal dialogs (`tests/smoke.js:2123`) adds
   `pauseOv`; the aria-label check (`tests/smoke.js:2135`) reads the gear's new label and the pause button's.
-- Hub files (append-only blocks): `CLAUDE.md` `## WQ-055` block under WQ-054's; `docs/CLASS_USE.md` lines 109–124
+- Hub files (append-only blocks): `CLAUDE.md` `## WQ-058` block under WQ-057's; `docs/CLASS_USE.md` lines 109–124
   mention the pause button (the pause cancels a drill run, as Settings does); `CHANGELOG.md` Unreleased line;
   `docs/DECISIONS.md` rows for anything decided beyond this text (`Claude (proposed)`, numbers from
   `python scripts/wq.py next`), for example the glyph and the button order if changed.
-- Out of scope: the summary's content (WQ-054); removing **Finish** from Settings (a Ricky decision); any engine
-  change. Touches `index.html`: do not run in parallel with WQ-050 or WQ-054.
+- Out of scope: the summary's content (WQ-057); removing **Finish** from Settings (a Ricky decision); any engine
+  change. Touches `index.html`: do not run in parallel with WQ-050 or WQ-057.
 
 **Acceptance.**
-- Agent-verifiable, a new `WQ-055` smoke section: tapping `#pauseBtn` while armed opens `#pauseOv`, `__tdt().paused`
+- Agent-verifiable, a new `WQ-058` smoke section: tapping `#pauseBtn` while armed opens `#pauseOv`, `__tdt().paused`
   is true, a sounding alarm stops and an active Bill run is cancelled (`drill.phase` standby, `dueSet` false);
   **Resume** closes it and the engine runs again; **Reset drill** after one shot leaves `shots` 0, `violations` 0,
   `drillRuns` 0 and a fresh run in standby, with the menu closed and `running` still true; **Finish** opens

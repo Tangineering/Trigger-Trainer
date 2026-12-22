@@ -1,7 +1,7 @@
 # docs/WORK_COMPLETED.md — archive of finished queue items
 
 Items rotate here from `docs/WORK_QUEUE.md` when they are done (or deliberately
-closed). Newest first. Each entry keeps its `WQ-NNN` ID and records **what
+closed). Newest first. Each entry keeps its `WQ-NNN` ID and name and records **what
 was done, why, and any deviation** from the item as written — the deviation
 field is the important one: it is where the next session learns that the
 plan met reality.
@@ -10,7 +10,7 @@ Entry template (copy verbatim; keep every heading even when the answer is
 "none"):
 
 ```markdown
-### WQ-NNN — <title as it stood in the queue>
+### WQ-NNN <Name> — <title as it stood in the queue>
 
 - **Closed:** YYYY-MM-DD · **Outcome:** done | done-with-deviations | closed-wontdo | superseded-by WQ-MMM
 - **Executed by:** <role> on <model>, plus <reviewer role / model, …> when any · **Round:** <orchestration round id, if any>
@@ -35,7 +35,43 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
-### WQ-053 — Class code is session-only: cleared on a new session from the start screen (D-139)
+### WQ-055 GrapheneOS Motion Note — Document the Android Motion sensors setting (GrapheneOS Vanadium) for students
+
+- **Closed:** 2026-11-02 · **Outcome:** done
+- **Executed by:** execution agent on opus; orchestrator (this session) merged, read the three diffs and archived · **Round:** round-20261102-1
+- **Commits / PR:** 9ed82dd WQ-055: Document the Android Motion sensors site setting. On `main` (93a0539) and on `release` since e261e83 (the owner asked for the push on 2026-11-02 before the phone pass; the three owner-machine halves WQ-050, WQ-054, WQ-056 stay open).
+
+**What was done.** `docs/CLASS_USE.md`: Student setup step 1 now says Android shows no prompt, and a WQ-055 paragraph after the WQ-045 note tells an Android student to allow **Motion sensors** for the site (padlock → Permissions, or Settings → Site settings → Motion sensors), reload, and on GrapheneOS also check Settings → Apps → the browser → Permissions → **Sensors**; verify with the sensor readout. `README.md` "Known limitations": one bullet in the same words, Vanadium as the verified case, Brave / Cromite / DuckDuckGo as "may". `CLAUDE.md`: a `## WQ-055` block records the observed case (a student's Pixel 9 on GrapheneOS, 2026-11-02) and says the banner wording belongs to WQ-054.
+
+**Why.** The first Android no-motion case: Vanadium blocks the Motion sensors site setting by default and Android never prompts, so the student setup text (iPhone only) and the README limitations did not cover it.
+
+**Deviations.** None. The CLASS_USE wording is the one WQ-054 copies into the banner's Android line (same round).
+
+**Verification.** Orchestrator read the three diffs after the merge; `python3 scripts/wq.py check --allow-claimed` OK. No code changed, so `npm test` was not run for this item (it runs for the round's code items). GitHub rendering of the README list not checked.
+
+**Follow-ups.** none.
+
+---
+
+### WQ-049 Browser Suites in CI — Run the browser suites (smoke, roundtrip) in GitHub Actions
+
+- **Closed:** 2026-11-02 · **Outcome:** done-with-deviations
+- **Executed by:** execution agent on opus; orchestrator (this session) merged, pushed, read the Actions runs and fixed one runner-only check under this id · **Round:** round-20261102-1
+- **Commits / PR:** 1993df9 WQ-049: Run the smoke and roundtrip suites in GitHub Actions; orchestrator follow-through 8b5e584 WQ-049: wait on the recorder scroll state in the roundtrip suite and 066b0e5 "WQ-049: allow sub-pixel rounding in the recorder scroll check". On `main` (93a0539) and on `release` since e261e83 (the owner asked for the push on 2026-11-02 before the phone pass; the three owner-machine halves WQ-050, WQ-054, WQ-056 stay open).
+
+**What was done.** `.github/workflows/test.yml` gained a second job `browser` (checkout@v5, setup-node@v5 Node 22, `npm install`, `npx playwright install --with-deps chromium`, then `node tests/smoke.js` and `node tests/roundtrip.js` as separate steps) under the existing `permissions: contents: read`; `replay` moved to checkout@v5 / setup-node@v5. A comment says `browser` is not yet a required check (WQ-047 requires only `replay` until `browser` has a record of green runs). README CI paragraph and the CLAUDE.md layout line now name both jobs. `tests/roundtrip.js`: the "stopping returns to Settings at the recorder" check waits on the state (up to 3 s) and tolerates sub-pixel rounding (`r.top > -1`), printing its measured values on failure.
+
+**Why.** The replay suite alone could pass while Start, the touch wiring, the recorder or the service worker broke; WQ-036's held test clock had removed the reason to keep the browser suites out of CI.
+
+**Deviations.** The roundtrip suite failed twice on the runner and passed locally: the recorder section's top measured -0.22 px at 844×390 on the runner's fonts, so the `r.top >= 0` check failed. Fixed in the test per the item's rule (never the page), by the orchestrator since the agent had finished. WQ-047's Updated line already carried the "keep `replay` the only required check" sentence from 2026-10-27, so nothing was added there.
+
+**Verification.** Agent: workflow parsed with PyYAML (jobs `replay`, `browser`); `npm test` 325 / 542 / 88 PASS, 0 FAIL. Orchestrator: Actions run 55 on 066b0e5, https://github.com/Tangineering/Trigger-Trainer/actions/runs/41530131601, both jobs green: `replay` 7 s (job 21:38:08–21:38:15), `browser` 7 min 16 s (21:38:08–21:45:24; Install Chromium 14 s, Smoke suite 5 min 13 s, Roundtrip suite 1 min 41 s); the earlier runs 53 and 54 showed the runner-only failure described above. Run 56 on the later round head is recorded in the round report.
+
+**Follow-ups.** none new; when `browser` has a record of green runs, add it to WQ-047's required checks (noted in WQ-047's Updated line).
+
+---
+
+### WQ-053 Session-Only Class Code — Class code is session-only: cleared on a new session from the start screen (D-139)
 
 - **Closed:** 2026-10-29 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestrator (this session) merged, read the diff, re-ran `npm test` and archived · **Round:** round-20261029-1
@@ -53,7 +89,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-052 — Class cycle default 8 s for the shared Low Ready beeps (D-138)
+### WQ-052 Class Cycle Default — Class cycle default 8 s for the shared Low Ready beeps (D-138)
 
 - **Closed:** 2026-10-28 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestrator (this session) merged, re-ran `npm test` and archived · **Round:** round-20261028-1
@@ -71,7 +107,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-048 — Box Drill diagram: position 1 at the lower right (D-132)
+### WQ-048 Box Diagram Start Spot — Box Drill diagram: position 1 at the lower right (D-132)
 
 - **Closed:** 2026-10-26 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) checked the screenshot and the diff, re-ran the suite and archived · **Round:** round-20261026-2
@@ -93,7 +129,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-046 — Deploy the public page from a release branch instead of main (Q19)
+### WQ-046 Release Branch Deploy — Deploy the public page from a release branch instead of main (Q19)
 
 - **Closed:** 2026-10-26 · **Outcome:** done
 - **Executed by:** orchestration session (Fable 5.1) for the branch and the queue bookkeeping; execution agent on sonnet for the docs; Ricky for the Pages setting · **Round:** round-20261026-1
@@ -113,7 +149,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-044 — Accessibility pass on the page (D-121)
+### WQ-044 Accessibility Pass — Accessibility pass on the page (D-121)
 
 - **Closed:** 2026-10-26 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) read the page diff and archived · **Round:** round-20261025-7
@@ -133,7 +169,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-039 — Write docs/ARCHITECTURE.md for contributors and a documentation map in the README
+### WQ-039 Contributor Architecture Doc — Write docs/ARCHITECTURE.md for contributors and a documentation map in the README
 
 - **Closed:** 2026-10-26 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) read the state-machine and files sections against CLAUDE.md and archived · **Round:** round-20261025-7
@@ -153,7 +189,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-041 — Put two screenshots in the README
+### WQ-041 README Screenshots — Put two screenshots in the README
 
 - **Closed:** 2026-10-26 · **Outcome:** done
 - **Executed by:** execution agent on sonnet (docs/tooling S item); orchestration session (Fable 5.1) viewed both images, checked the ignore rule and archived · **Round:** round-20261025-7
@@ -173,7 +209,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-036 — Make the trigger-reset smoke block deterministic
+### WQ-036 Deterministic Press Smoke — Make the trigger-reset smoke block deterministic
 
 - **Closed:** 2026-10-26 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff, re-ran the smoke suite on the merged branch and archived · **Round:** round-20261025-6
@@ -193,7 +229,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-034 — Link the page to its source and add contributing notes to the README
+### WQ-034 Source Link and Contributing — Link the page to its source and add contributing notes to the README
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and the new files and archived · **Round:** round-20261025-6
@@ -213,7 +249,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-040 — Add a browser-support and known-issues section to the README
+### WQ-040 Browser Support Notes — Add a browser-support and known-issues section to the README
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on sonnet (docs S item); orchestration session (Fable 5.1) checked each bullet against CLAUDE.md and archived · **Round:** round-20261025-6
@@ -233,7 +269,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-032 — Add a one-line disclaimer and privacy line to the start screen and the README
+### WQ-032 Disclaimer and Privacy Line — Add a one-line disclaimer and privacy line to the start screen and the README
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and screenshots and archived · **Round:** round-20261025-5
@@ -253,7 +289,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-035 — Regenerate the stale synthetic recordings
+### WQ-035 Synthetic Recordings Refresh — Regenerate the stale synthetic recordings
 
 - **Closed:** 2026-10-25 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) re-ran the generator and the replay suite on the merged branch and archived · **Round:** round-20261025-5
@@ -273,7 +309,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-033 — Run the replay suite in GitHub Actions and pin Playwright
+### WQ-033 Replay Suite in CI — Run the replay suite in GitHub Actions and pin Playwright
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff, re-ran the replay suite and archived · **Round:** round-20261025-5
@@ -293,7 +329,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-038 — Start a user-facing CHANGELOG and a version-tag convention
+### WQ-038 Changelog and Version Tags — Start a user-facing CHANGELOG and a version-tag convention
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on sonnet (docs S item); orchestration session (Fable 5.1) reviewed the diff against the `VERSION` history and archived · **Round:** round-20261025-5
@@ -313,7 +349,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-030 — Transitions drill: ten shots, movement on the trigger allowed (D-111, D-112)
+### WQ-030 Transitions Drill — Transitions drill: ten shots, movement on the trigger allowed (D-111, D-112)
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** `orchestrated-feature` in the orchestration session (Fable 5.1): implementer on opus (two rounds), independent test writer on sonnet (two rounds), integrity reviewer on opus, correctness reviewer on sonnet; the orchestration session adjudicated, ran the suites and the byte-identity diff, and did the final review · **Round:** round-20261025-3
@@ -333,7 +369,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-029 — Box Drill: five positions, move cue after 2+ shots (D-95, D-98)
+### WQ-029 Box Drill — Box Drill: five positions, move cue after 2+ shots (D-95, D-98)
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** `orchestrated-feature` in the orchestration session (Fable 5.1): implementer on opus (two rounds), independent test writer on sonnet (three rounds), integrity reviewer on opus, correctness reviewer on sonnet; the orchestration session adjudicated, ran the suites and the byte-identity diff, and did the final review · **Round:** round-20261025-2
@@ -353,7 +389,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-028 — Low Ready drill with the three-beep cue (D-96, D-98)
+### WQ-028 Low Ready Drill — Low Ready drill with the three-beep cue (D-96, D-98)
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** `orchestrated-feature` in the orchestration session (Fable 5.1): implementer on opus (two rounds), independent test writer on sonnet (three rounds), integrity reviewer on opus, correctness reviewer on sonnet; the orchestration session adjudicated, ran the suites and the byte-identity diff, and did the final review · **Round:** round-20261025-1
@@ -373,7 +409,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-027 — Drill framework, start-screen drill picker and the Bill Drill (D-93, D-94, D-97, D-98)
+### WQ-027 Drill Framework and Bill — Drill framework, start-screen drill picker and the Bill Drill (D-93, D-94, D-97, D-98)
 
 - **Closed:** 2026-10-25 · **Outcome:** done-with-deviations
 - **Executed by:** `orchestrated-feature` in the orchestration session (Fable 5.1): implementer on opus (two rounds), independent test writer on sonnet (two rounds), integrity reviewer on opus, correctness reviewer on sonnet; the orchestration session adjudicated, ran the suites and the byte-identity diff, and did the final review · **Round:** round-20261024-5
@@ -393,7 +429,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-026 — Sensitivity drop-down as presets with Custom; remove the engine multiplier (D-91)
+### WQ-026 Sensitivity Presets — Sensitivity drop-down as presets with Custom; remove the engine multiplier (D-91)
 
 - **Closed:** 2026-10-24 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff, folded the CLAUDE.md blocks and re-ran the suites · **Round:** round-20261024-4
@@ -413,7 +449,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-025 — Overall sensitivity drop-down (Low / Default / High) and drift slider order (D-89)
+### WQ-025 Sensitivity Drop-Down — Overall sensitivity drop-down (Low / Default / High) and drift slider order (D-89)
 
 - **Closed:** 2026-10-24 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261024-3
@@ -433,7 +469,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-024 — Trigger zone to the guard front, blade 5 px forward, label centred (D-87)
+### WQ-024 Trigger Zone to Guard — Trigger zone to the guard front, blade 5 px forward, label centred (D-87)
 
 - **Closed:** 2026-10-24 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff, bumped `package.json` and re-ran the suites · **Round:** round-20261024-2
@@ -453,7 +489,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-022 — Replace the start-screen text with Ricky's wording (D-85, D-86)
+### WQ-022 Start Screen Wording — Replace the start-screen text with Ricky's wording (D-85, D-86)
 
 - **Closed:** 2026-10-24 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261024-1
@@ -473,7 +509,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-021 — Let the 180 limit slider go down to 30° (D-84)
+### WQ-021 180 Limit Slider Range — Let the 180 limit slider go down to 30° (D-84)
 
 - **Closed:** 2026-10-22 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261022-8
@@ -491,7 +527,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-020 — Move the trigger another 20 px toward the muzzle (D-82)
+### WQ-020 Second Trigger Shift — Move the trigger another 20 px toward the muzzle (D-82)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the on-phone check is tracked under WQ-006)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and the 667×375 screenshot and re-ran the suites · **Round:** round-20261021-7
@@ -509,7 +545,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-019 — Widen the `offFrameDeg` default back to 5° (D-81)
+### WQ-019 Drift Limit Restored — Widen the `offFrameDeg` default back to 5° (D-81)
 
 - **Closed:** 2026-10-21 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff, fixed one stale comment, and re-ran the suites · **Round:** round-20261021-7
@@ -527,7 +563,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-018 — Lengthen the trigger blade to half the gap above the guard bar (D-78)
+### WQ-018 Longer Trigger Blade — Lengthen the trigger blade to half the gap above the guard bar (D-78)
 
 - **Closed:** 2026-10-21 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and a screenshot and re-ran the suites · **Round:** round-20261021-6
@@ -545,7 +581,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-017 — Lower the `offFrameDeg` default from 5° to 3° (D-77)
+### WQ-017 Tighter Drift Limit — Lower the `offFrameDeg` default from 5° to 3° (D-77)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the phone check is listed under Verification and tracked in WQ-006)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-6
@@ -563,7 +599,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-016 — Rework the frame strip, trigger guard and trigger layout; travel 60 px
+### WQ-016 Pistol Layout Rework — Rework the frame strip, trigger guard and trigger layout; travel 60 px
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the on-phone feel check is tracked under WQ-006)
 - **Executed by:** execution agent on opus (first pass, round-20261021-4, returned `blocked:user` on Q17), a second execution agent on opus (D-75 rule, round-20261021-5); orchestration session (Fable 5.1) reviewed the diffs and screenshots, resolved the `docs/DECISIONS.md` merge conflict and re-ran the suites · **Round:** round-20261021-4 and round-20261021-5
@@ -581,7 +617,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-012 — Show the run-time gyro-axis estimate in the debug readout (D-57)
+### WQ-012 Axis Estimate Readout — Show the run-time gyro-axis estimate in the debug readout (D-57)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the Pixel 11 readout check is deferred by Ricky and tracked under WQ-006)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-3
@@ -599,7 +635,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-007 — Exclude shots fired during an alarm from the summary percentages (D-45)
+### WQ-007 Alarm Shots in Summary — Exclude shots fired during an alarm from the summary percentages (D-45)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-3
@@ -617,7 +653,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-003 — Fail the replay test when `auto` disagrees with a phone's axis verdict
+### WQ-003 Auto Axis Replay Check — Fail the replay test when `auto` disagrees with a phone's axis verdict
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the replay suite · **Round:** round-20261021-2
@@ -635,7 +671,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-014 — Bridge `devicemotion` gaps in the 180 orientation integration (D-62)
+### WQ-014 Motion Gap Bridging — Bridge `devicemotion` gaps in the 180 orientation integration (D-62)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the owner-verifiable iPhone 3-minute drift run is deferred by Ricky, 2026-10-21, and tracked under WQ-006)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-2
@@ -653,7 +689,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-015 — Store only user-changed settings so code defaults reach every phone (D-64)
+### WQ-015 Changed-Only Settings Storage — Store only user-changed settings so code defaults reach every phone (D-64)
 
 - **Closed:** 2026-10-21 · **Outcome:** done (agent-verifiable half; the owner check on the Pixel 11 is listed under Verification and tracked under WQ-006's owner work)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-2
@@ -671,7 +707,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-011 — Alarm when the muzzle drifts more than 5° while the finger is off the frame (D-56)
+### WQ-011 Off-Frame Drift Alarm — Alarm when the muzzle drifts more than 5° while the finger is off the frame (D-56)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; owner lines pending, see Verification; D-67 awaits Ricky)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff (including the relative-quaternion product) and re-ran the suites · **Round:** round-20261021-2
@@ -689,7 +725,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-013 — Pause on portrait only after it has persisted for 3 s (D-60)
+### WQ-013 Portrait Hold — Pause on portrait only after it has persisted for 3 s (D-60)
 
 - **Closed:** 2026-10-21 · **Outcome:** done-with-deviations (agent-verifiable half; the phone checks are deferred by Ricky and tracked under WQ-006)
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261021-2
@@ -707,7 +743,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-001 — Default the gyro axis order to x/y/z on every platform
+### WQ-001 Default Axis Order — Default the gyro axis order to x/y/z on every platform
 
 - **Closed:** 2026-10-20 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261020-1
@@ -725,7 +761,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-002 — Replace the `isIOS` platform check with feature checks
+### WQ-002 Platform Feature Checks — Replace the `isIOS` platform check with feature checks
 
 - **Closed:** 2026-10-20 · **Outcome:** done
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261020-1
@@ -743,7 +779,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-004 — Build an offline gyro-axis estimator harness over the recordings
+### WQ-004 Axis Estimator Harness — Build an offline gyro-axis estimator harness over the recordings
 
 - **Closed:** 2026-10-20 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the harness · **Round:** round-20261020-1
@@ -761,7 +797,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-009 — Remove the contact-size (flat-finger) check (D-46)
+### WQ-009 Contact Size Removal — Remove the contact-size (flat-finger) check (D-46)
 
 - **Closed:** 2026-10-20 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261020-1
@@ -779,7 +815,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-010 — Lower the `jerkMs` default to 300 ms (D-47)
+### WQ-010 Jerk Time Default — Lower the `jerkMs` default to 300 ms (D-47)
 
 - **Closed:** 2026-10-20 · **Outcome:** done-with-deviations
 - **Executed by:** execution agent on opus; orchestration session (Fable 5.1) reviewed the diff and re-ran the suites · **Round:** round-20261020-1
@@ -797,7 +833,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-005 — Record a long `free` drill with downrange set to measure gyro drift (Q10)
+### WQ-005 Gyro Drift Recording — Record a long `free` drill with downrange set to measure gyro drift (Q10)
 
 - **Closed:** 2026-10-20 · **Outcome:** done
 - **Executed by:** Ricky (recording, Pixel 11) + recordings-review session (analysis) · **Round:** none (pre-round)
@@ -815,7 +851,7 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ---
 
-### WQ-008 — Ratify or reject the `proposed` rows in `docs/DECISIONS.md`
+### WQ-008 Proposed Decisions Ratification — Ratify or reject the `proposed` rows in `docs/DECISIONS.md`
 
 - **Closed:** 2026-10-20 · **Outcome:** done
 - **Executed by:** recordings-review session (Ricky answered in chat; Claude applied) · **Round:** none (pre-round)

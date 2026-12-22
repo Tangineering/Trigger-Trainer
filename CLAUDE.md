@@ -142,6 +142,7 @@ Contributor version: `docs/ARCHITECTURE.md` (WQ-039); this manual stays the sour
 | Drill picker | `DRILL_MODES` (`{id, name, sub, how, svg, ready}`, D-93 order; diagrams inline in `DRILL_SVG`; not-ready drills hidden). `#drillBtn` on the start screen opens `#drillOv` (**Choose** / **Cancel**). The selection `drillSel` is kept in `localStorage['tdt.drill']`, not in `S` (D-98 i). |
 | Drill runs and results | `beginDrillRun(t)` (Start, recorder start, **Again**, Restore defaults while running) seeds `engine.startDrill` and logs `['r', t, drill, seed]`; Freestyle does nothing. `leaveToStart()` (**Change drill**, **New session**) cancels and logs `['x', t]` only if a drill existed. `drillEnd` → `Snd.complete(0.35)` + `showDrillResult()` (`#drillResOv`, pauses the engine while open). `#drillLine` shows the run's phase. |
 | `window.__tdt()` | Read-only snapshot used by the browser tests. Keep it. |
+| How it works | `#howBtn` (start screen, above `#drillBtn`) opens `#tutorialOv`: eight steps from `tutSteps()` (inline SVG from `tutPics()`), **Hold to hear** via `bindTestSound` + `data-sound`; nothing stored (WQ-056, D-140, D-143). |
 
 ### State machine
 `not armed` → (finger on frame) → `SAFE` (OK tone) → (finger lifts) → `OFF FRAME`
@@ -246,7 +247,7 @@ tests/make-synthetic.js generates tests/recordings/synthetic/
 tests/smoke.js          browser state-machine test (+ icon, offline and accessibility blocks)
 tests/roundtrip.js      browser record → Node replay equality test
 tests/axis-estimate.js  gyro axis-order estimators over the recordings (npm run axis-estimate)
-.github/workflows/test.yml   GitHub Actions: the replay suite on every push and pull request (job `replay`)
+.github/workflows/test.yml   GitHub Actions on every push and pull request: the replay suite (job `replay`), smoke and roundtrip (job `browser`)
 .github/ISSUE_TEMPLATE/bug_report.md   bug report template (phone, OS, browser, engine version, recording)
 package.json            dev-only: playwright (exact pin) for the browser tests
 docs/ARCHITECTURE.md    contributor version of the Architecture section below
@@ -472,7 +473,37 @@ running, visible and landscape and no sample has arrived for `NO_MOTION_START_MS
 The fix line (`motionFixText()`) is chosen by feature checks (D-53): non-secure context → HTTPS line; else
 `DeviceMotionEvent.requestPermission` present → close the tab, reopen, Allow, or Settings → Safari → Motion &
 Orientation Access; else HTTPS line. While open, `setStatus` prefixes the pill with "NO MOTION · ". `#warnLine` no longer
-carries a no-motion message. `window.__tdt()` adds `motionSeen` (any sample since load) and `motionBannerOpen`.
+carries a no-motion message. `window.__tdt()` adds `motionSeen` (any sample since load) and `motionBannerOpen`. On an Android user agent the fix line now names the browser's Motion sensors setting instead (the case D-123 c called unobserved has been seen; see `## WQ-054`).
+
+## WQ-050 — stale motion pauses and opens Settings (D-134, D-141)
+
+`index.html` only (engine 0.18.1 unchanged, nothing new logged: the pause is the existing `['p', t, 1]` row). Replaces
+D-123's inform-only stance. In `updateMotionBanner(t)`, once the banner is open (the 2 s / 5 s rule of WQ-045 unchanged),
+`motionPauseArmed` is true and no overlay is showing (`overlayOpen()`: start screen, Settings, summary, drill picker,
+drill results), the page clears `motionPauseArmed`, sets `motionNotice`, stops a recording in progress
+(`stopRecording(false)`, kept for **Save last recording**), calls `openSettings('motion')` and pauses the engine in the same
+frame; the `settingsOpen` path then keeps it paused (alarm silenced, an active drill run cancelled by `setPaused`).
+Arming is once per no-motion episode (D-141 a): only a motion sample in `onMotion` sets `motionPauseArmed` again, so
+**Resume** with motion still absent (laptop demo, mouse fallback) trains on with the banner and pill prefix (D-124) and
+Settings does not reopen until samples have come back and stopped again. Settings' `#motionSection` (heading id
+`motion`, above Shooter) is shown only while `motionNotice` (cleared by `closeSettings()`); `renderMotionSection()`
+(from `openSettings` and `renderLive`) shows the banner text plus `motionFixText()`, or "Motion data OK" once samples
+resume. `window.__tdt()` adds `motionPaused` (`motionNotice` && banner open && Settings open). Smoke: the `WQ-045` block
+now also covers this (Settings open and paused at 2 s, no reopen after Resume, reopen after one sample and a 5 s gap
+with a Bill standby cancelled and no completion tone, a recording stopped first).
+
+## WQ-054 — no-motion fix line on Android (D-142)
+
+`index.html` only (engine 0.18.1 unchanged, recordings unchanged). `motionFixText()` (signature unchanged; shown in the
+banner and in Settings → Motion data) checks, in order: non-secure context → HTTPS line; `isAndroidUA()` (`/Android/i` on
+`navigator.userAgent`, or `navigator.userAgentData.platform === 'Android'`) → "Allow Motion sensors for this site
+(padlock → Permissions, or the browser's Settings → Site settings → Motion sensors), then reload. On Vanadium (GrapheneOS)
+also check Settings → Apps → the browser → Permissions → Sensors."; `DeviceMotionEvent.requestPermission` present → the
+Safari line; else the HTTPS line. The user agent chooses wording only (D-142); every behavior stays on feature checks
+(D-53). Smoke: the `WQ-054` block after `WQ-045` starts the trainer with no motion in a context with the user agent
+`Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36` and
+checks the Android line in the banner and the Motion data section, then the default headless user agent keeps the
+feature-check line. Screenshots (`WQ_SCREENSHOTS=1`): `docs/screenshots/wq-054/`.
 
 ## WQ-036 — held test clock in the smoke suite (D-126)
 
@@ -548,3 +579,32 @@ row with `Date.now()`; `setEnginePaused` calls `syncWall` and logs `w` on resume
 seconds); `drillLineText(s, t)` shows "Rep n of 5 · next beep in m s" in a shared standby; results get a "Class code"
 first row; recorder label `drill-low-ready-class`. `window.__tdt()` adds `classCode` and `drill.shared`, `drill.slot`,
 `drill.nextBeepIn`.
+
+## WQ-055 — Android Motion sensors site setting (docs only)
+
+Known platform fact: Android shows no motion-permission prompt, and Vanadium on GrapheneOS blocks the **Motion sensors**
+site setting by default (per-site toggle since Vanadium 144; the OS also has Settings → Apps → the browser → Permissions
+→ Sensors), so the page gets no `devicemotion` until the student allows it (a student's Pixel 9, 2026-11-02). Stock
+Chrome and Samsung Internet allow it by default; other privacy browsers (Brave, Cromite, DuckDuckGo) are unchecked
+("may"). Documented in `docs/CLASS_USE.md` (Student setup step 1 and the WQ-055 note) and README "Known limitations";
+the banner wording is WQ-054's.
+
+## WQ-056 — How it works tutorial (D-140, D-143)
+
+`index.html` only (engine 0.18.1 unchanged, nothing logged in a recording). **Entry:** `#howBtn` "How it works" on the
+start screen, above `#drillBtn`; no hint, no badge, no auto-open, nothing in `localStorage` (D-140 b, c). **Overlay:**
+`#tutorialOv` (`.ov`, z-index 11 over `#startOv`, `role="dialog"` `aria-modal` labelled by `#tutTitle`); header "How it
+works · n of 8" (`#tutOf`) with `#tutSkip` (**Skip**; **Close** on step 8), body = `#tutPic` (inline SVG) + `#tutStepTitle`
++ `#tutBody` + `#tutHear`, footer `#tutBack` (hidden on step 1) / `#tutDots` / `#tutNext` (**Start** on step 8: calls
+`start()` in the same tap, then `closeTutorial()`). Landscape: picture left, text right, no scrolling at 844×390;
+portrait: picture above text. **Steps** (`tutSteps()`, built at each render, `TUT_N` = 8, never more, D-140 e): hold the
+phone; finger flat on the frame = safe; finger off the frame, hold still (no drift sentence, D-140 a); press the trigger
+straight back; read the shot (Clean); Set downrange and the 180 rule (`S.limit180Deg`); drills (names from `DRILL_MODES`);
+ready. **Pictures:** `tutPics()` ports the mockup's `screen()`, `hold()`, `drillPic()` (`docs/mockups/tutorial/index.html`),
+right-handed, colours from the `:root` tokens; animation classes `tu-sway`, `tu-pull`, `tu-blink`, `tu-pulse`, `tu-bang`
+are added only when `reducedMotion()` is false (and a `prefers-reduced-motion` rule stops them); the step 4 flash
+(`tu-bang`) stays inside the picture and is left out when `shotFlash` is off. **Sounds:** `bindTestSound(btn)` reads
+`btn.dataset.sound` (`ok`, `move`, `shot`, `180`; default `move` for the two Test sound buttons): alarms while held,
+`Snd.ok()` / `Snd.shot()` on press; `stopHearSound()` on step change and close. `overlayOpen()` lists `tutorialOv`.
+`window.__tdt()` adds `tutorialOpen` and `tutorialStep` (1-based, `null` when closed). Smoke: the `WQ-056` section;
+screenshots `docs/screenshots/wq-056/built-*.png` (written with `WQ_SCREENSHOTS=1`).
