@@ -25,12 +25,12 @@ How to use it:
   acceptance lines; decisions an agent makes are logged as `Claude (proposed)` in
   `docs/DECISIONS.md`.
 - Every item, decision, question and idea has a **name**: a 1–5 word noun
-  phrase after its ID (`WQ-051 Class Code Beeps`). Sessions write the ID
+  phrase after its ID (`WQ-086 Class Code Removal`). Sessions write the ID
   and the name together whenever they refer to an item in text for Ricky.
   Rules in `work-queue-add`, "Field rules".
 
 ```yaml
-next_id: WQ-086
+next_id: WQ-087
 updated: 2026-12-22
 ```
 
@@ -38,7 +38,6 @@ updated: 2026-12-22
 
 | ID | Name | Title | Pri | Size | Status | Depends on | Track |
 |----|------|-------|-----|------|--------|------------|-------|
-| WQ-051 | Class Code Beeps | Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136) | P1 | L | blocked:owner-machine | — | drills |
 | WQ-031 | One Finger Control | Let only one fresh touch control the engine; ignore later fingers (D-113, D-115) | P1 | M | blocked:owner-machine | — | alarm |
 | WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
 | WQ-045 | No-Motion Banner | Tell the user when no motion data arrives after Start | P1 | S | blocked:owner-machine | — | platform |
@@ -53,9 +52,10 @@ updated: 2026-12-22
 | WQ-066 | Test Harness | Share one fast test harness and split the suites | P1 | L | queued | — | hygiene |
 | WQ-067 | Engine Comparison Test | Compare engine changes with a frozen engine | P1 | M | queued | WQ-066 | hygiene |
 | WQ-085 | Grading Origin | Grade every shot from the start of the pull | P1 | S | queued | WQ-067 | alarm |
+| WQ-086 | Class Code Removal | Remove the class code from the page and describe the class method that works | P1 | M | queued | WQ-066 | drills |
 | WQ-068 | Release Identity | Give the page one release number and complete file sets | P1 | L | queued | WQ-066 | platform |
 | WQ-069 | Gated Release | Test before the public page changes, and describe the return | P2 | S | queued | WQ-066, WQ-068 | hygiene |
-| WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-066, WQ-068 | hygiene |
+| WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-066, WQ-068, WQ-086 | hygiene |
 | WQ-072 | Engine Split | Split the engine and give drills one interface | P1 | L | queued | WQ-067, WQ-068 | hygiene |
 | WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | WQ-071, WQ-072 | ui |
 | WQ-074 | Pause and Drill List | Restart in 2 taps and change drill in 3 | P1 | L | queued | WQ-073 | ui |
@@ -65,10 +65,9 @@ updated: 2026-12-22
 | WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | WQ-074 | ui |
 | WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | WQ-071 | ui |
 | WQ-080 | Tutorial Update | Correct the hold and teach Pause | P2 | M | queued | WQ-073, WQ-074 | ui |
-| WQ-081 | Class Link | Set drill, code and sensitivity from a link | P1 | M | queued | WQ-075, WQ-074 | drills |
-| WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | WQ-081 | ui |
+| WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | WQ-073 | ui |
 | WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-080, WQ-082 | docs |
-| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-081, WQ-082, WQ-083 | recordings |
+| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 | recordings |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -83,95 +82,6 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 ---
 
 ## Items
-
-### WQ-051 Class Code Beeps — Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136)
-
-- **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** L · **Track:** drills · **Env:** any
-- **Added:** 2026-10-27 by queue-add session (Ricky's request) · **Updated:** 2026-10-27 by the same session (Q22 answered, · **Updated:** 2026-12-22: the class check failed (D-154): the beeps varied too much across phones. No further work on synchronised beeps before class mode is designed again.
-  D-136: no separate drill — an optional class code entered when choosing Low Ready turns the shared clock on; 10 s cycle;
-  a phone not ready at a slot stays silent and waits for the next one; status queued); 2026-10-27 by the orchestration session (orchestrated-feature round, Opus implementer, Sonnet test writer, Opus + Sonnet
-  reviewers): the agent half landed in 92afd28 on `ccr-c9b0912d-5568lc` — `engine.js` 0.18.0 (`startDrill(t, id, seed, wall)`,
-  `slotAt` / `nextSlotAfter`, silent skip, `syncWall`, rows `r`+wall and `w`, `DEFAULTS.classCycleMs`), page (class code field,
-  Class cycle slider, countdown line, results row), synthetic `drill-low-ready-class`, replay / smoke / roundtrip sections,
-  docs and D-137; `npm test` 946 PASS / 0 FAIL (replay 47 recordings, all 46 earlier ones byte-identical); screenshots in
-  `docs/screenshots/wq-051/`. Deviations: the jitter seed uses `Math.imul` (D-137 f); the cycle is floored at 3 s; Choose stores
-  the code only with Low Ready highlighted (D-137 c). Remaining, owner half (iPhone 15 and Pixel 11 side by side, deployed page):
-  same code on both, fingers on the frame right after a beep → the next five beeps sound as one; results open on both with five
-  reps and a Class code row; a phone that lifts the finger before a beep stays silent and rejoins at a later beep. Not on
-  `release` yet
-- **Depends on:** — · **Blocks:** —
-
-**Context.** Ricky (2026-10-27): Low Ready is run in class with the whole room on it at once, but every phone draws
-its own start-beep delay (`engine.js:567-569`, `d.dueAt = t + lo + d.rng() * (hi - lo)` from the run's seeded
-`mulberry32`, and again after each cue at `engine.js:628-629`), and the delay only starts when *that* phone's finger
-is on the frame. Twenty phones therefore beep at twenty different moments, every student hears everyone else's beeps,
-and reaction times cannot be compared. The phones have no connection to each other and must not get one (hard
-constraint 3), so synchronisation comes from the one thing every phone shares: the wall clock. Network-set clocks
-agree across a room to within tens of milliseconds. D-135 (Claude, proposed) is the design; D-136 (Ricky) accepts it
-and settles the open points: it is **not** a separate drill — the instructor announces a **class code**, each student
-types it when choosing Low Ready, and the code seeds the shared schedule; no code → the ordinary Low Ready (D-96).
-
-**Scope.**
-- `engine.js` (`VERSION` 0.17.0 → 0.18.0). `startDrill(t, id, seed, wall)` (`engine.js:691`) takes an optional
-  fourth argument, the page's wall-clock reading (`Date.now()`, ms) taken at the same instant as `t`; when it is a
-  finite number and the def is `lowready`, the run is **shared**: `d.shared = true`, `d.wallOff = wall - t`. Any
-  other def ignores `wall`. Shared schedule (D-135): slot `k` (integer ≥ 0) beeps at wall time
-  `k * S.classCycleMs + jitter(k)` with `jitter(k) = mulberry32((seed + k * 0x9E3779B9) >>> 0)() * K.CLASS_JITTER_MS`
-  (3000) — a pure function of the clock and the class code, so every phone with the same code agrees to the ms. In
-  `tickDrill` (`engine.js:561`), for a shared run: where the ordinary run draws `dueAt` (rep 1 at the first armed tick
-  on the frame, `engine.js:567`; later reps at the cue, `engine.js:628`), the shared run sets `dueAt` to the first
-  slot whose wall time is at least `K.CLASS_JOIN_MS` (1500) after the current `t + wallOff`. At the first tick with
-  `t >= dueAt`: if the finger is on the frame for at least `DRILL_BEEP_HOLD_MS` (the existing condition at
-  `engine.js:573`) the beep fires as today; otherwise (D-136 e) the slot is skipped silently and `dueAt` moves to the
-  next slot after `t + wallOff` (no join margin needed). The run's `rng` is not used for delays in a shared run. New
-  engine method `syncWall(t, wall)` updates `d.wallOff` of a shared run (no-op otherwise); the page calls it whenever
-  running resumes, since `performance.now()` and `Date.now()` can part company while the page is hidden. New
-  `DEFAULTS.classCycleMs: 10000` (read only in `tickDrill`). Rep result and run result add `shared: true` in a shared
-  run (absent otherwise, so the ordinary Low Ready result object is byte-identical). Row format (`engine.js:835`,
-  `docs/RECORDINGS.md`): `['r', t, drill, seed, wall]` — the fifth element is absent in every existing recording and
-  `replay` passes `undefined`; `['w', t, wall]` → `syncWall`. All 46 recordings must replay to identical events.
-- `index.html`. Picker: when Low Ready is highlighted, a text field **Class code (optional)** with the hint "Everyone
-  in the room enters the same code; beeps then sound at the same time on every phone. Leave empty to train alone."
-  appears under the diagram; **Choose** stores it in `localStorage['tdt.classCode']` (trimmed; the key is removed when
-  empty), like `drillSel` (`index.html:1406-1407`). The code is a short word or number; the page turns it into the
-  engine seed with a 32-bit FNV-1a hash of the lower-cased trimmed string (a small page function, tested in smoke).
-  `beginDrillRun(t)` (`index.html:695-697`): for Low Ready with a code, `engine.startDrill(t, 'lowready', hash, wall)`
-  with `wall = Date.now()` taken next to `t`, and `logRow(['r', t, 'lowready', hash, wall])`; without a code, as today.
-  Where running resumes (the `tick` un-pause path and `visibilitychange`), `engine.syncWall(t, Date.now())` and
-  `logRow(['w', t, wall])` for a shared run. Start-screen drill button shows "Low Ready · class <code>". Settings →
-  Other: slider **Class cycle** (`classCycleMs`, 6–30 s, step 1 s, shown in seconds; D-136 default 10 s).
-  `drillLineText` (shared run): "Rep n of 5 · next beep in m s" (ceil of the seconds to `dueAt`), "Rep n of 5 ·
-  finger on the frame" when a slot was skipped and the finger is off; the rest as Low Ready. Results: `lowReadyRows`
-  unchanged; a "Class code" row at the top of a shared run's results. Recorder label `drill-low-ready-class`.
-- `tests/`: synthetic shared recording + expectation (`tests/make-synthetic.js`, `tests/expectations.js`) with a known
-  `wall`, so every beep's wall time is asserted to the ms and lies on the schedule; smoke section `WQ-051`: (1) two
-  engines created in Node-style via the page's `TDT` with the same code and `wall` and different `t` emit `drillBeep`
-  at the same wall times for all five reps; (2) finger off the frame at a slot → no beep, the next slot beeps; (3)
-  picker field shows only for Low Ready, empty code → ordinary run (`['r', …]` row has four elements); (4) hash is
-  stable and case-insensitive; roundtrip press sequence for a shared run. `window.__tdt().drill` adds `shared`,
-  `nextBeepIn`; `window.__tdt()` adds `classCode`.
-- Docs: `CLAUDE.md` WQ-051 block (append) and the Low Ready line of the Behavior spec; `docs/CLASS_USE.md` Low Ready
-  bullet gains the class script ("announce a code, everyone types it, finger on the frame right after a beep, you all
-  join the next one"); `CHANGELOG.md` 0.18.0 section; `docs/RECORDINGS.md` rows `r` (fifth element) and `w`;
-  D-135 status → active.
-- Out of scope: Bill, Box, Transitions; an instructor master phone (needs a connection); microphone beep detection.
-
-**Acceptance.**
-- `npm test` passes; `npm run test:replay` reports every existing recording unchanged.
-- Two engines with the same code and `wall`, different `t` and start times inside one cycle, emit `drillBeep` at
-  identical wall times for five reps; different codes give different jitter.
-- A phone whose finger is off the frame (or on it under 350 ms) at a slot stays silent and beeps at the next slot it
-  is ready for.
-- Without a code the `r` row has four elements and the run is the ordinary Low Ready.
-- Owner-verifiable (iPhone 15 and Pixel 11 side by side, deployed page): same code on both, fingers on the frame right
-  after a beep → the next five beeps sound as one; results open on both with five reps; a phone that lifts the finger
-  before a beep stays silent and rejoins at a later beep.
-
-**Verification.** `npm test`; the two-engine check as a smoke assertion; screenshots of the picker with the code field
-(844×390 and portrait), the countdown drill line and the results in `docs/screenshots/wq-051/`. Record in the
-completion entry the hash function used and any replay or layout deviation.
-
----
 
 ### WQ-031 One Finger Control — Let only one fresh touch control the engine; ignore later fingers (D-113, D-115)
 
@@ -750,7 +660,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-067, WQ-068, WQ-069, WQ-071
+- **Depends on:** — · **Blocks:** WQ-067, WQ-068, WQ-069, WQ-071, WQ-086
 
 **Context.** Review R1 to R4: 82% of browser test time is drills in real time, one timing check fails at random, helpers are copied for each section, and Safari is not covered.
 
@@ -808,6 +718,27 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
+### WQ-086 Class Code Removal — Remove the class code from the page and describe the class method that works
+
+- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** drills · **Env:** browser
+- **Added:** 2026-12-22 by the restructure plan (D-165)
+- **Depends on:** WQ-066 · **Blocks:** WQ-071
+
+**Context.** D-165 and D-154 (Ricky). In a real class the shared beeps varied too much across phones.
+
+**Scope.**
+- Page: remove the class code field, its seed and clock calls, the countdown text, the result row, the recorder label and the **Class cycle** slider. Remove a stored `classCycleMs` and `tdt.classCode` once at load.
+- Engine: no change of behavior and no `VERSION` change. Mark the shared-run code (`slotAt`, `nextSlotAfter`, `joinSlot`, `syncWall`, rows `r` with a fifth value and `w`) as replay only. The synthetic recording stays.
+- `docs/CLASS_USE.md`: students in Freestyle with low volume; the instructor runs ordinary Low Ready on a loud phone or a speaker; no beep before the room is quiet; every student phone says Freestyle; Low Ready alone at home. Correct `docs/spec/` and README.
+- Out of scope: a beep button (I-35), a follow mode, a microphone.
+
+**Acceptance.**
+- No text or control of the page names a class code or Class cycle. The shared-run rules are tested in Node only. All recordings replay to identical events.
+
+**Verification.** `npm test`; report counts.
+
+---
+
 ### WQ-068 Release Identity — Give the page one release number and complete file sets
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** platform · **Env:** browser
@@ -855,7 +786,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066, WQ-068 · **Blocks:** WQ-073, WQ-075, WQ-076, WQ-079
+- **Depends on:** WQ-066, WQ-068, WQ-086 · **Blocks:** WQ-073, WQ-075, WQ-076, WQ-079
 
 **Context.** D-148 (Ricky), I-13, review P8: 1,782 lines in one file.
 
@@ -895,7 +826,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071, WQ-072 · **Blocks:** WQ-074, WQ-077, WQ-080, WQ-084
+- **Depends on:** WQ-071, WQ-072 · **Blocks:** WQ-074, WQ-077, WQ-080, WQ-084, WQ-082
 
 **Context.** D-146, D-147 (Ricky). Review U-07, U-12, U-16, E3. Design: `docs/mockups/gui-redesign/` (prototype `app.js`, `style.css`, `pics.js`; images `images/NN-*.png`), images 14 to 29, 52, 53, 54.
 
@@ -916,12 +847,12 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073 · **Blocks:** WQ-078, WQ-080, WQ-081, WQ-084
+- **Depends on:** WQ-073 · **Blocks:** WQ-078, WQ-080, WQ-084
 
 **Context.** D-146 (Ricky; replaces D-145 and WQ-058). Review U-04, U-14, U-19, P5, P6. Design: images 06 to 09 and 30 to 34.
 
 **Scope.**
-- Pause: Change drill, Restart, Finish, Next student, Resume in Freestyle, How it works, Settings. Drill list starts a drill on a tap; How opens its page. Shots, downrange and class code stay.
+- Pause: Change drill, Restart, Finish, Next student, Resume in Freestyle, How it works, Settings. Drill list starts a drill on a tap; How opens its page. Shots and downrange stay.
 - Android Back pauses during training. Drill pages use the words of the trainer.
 - Out of scope: Next student page (WQ-078).
 
@@ -937,13 +868,13 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071 · **Blocks:** WQ-081, WQ-084
+- **Depends on:** WQ-071 · **Blocks:** WQ-084
 
 **Context.** D-146. Review U-05, U-17, P16. Design: images 01 to 05.
 
 **Scope.**
-- Home for landscape and portrait, hand choice, sound line, drill card, Join class, About page with the full disclaimer, privacy, Ko-fi and source links.
-- Out of scope: class link (WQ-081).
+- Home for landscape and portrait, hand choice, sound line, drill card, About page with the full disclaimer, privacy, Ko-fi and source links.
+- Out of scope: the instructor page (WQ-082).
 
 **Acceptance.**
 - No scrolling at the four sizes. Start, hand and drill are visible.
@@ -1000,7 +931,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 **Context.** Review U-06, U-17. Design: image 38.
 
 **Scope.**
-- Choose the hand, clear shots and downrange, keep drill and class code, start.
+- Choose the hand, clear shots and downrange, keep the drill, start.
 - Out of scope: storage of names.
 
 **Acceptance.**
@@ -1049,40 +980,21 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-081 Class Link — Set drill, code and sensitivity from a link
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** drills · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: do not start before class mode is designed again (D-154); a schedule that depends on the clocks of the phones is not usable.
-- **Depends on:** WQ-075, WQ-074 · **Blocks:** WQ-082, WQ-084
-
-**Context.** D-150, I-14. Review U-09, E13. Design: images 04, 05.
-
-**Scope.**
-- URL fragment with class, drill and sensitivity; valid values only; a session layer over the settings that is never stored; Leave class. Code of at most 8 letters or digits; stays until Leave class (replaces D-139).
-- Out of scope: a network call.
-
-**Acceptance.**
-- Checks for bad input, for no stored change after Settings, and for old codes.
-- *Owner-verifiable:* Both phones: scan and run Low Ready together.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-082 Instructor Page — Show the class setup on a projector
 
 - **Status:** queued · **Priority:** P2 · **Size:** L · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: do not start before class mode is designed again (D-154); a schedule that depends on the clocks of the phones is not usable.
-- **Depends on:** WQ-081 · **Blocks:** WQ-083, WQ-084
+- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: made smaller by D-165
+- **Depends on:** WQ-073 · **Blocks:** WQ-083, WQ-084
 
 **Context.** D-150. Design: images 44 to 50.
 
 **Scope.**
-- A static page with drill, code, sensitivity, a QR code made in the page, and Run and Change drill views from the same command table as the phones. No countdown.
-- Out of scope: a library.
+- A static page with a QR code to the plain address (made in the page) and the large signs for the room, from the same command table as the phones. The signs say that students stay in Freestyle and that the instructor gives the beep.
+- Drills: Low Ready and Bill Drill as room drills. Transitions and Box Drill are marked as drills for one student at a time.
+- Out of scope: a library; a class code; a class link; a beep button (I-35).
 
 **Acceptance.**
-- The QR code decodes to the link in an independent decoder (test only).
+- The QR code decodes to the address in an independent decoder (test only).
 - *Owner-verifiable:* Scan from the back of the room.
 
 **Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
@@ -1112,7 +1024,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** recordings · **Env:** owner-machine
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-081, WQ-082, WQ-083 · **Blocks:** —
+- **Depends on:** WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 · **Blocks:** —
 
 **Context.** Plan section 5, Round 7. Takes over the open recordings of WQ-006 and the phone lines of the redesign items.
 
@@ -1132,5 +1044,5 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 Ideas noted but not yet turned into items (an exploratory session may promote one with `work-queue-add`):
 
-- **Class beeps for all drills** (rest of I-29 Class Code): waits for the WQ-051 Class Code Beeps phone check.
+- **Beep button for the instructor** (I-35): a page with one button that gives the start beep once or repeatedly; waits for class experience.
 - **New drills** (I-15 to I-28, I-32): after WQ-084 Final Phone Pass; I-15 Shoot No-Shoot Drill is recommended first.
