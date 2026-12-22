@@ -24,6 +24,10 @@
 WQ-045: if a **No motion data** banner appears over the slide on an iPhone, the alarms cannot work: close the tab, reopen
 the link and tap **Allow** (or turn on Settings → Safari → Motion & Orientation Access).
 
+WQ-062: without rotation data the trainer never shows SAFE. The pill reads **DEMO: NO ALARMS** in amber, shots are **Not
+measured**, and **Set downrange** does nothing. If the banner reads **No rotation data**, the phone may have no
+gyroscope: use another phone.
+
 WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
 sounds until the finger is flat on the frame, and the shot does not count.
 

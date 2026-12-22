@@ -920,7 +920,7 @@ for (const [ua, list] of Object.entries(byDevice)) {
   }
 }
 
-// WQ-061 (D-149), engine level: a trigger touched before the frame.
+// WQ-061 (D-149) and WQ-062 (D-151), engine level: a trigger touched before the frame, and missing rotation data.
 {
   const t = (desc, pass) => { console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${desc}`); if (!pass) failures++; };
   const W = 844, H = 390, mid = z => [(z.x + z.w / 2) * W, (z.y + z.h / 2) * H];
@@ -988,6 +988,74 @@ for (const [ua, list] of Object.entries(byDevice)) {
     t('a drill in standby: the shot is not even an early shot, the delay has not started', c.st.drill.phase === 'standby' && c.st.drill.early === 0 && c.st.drill.dueAt === null);
     c.touch([at(1, RP)]); c.run(5000);
     t('then the finger on the frame gives a normal run with no alarm counted', c.of('drillBeep').length === 1 && c.st.drill.alarms === 0 && c.st.drill.early === 0);
+  }
+
+  console.log('\nMotion health (WQ-062, D-151; in memory)');
+  const summary = c => TDT.summarize(c.st);
+  const notMeasured = c => { const s = c.st.shots[c.st.shots.length - 1]; return !!s && s.grade === 'Not measured' && s.dev === null && s.motion === false; };
+  {
+    const c = mk(); c.rates = 'null'; c.run(500);
+    t('null rates with live gravity: no rotation time in state, Set downrange refused', c.st.lastRotT === null && c.eng.setDownrange(c.T) === false && !c.st.refSet && !c.of('downrange').length);
+    c.frame(); c.off(); c.press();
+    const s = summary(c);
+    t('null rates: the shot counts, is Not measured and is in no grade', notMeasured(c) && s.shots === 1 && s.unmeasured === 1 && s.graded === 0 && s.clean === 0 && s.cleanPct === null && s.avgDev === null && s.bestDev === null);
+    t('null rates: packed as [t, shot, Not measured, null]', JSON.stringify(TDT.packEvent(c.of('shot')[0]).slice(1)) === '["shot","Not measured",null]');
+    t('null rates: no axis estimate', c.st.axisEst === null);
+    c.rates = 'ok'; c.frame(); c.off(); c.press();
+    t('recovery: the next press is graded and Set downrange works', summary(c).clean === 1 && summary(c).graded === 1 && c.eng.setDownrange(c.T) === true && c.st.refSet);
+  }
+  {
+    const c = mk(); c.rates = 'allnull'; c.step(); c.rates = 'none'; c.frame(); c.off(); c.press();
+    t('a single all-null event: Not measured, Set downrange refused', notMeasured(c) && c.eng.setDownrange(c.T) === false);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.pull(); c.off(); const clean = summary(c).clean;
+    c.rates = 'none'; c.run(300); c.press();
+    t('a stalled stream: the press before it is Clean, the one after it is Not measured', clean === 1 && notMeasured(c) && summary(c).clean === 1 && summary(c).unmeasured === 1);
+    t('a stalled stream: Set downrange refused', c.eng.setDownrange(c.T) === false && !c.st.refSet);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a stall inside a press that recovers before the break: Not measured', notMeasured(c));
+    c.touch([at(2, TP, 10)]); c.run(50); c.touch([at(2, TP, 80)]); c.run(50);
+    t('the follow-up shot after the reset is measured again', c.st.shots.length === 2 && c.st.shots[1].grade === 'Clean');
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(120); c.rates = 'ok'; c.run(50);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a 120 ms gap (iPhone portrait flip) does not cost the grade', c.st.shots.length === 1 && c.st.shots[0].grade === 'Clean');
+  }
+  {
+    const c = mk(); c.frame(); c.eng.setDownrange(c.T); c.a = -120; while (c.st.dev180 < 100 && c.T < 9000) c.step(); c.a = 0; c.run(50);
+    const on = c.st.alarmReason === '180'; c.rates = 'null'; c.run(1100);
+    t('rates turn null during a 180 alarm: downrange is lost after 1 s and the alarm clears with the finger on the frame', on && !c.st.refSet && c.of('downrangeLost').length === 1 && !c.st.alarmActive);
+  }
+  {
+    // A phone in spec order: a real x/y/z recording with its columns put in spec order (alpha about z, beta about x, gamma about y).
+    const f = files.find(x => /pixel-11/.test(x) && /drift|free/.test(x)) || files.find(x => /pixel-11/.test(x));
+    if (f) {
+      const rec = JSON.parse(fs.readFileSync(f, 'utf8'));
+      const notice = (swap, axisMode) => {
+        const e = TDT.createEngine(Object.assign({}, TDT.DEFAULTS)); let hit = null;
+        for (const r of rec.log) if (r[0] === 'm') {
+          const m = TDT.unpackMotion(r); e.motion(swap ? { ...m, a: m.g, b: m.a, g: m.b } : m);
+          hit = TDT.axisMismatch(e.state.axisEst, axisMode) || hit;
+        }
+        return hit;
+      };
+      t(`axis notice: a spec-order phone is named 'spec' under auto, not under spec (${path.basename(f)})`, notice(true, 'auto') === 'spec' && notice(true, 'spec') === null);
+      t('axis notice: the same phone in x/y/z order gives none under auto, xyz under spec', notice(false, 'auto') === null && notice(false, 'spec') === 'xyz');
+    }
+    const e = (cand, windows, margin) => TDT.axisMismatch({ cand, windows, margin, motionS: 9 }, 'auto');
+    t('axis notice: needs 8 windows and a margin of 10', e('spec', 8, 10) === 'spec' && e('spec', 7, 50) === null && e('spec', 50, 9.9) === null && TDT.axisMismatch(null, 'auto') === null);
+    const hits = files.filter(x => {
+      let r; try { r = JSON.parse(fs.readFileSync(x, 'utf8')); } catch (err) { return false; }
+      if (r.format !== 'tdt-recording' || r.synthetic) return false;
+      const eng = TDT.createEngine(Object.assign({}, TDT.DEFAULTS, r.settings));
+      return r.log.some(q => { if (q[0] !== 'm') return false; eng.motion(TDT.unpackMotion(q)); return TDT.axisMismatch(eng.state.axisEst, 'auto'); });
+    });
+    t('axis notice: never shown during any real recording', hits.length === 0);
   }
 }
 

@@ -44,6 +44,16 @@ Page and project changes with no engine change (the engine version shown in Sett
 - Touching the trigger before the finger has been on the frame now sounds the alarm at once, even with the phone still.
   This applies after **Start** and after every pause. The alarm stops when the finger is flat on the frame. A shot
   fired before that does not count, has no grade and is not part of a drill.
+- The trainer shows **SAFE** only while the phone sends rotation data. A phone without a gyroscope, a phone with blocked
+  sensors and a laptop show **DEMO: NO ALARMS** in amber instead.
+- A shot fired without rotation data is **Not measured** instead of Clean. It counts as a shot and is left out of the
+  grades. The summary shows how many there were.
+- **Set downrange** does nothing without rotation data, and the line above it says why.
+
+### Added
+- A phone that sends motion but no rotation is told that it may have no gyroscope.
+- A notice under the muzzle and in Settings when a phone seems to report its turns in another axis order, because the
+  180 rule may then miss a turn. The setting is not changed by itself.
 
 ## [0.18.1] - 2026-10-28
 

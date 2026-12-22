@@ -1918,8 +1918,8 @@ const check = (name, cond, state) => {
     await op.close(); await octx.close();
   }
 
-  // WQ-045 (D-123, D-124) + WQ-050 (D-134): no devicemotion sample within 2 s of Start shows the banner and the pill
-  // prefix and opens Settings at Motion data, which pauses the engine; closing Settings resumes and it does not reopen
+  // WQ-045 (D-123) + WQ-050 (D-134) + WQ-062 (D-151): no rotation data within 2 s of Start shows the banner and the DEMO
+  // pill and opens Settings at Motion data, which pauses the engine; closing Settings resumes and it does not reopen
   // while motion stays absent; one sample clears the banner and re-arms; samples stopping for more than 5 s reopen it,
   // cancelling a drill run in standby with no completion tone; a recording in progress is stopped first.
   {
@@ -1946,7 +1946,7 @@ const check = (name, cond, state) => {
     check('WQ-050: just after Start: Settings not open, engine running', !b.settings && !n.paused && !n.motionPaused, [b.settings, n.paused, n.motionPaused]);
     await np.waitForTimeout(1700);
     n = await nst(); b = await banner();
-    check('WQ-045: 2 s after Start with no motion: banner shown, pill reads NO MOTION', n.motionBannerOpen && b.shown && /^NO MOTION/.test(b.pill) && /No motion data\. The alarms cannot work\./.test(b.text), [n.motionBannerOpen, b]);
+    check('WQ-045: 2 s after Start with no motion: banner shown, pill marked DEMO (WQ-062, D-151; was NO MOTION, D-124)', n.motionBannerOpen && b.shown && /^DEMO · /.test(b.pill) && /No motion data\. The alarms cannot work\./.test(b.text), [n.motionBannerOpen, b]);
     check('WQ-045: the fix line follows the feature check (D-53)',
       b.perm ? /tap Allow/.test(b.text) && /Motion & Orientation Access/.test(b.text) : /over HTTPS on a phone/.test(b.text), b);
     check('WQ-050: 2 s after Start with no motion: Settings open, engine paused, motionPaused', b.settings && n.running && n.paused && n.motionPaused, [b.settings, n.paused, n.motionPaused]);
@@ -1954,8 +1954,8 @@ const check = (name, cond, state) => {
       b.secShown && b.secTop && /Motion data/.test(b.secText) && /No motion data\. The alarms cannot work\./.test(b.secText) && fixRe(b).test(b.secText), b);
     await np.click('#doneBtn'); await np.waitForTimeout(150);
     n = await nst(); b = await banner();
-    check('WQ-050: Resume closes Settings and the engine runs again; banner and pill prefix stay',
-      !b.settings && !n.paused && !n.motionPaused && n.motionBannerOpen && b.shown && /^NO MOTION/.test(b.pill), [b, n.paused, n.motionPaused]);
+    check('WQ-050: Resume closes Settings and the engine runs again; banner and DEMO pill stay',
+      !b.settings && !n.paused && !n.motionPaused && n.motionBannerOpen && b.shown && /^DEMO · /.test(b.pill), [b, n.paused, n.motionPaused]);
     await np.waitForTimeout(2500);
     n = await nst(); b = await banner();
     check('WQ-050: with motion still absent, Settings does not reopen (once per episode)', !b.settings && !n.paused && n.motionBannerOpen, [b, n.paused]);
@@ -1964,26 +1964,26 @@ const check = (name, cond, state) => {
     await ncdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: REST[0], y: REST[1], id: 1, radiusX: 25, radiusY: 25 }] });
     await np.waitForTimeout(150);
     n = await nst(); b = await banner();
-    check('WQ-045: with the banner up, a finger on the frame arms; the pill keeps the state after the prefix', n.armed && n.onRest && /^NO MOTION · SAFE$/.test(b.pill), [n.armed, n.onRest, b.pill]);
+    check('WQ-045: with the banner up, a finger on the frame arms; the pill reads DEMO: NO ALARMS, not SAFE (WQ-062, D-151)', n.armed && n.onRest && /^DEMO: NO ALARMS$/.test(b.pill), [n.armed, n.onRest, b.pill]);
     await nmotion(); await np.waitForTimeout(50);
     // Lift before the start beep can come (Bill: 1-4 s after the finger is on the frame): the run stays in a started standby.
     await ncdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await np.waitForTimeout(50);
     n = await nst(); b = await banner();
-    check('WQ-045: one sample clears the banner and the pill', n.motionSeen && !n.motionBannerOpen && !b.shown && !/NO MOTION/.test(b.pill), [n.motionSeen, n.motionBannerOpen, b]);
+    check('WQ-045: one sample clears the banner and the pill', n.motionSeen && !n.motionBannerOpen && !b.shown && !/DEMO/.test(b.pill), [n.motionSeen, n.motionBannerOpen, b]);
     check('WQ-050: a Bill Drill run is in a started standby (delay drawn, no beep yet)', n.drill && n.drill.id === 'bill' && n.drill.phase === 'standby' && n.drill.dueSet, n.drill);
     await np.waitForTimeout(3500);
     n = await nst(); b = await banner();
     check('WQ-045: a 3.5 s gap after samples arrived: still no banner (gap limit 5 s)', !n.motionBannerOpen && !b.settings, [n.motionBannerOpen, b.settings]);
     await np.waitForTimeout(2000);
     n = await nst(); b = await banner();
-    check('WQ-045: samples stopped for more than 5 s while running: banner and pill again', n.motionBannerOpen && b.shown && /^NO MOTION/.test(b.pill), [n.motionBannerOpen, b]);
+    check('WQ-045: samples stopped for more than 5 s while running: banner and pill again', n.motionBannerOpen && b.shown && /^DEMO · /.test(b.pill), [n.motionBannerOpen, b]);
     check('WQ-050: one sample re-armed it: Settings reopens at Motion data, engine paused', b.settings && b.secShown && n.paused && n.motionPaused, [b, n.paused, n.motionPaused]);
     check('WQ-050: the drill run in standby was cancelled (fresh standby), no completion tone (no drillEnd: no run kept, no results screen)',
       n.drill && n.drill.phase === 'standby' && !n.drill.dueSet && n.drillRuns === 0 && !n.drillResOpen, [n.drill, n.drillRuns, n.drillResOpen]);
     await nmotion(); await np.waitForTimeout(100);
     n = await nst(); b = await banner();
-    check('WQ-045: the next sample hides it again', !n.motionBannerOpen && !b.shown && !/NO MOTION/.test(b.pill), [n.motionBannerOpen, b]);
+    check('WQ-045: the next sample hides it again', !n.motionBannerOpen && !b.shown && !/DEMO/.test(b.pill), [n.motionBannerOpen, b]);
     check('WQ-050: while Settings stays open the section reads Motion data OK', b.settings && b.secShown && /Motion data OK/.test(b.secText) && !n.motionPaused, b);
     // A recording in progress is stopped first, then Settings shows the notice.
     await np.click('#recStart'); await np.waitForTimeout(150);
@@ -1997,6 +1997,139 @@ const check = (name, cond, state) => {
     check('WQ-050: the stopped recording is kept (Save last recording available)', /Last recording/.test(recInfo), recInfo);
     check('WQ-045: no page errors in this section', errors.filter(e => e.startsWith('no-motion page')).length === 0, errors);
     await np.close(); await nctx.close();
+  }
+
+  // WQ-061 (D-149): a trigger touched before the frame alarms and gives no shot. WQ-062 (D-151): SAFE, a grade and Set
+  // downrange need rotation data. A timer in the page sends the samples, so the stream stays steady whatever the test does;
+  // window.__rates picks what they carry: 'ok', 'null' (null rates, live gravity), 'none' (no samples).
+  {
+    const hctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true });
+    const hp = await hctx.newPage();
+    hp.on('pageerror', e => errors.push('motion-health page: ' + e.message));
+    const load = async rates => {
+      await htouch('touchEnd', []);
+      await hp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+      await hp.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+      await hp.reload();
+      await hp.evaluate(rates => {
+        window.__rates = rates; window.__spin = 0;
+        window.__send = kind => window.dispatchEvent(new DeviceMotionEvent('devicemotion', kind === 'ok'
+          ? { rotationRate: { alpha: window.__spin, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 }, interval: 16 }
+          : kind === 'null' ? { rotationRate: { alpha: null, beta: null, gamma: null }, acceleration: { x: 0, y: 0, z: 0 }, accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 }, interval: 16 }
+          : { interval: 16 }));
+        setInterval(() => { if (window.__rates !== 'none') window.__send(window.__rates); }, 16);
+      }, rates);
+      await hp.click('#startBtn'); await hwait(400);
+    };
+    const hcdp = await hctx.newCDPSession(hp);
+    let hdown = false;                                  // CDP rejects a touchEnd with no touch down
+    const htouch = async (type, pts) => {
+      if (type === 'touchEnd' && !hdown) return;
+      hdown = pts.length > 0;
+      await hcdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 25, radiusY: 25 })) });
+    };
+    const hwait = ms => hp.waitForTimeout(ms);
+    const look = async () => Object.assign(await hp.evaluate(() => {
+      const q = id => document.getElementById(id);
+      return { pill: q('status').textContent, cls: q('status').className, dir: q('dirLine').textContent, last: q('lastShot').textContent, statsLine: q('stats').textContent,
+        head: q('motionHead').textContent, fix: q('motionFix').textContent, settings: q('settingsOv').classList.contains('show'), warn: q('warnLine').textContent,
+        strip: getComputedStyle(q('restZone')).borderTopColor };
+    }), { s: await hp.evaluate(() => window.__tdt()) });
+    const hpress = async () => {
+      await htouch('touchStart', [TRG]); await hwait(60);
+      for (const dx of [20, 45, 70]) { await htouch('touchMove', [[TRG[0] - dx, TRG[1], 2]]); await hwait(40); }
+      await htouch('touchEnd', []); await hwait(60);
+    };
+    const hframe = async () => { await htouch('touchEnd', []); await htouch('touchStart', [REST]); await hwait(150); };
+    const hrates = r => hp.evaluate(r => { window.__rates = r; }, r);
+    const hshot = async (item, name) => {
+      if (!process.env.WQ_SCREENSHOTS) return;
+      const dir = path.resolve(__dirname, '..', 'docs', 'screenshots', item);
+      require('fs').mkdirSync(dir, { recursive: true });
+      await hp.screenshot({ path: path.join(dir, name + '-844x390.png') });
+    };
+
+    await load('ok');
+    await htouch('touchStart', [TRG]); await hwait(100);
+    let h = await look();
+    check('WQ-061: right after Start, finger on the trigger first, phone still: move alarm sounds, pill names the frame',
+      h.s.alarmActive && h.s.alarmReason === 'move' && h.s.alarmSound === 'move' && !h.s.armed && h.s.violations === 1 && h.pill === 'ALARM — FINGER ON FRAME FIRST' && /bad/.test(h.cls), h);
+    await hshot('wq-061', 'trigger-first-alarm');
+    await htouch('touchEnd', []); await hpress(); h = await look();
+    check('WQ-061: a full pull in this state gives no shot; the alarm holds, counted once', h.s.shots === 0 && h.s.summary.shots === 0 && h.s.alarmActive && h.s.violations === 1, h);
+    await hframe(); h = await look();
+    check('WQ-061: finger on the frame: alarm off, armed, SAFE', !h.s.alarmActive && h.s.alarmSound === null && h.s.armed && h.pill === 'SAFE', h);
+    await htouch('touchEnd', []); await hpress(); h = await look();
+    check('WQ-061: the next press is a normal Clean shot', h.s.shots === 1 && h.s.lastGrade === 'Clean' && !h.s.alarmActive, h);
+    await hp.click('#gear'); await hwait(150); await hp.click('#doneBtn'); await hwait(150);
+    await hpress(); h = await look();
+    check('WQ-061: after Resume from Settings: trigger first alarms again, no shot added', h.s.alarmActive && h.s.shots === 1 && h.s.violations === 2, h);
+    await hframe();
+
+    // Stall and recovery, on the same page.
+    await hp.click('#downrangeBtn'); await hwait(100); h = await look();
+    check('WQ-062: with rotation data Set downrange works', h.s.refSet && /^Muzzle 0° from downrange/.test(h.dir), h);
+    await hrates('none'); await hwait(1200); h = await look();
+    check('WQ-062: stream stalled 1.2 s, finger on the frame: not SAFE, not green, the 180 line does not claim a direction',
+      h.pill === 'WAITING FOR MOTION DATA' && !/safe/.test(h.cls) && !/Muzzle \d/.test(h.dir) && !h.s.motionBannerOpen, h);
+    await htouch('touchEnd', []); await hpress(); h = await look();
+    check('WQ-062: a press during the stall is Not measured, not Clean', h.s.shots === 2 && h.s.lastGrade === 'Not measured' && h.last === 'Last: Not measured' &&
+      h.s.summary.clean === 1 && h.s.summary.unmeasured === 1 && h.s.summary.graded === 1, h);
+    await hrates('ok'); await hframe(); h = await look();
+    check('WQ-062: recovery: SAFE again; the long gap cleared downrange', h.pill === 'SAFE' && !h.s.refSet, h);
+    await hp.click('#gear'); await hwait(150); await hp.click('#finishBtn'); await hwait(150);
+    const sumText = await hp.textContent('#sumRows'), sumNote = await hp.textContent('#sumPlotNote');
+    check('WQ-062: the summary has a row for the shot that was not measured, and the plot says so', /not measured, no motion data \(not graded below\)1/.test(sumText) && /1 of the last 2 shots/.test(sumNote), [sumText, sumNote]);
+
+    // A phone with no gyroscope: null rates, live gravity.
+    await load('null'); await hframe(); h = await look();
+    check('WQ-062: null rates with live gravity, right after Start: not SAFE', h.s.armed && h.pill !== 'SAFE' && !/safe/.test(h.cls), h);
+    await htouch('touchEnd', []); await hwait(2300); h = await look();
+    check('WQ-062: null rates: 2 s after Start the trainer stops at Settings and names the missing rotation data',
+      h.s.motionPaused && h.settings && h.head === 'No rotation data. The alarms cannot work.' && /gyroscope/.test(h.fix) && !/Allow/.test(h.fix), h);
+    await hp.click('#doneBtn'); await hwait(150); await hframe(); h = await look();
+    check('WQ-062: null rates, after Resume: DEMO: NO ALARMS on the frame, pill and strip not green; Settings stays closed', h.pill === 'DEMO: NO ALARMS' && !/safe/.test(h.cls) && h.strip === 'rgb(240, 160, 32)' && !h.settings, h);
+    await hshot('wq-062', 'demo-no-rotation');
+    await hp.click('#downrangeBtn'); await hwait(100); h = await look();
+    check('WQ-062: null rates: Set downrange is refused and the line says why', !h.s.refSet && h.dir === '180 check off — no motion data', h);
+    await htouch('touchEnd', []); await hpress(); h = await look();
+    check('WQ-062: null rates: a press is Not measured', h.s.lastGrade === 'Not measured' && h.s.summary.clean === 0, h);
+    await hrates('ok'); await hframe(); h = await look();
+    check('WQ-062: rates arrive: banner gone, SAFE, strip green', h.pill === 'SAFE' && h.strip === 'rgb(47, 191, 113)' && !h.s.motionBannerOpen, h);
+
+    // Laptop demo: one all-null event (Chrome without a sensor), then nothing; mouse only.
+    await load('none'); await hp.evaluate(() => window.__send('allnull')); await hwait(2300); h = await look();
+    check('WQ-062: a single all-null event is no data: Settings opens at Motion data', h.s.motionPaused && !h.s.motionSeen && h.head === 'No motion data. The alarms cannot work.', h);
+    await hp.click('#doneBtn'); await hwait(150);
+    await hp.mouse.move(REST[0], REST[1]); await hp.mouse.down(); await hwait(150); h = await look();
+    check('WQ-062: laptop demo: mouse on the frame arms, DEMO: NO ALARMS', h.s.armed && h.s.onRest && h.pill === 'DEMO: NO ALARMS', h);
+    await hp.mouse.up(); await hwait(150);
+    await hp.mouse.move(TRG[0], TRG[1]); await hp.mouse.down(); await hwait(80); h = await look();
+    check('WQ-062: laptop demo: the trigger state stays readable after the DEMO mark', /^DEMO · ON TRIGGER/.test(h.pill), h);
+    await hp.mouse.move(TRG[0] - 75, TRG[1], { steps: 4 }); await hwait(100); await hp.mouse.up(); await hwait(100); h = await look();
+    check('WQ-062: laptop demo: the shot counts and is Not measured', h.s.shots === 1 && h.s.lastGrade === 'Not measured', h);
+
+    // Axis notice: a phone turning about x, y and z while gravity turns as in spec order.
+    await load('ok'); await hframe();
+    await hp.evaluate(() => {
+      window.__rates = 'none';
+      // Rotation about the device x axis only, reported in spec order (beta = x) with matching gravity, plus one about z (alpha = z).
+      const D = Math.PI / 180; let g = [0, 0, 9.8], k = 0, prev = performance.now(), wPrev = 0, axPrev = 'x';
+      const turn = (v, ax, a) => { const c = Math.cos(a), n = Math.sin(a); return ax === 'x' ? [v[0], c * v[1] + n * v[2], -n * v[1] + c * v[2]] : ax === 'y' ? [c * v[0] - n * v[2], v[1], n * v[0] + c * v[2]] : [c * v[0] + n * v[1], -n * v[0] + c * v[1], v[2]]; };
+      window.__ax = setInterval(() => {
+        const ax = ['x', 'y', 'z'][Math.floor(k / 30) % 3], w = (Math.floor(k / 90) % 2 ? -90 : 90); k++;
+        const t = performance.now(); g = turn(g, axPrev, wPrev * D * (t - prev) / 1000); prev = t; wPrev = w; axPrev = ax;
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: ax === 'z' ? w : 0, beta: ax === 'x' ? w : 0, gamma: ax === 'y' ? w : 0 },
+          acceleration: { x: 0, y: 0, z: 0 }, accelerationIncludingGravity: { x: g[0], y: g[1], z: g[2] }, interval: 16 }));
+      }, 16);
+    });
+    await hwait(8000); h = await look();
+    check('WQ-062: a spec-order phone under Auto: the trainer shows the axis notice', h.s.axisMismatch === 'spec' && /another order/.test(h.warn), h);
+    await hshot('wq-062', 'axis-notice');
+    await hp.click('#gear'); await hwait(200);
+    check('WQ-062: Settings shows it at the axis mapping, which stays on Auto', await hp.evaluate(() => !document.getElementById('axisNotice').hidden && document.getElementById('axisMode').value === 'auto'));
+    check('WQ-061/WQ-062: no page errors in this section', errors.filter(e => e.startsWith('motion-health page')).length === 0, errors);
+    await hp.close(); await hctx.close();
   }
 
   // WQ-054 (D-142): on an Android user agent the no-motion fix line names the browser's Motion sensors site setting

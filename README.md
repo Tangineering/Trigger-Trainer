@@ -46,6 +46,7 @@ Chrome 155). Other phones and browsers may work but have not been checked.
 - **HTTPS only.** Motion sensors work only on the https link; a file opened from disk or plain HTTP gets no motion data.
 - **Laptops and desktops** get a mouse demo with no motion data, so the alarms cannot work. A **No motion data**
   banner appears a couple of seconds after Start when no motion arrives (also on an iPhone if you tap **Don't Allow**).
+  The status then reads **DEMO: NO ALARMS**, and shots are not graded. A phone without a gyroscope behaves the same way.
 - **No vibration on iPhone**, and the shot vibration has not been felt on the Android phones tried so far. The shot is
   a click and a flash.
 - **Silent mode on iPhone** can mute the page on some iOS versions. If there is no sound, turn Silent mode off.
