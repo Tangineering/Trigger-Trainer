@@ -35,6 +35,42 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-081 Class Link — Set drill, code and sensitivity from a link
+
+- **Closed:** 2026-12-22 · **Outcome:** closed-wontdo
+- **Executed by:** — (closed by the orchestrator) · **Round:** restructure plan
+- **Commits / PR:** —
+
+**What was done.** Nothing was built.
+
+**Why.** Without a class code the link would only open Freestyle, which is the default. A QR code to the plain address does the same.
+
+**Deviations.** The item is withdrawn (D-165).
+
+**Verification.** Not applicable.
+
+**Follow-ups.** WQ-086, WQ-082.
+
+---
+
+### WQ-051 Class Code Beeps — Class Low Ready: shared-clock start beeps when a class code is entered (D-135, D-136)
+
+- **Closed:** 2026-12-22 · **Outcome:** closed-wontdo
+- **Executed by:** — (closed by the orchestrator) · **Round:** restructure plan
+- **Commits / PR:** —
+
+**What was done.** The class code was built and released with engine 0.18.0. The phone check in a real class failed (D-154), and the code is removed under WQ-086.
+
+**Why.** The beeps depend on the clock of each phone, and each phone picks its beep from the pace of its own student. A simulation of 20 phones shows that the second cause splits a room even with perfect clocks.
+
+**Deviations.** The item is withdrawn (D-165).
+
+**Verification.** Not applicable.
+
+**Follow-ups.** WQ-086, WQ-082.
+
+---
+
 ### WQ-070 Document Trim — Shorten CLAUDE.md and correct stale documents
 
 - **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
