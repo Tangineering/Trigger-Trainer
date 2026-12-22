@@ -66,11 +66,13 @@ regex edits (an unanchored `| WQ-005 |` once matched inside another row's
   one track tend to touch the same files — schedule them sequentially, not
   in parallel, to avoid merge conflicts).
 - **Hub files.** Name the files nearly every item touches — typically
-  `.gitignore`, `CHANGELOG.md`, the repo's `CLAUDE.md`, `README.md`. The
-  rule for parallel items: hub-file edits are **append-only, in a block
-  headed by the item id**, and the orchestrator resolves hub-file conflicts
-  by keeping both sides. An item whose Scope says it *rewrites* a hub
-  section runs alone in its round, or last in the sequential tail.
+  `.gitignore`, `CHANGELOG.md`, the repo's `CLAUDE.md`, `README.md` and its
+  specification documents. The rule for parallel items: **edit the section
+  for the subject that changed and replace what is now wrong; add no block
+  headed by an item id**. The orchestrator resolves hub-file conflicts by
+  subject and reads the merged section for contradictions. An item whose
+  Scope says it *rewrites* a hub file runs alone in its round, or last in
+  the sequential tail, unless the orchestrator folds the parallel facts in.
   Outside the hub files, two items that edit the same file never run in
   parallel; when unsure, read each item's Scope anchors and compare.
 - Claim: `python scripts/wq.py claim round-<YYYYMMDD>-<n> WQ-… WQ-…`,
@@ -103,7 +105,7 @@ For each item:
    - `BRIEF_RULES.md` (beside this skill) with its `<…>` placeholders
      filled in: the worktree path and branch, the file ownership from §2
      (which files this item owns, which the parallel items own by id, the
-     hub-file append-only rule), and the environment from §0. It already
+     shared-document rule), and the environment from §0. It already
      carries the worktree rules and the report contract — do not restate
      them, or the two copies drift.
    - The agent's closing report block (defined in `BRIEF_RULES.md`) maps

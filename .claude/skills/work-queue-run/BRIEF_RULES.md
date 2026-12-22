@@ -15,9 +15,14 @@
   `git checkout`, `git worktree`, `git rebase` or anything that changes
   which commit the worktree is on.
 - **Files you own this round:** `<list>`. Parallel items own: `<WQ-id:
-  files>`. Hub files (`.gitignore`, `CHANGELOG.md`, `CLAUDE.md`, `README.md`)
-  are append-only for you: add a block headed by your item id; never rewrite
-  another block. Anything you need changed in a file you do not own goes in
+  files>`. Shared documents (`.gitignore`, `CHANGELOG.md`, `CLAUDE.md`,
+  `README.md`, the repo's specification and architecture documents) may be
+  edited by parallel items: edit the section for the subject you changed,
+  and replace every statement there that your change makes wrong, whoever
+  wrote it. Do not add a block headed by an item id, and leave unrelated
+  sections alone. In log documents (decisions, questions, ideas) add rows
+  and update a status; never remove a row. The orchestrator resolves
+  conflicts. Anything else you need changed in a file you do not own goes in
   your report, not in the file.
 - **Environment.** `<what exists here: interpreter + deps, external binaries
   and their paths, browser/GUI or none, target platform, which gitignored

@@ -1,0 +1,206 @@
+# Drills
+
+The start screen offers Freestyle and four timed drills (D-93, D-94, D-97, D-98). Freestyle is the default and has no
+timer. The rules of `behavior.md` stay in force during a drill, with one exception in Transitions (section 5).
+
+The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill Drill, Transitions.
+
+## 1. Rules that all timed drills share
+
+- **Standby.** The run waits for the finger on the frame. At the first armed tick with the finger on the frame, a random
+  delay starts.
+- **Start beep.** The beep sounds when the delay has passed and the finger has been on the frame for at least
+  `K.DRILL_BEEP_HOLD_MS` (350 ms). It therefore never overlaps the OK tone (D-104). When the finger is off the frame at
+  the due time, the beep waits for the finger.
+- **Early shot.** A shot in standby counts in the session and as `early` in the run. It is not timed (D-98 d).
+- **Cancel.** A run is active when it is live, when it is finishing, or when the delay in standby has started (D-102).
+  A pause cancels an active run, emits `drillCancel` and returns to a new standby. Reps that are complete are lost
+  (D-107).
+- **Alarm.** An alarm does not stop the run. Each alarm episode between the start beep and the end counts once. A
+  movement alarm that changes to a 180 alarm is one episode. An alarm that already sounds at the beep also counts.
+- **End.** The completion tone sounds and the results open. Results last for the session only.
+- **Shot marks.** A shot during an alarm shows "alarm" in the results in place of a grade (D-45, D-99).
+
+## 2. Bill Drill
+
+The random delay is 1–4 s. The student fires six shots after the beep, and the timer stops at the sixth. When the
+finger returns to the frame, the run ends. The results show the first shot, the splits, the total and the grades.
+
+## 3. Low Ready
+
+Low Ready (D-96) follows the competition style: the muzzle stays downrange and the gun is lowered. The drill does not
+check the muzzle angle and does not need **Set downrange**. It has five reps:
+
+1. The start beep sounds 2–5 s after the finger is on the frame.
+2. The student raises the phone, fires at least two shots and returns the finger to the frame.
+3. The three-beep cue sounds after 750 ms with the finger on the frame. The time restarts when the finger leaves the
+   frame before the cue. The student returns to low ready.
+4. The next start beep follows 2–5 s after the cue, with the finger on the frame.
+
+After rep 5 the completion tone replaces the cue. Further shots before the cue belong to the same rep. With a class
+code, the start beeps follow the schedule in `class-code.md`.
+
+## 4. Box Drill
+
+Box Drill (D-95) trains movement. The student marks four spots, starts at spot 1, goes round, and finishes at spot 1.
+The run therefore has five shooting positions.
+
+1. The start beep sounds after a random delay of 1–4 s.
+2. The student fires two or more shots at the spot and returns the finger to the frame.
+3. The three-beep move cue sounds at once. The student walks to the next spot with the finger on the frame, at any pace.
+4. The student repeats steps 2 and 3 without a new start beep.
+
+After position 5 the completion tone replaces the cue. After only one shot, a finger on the frame gives no cue; the
+student must fire again (D-98 b). The diagram places spot `1·5` at the lower left and continues clockwise, with
+downrange at the top (D-132, D-133).
+
+## 5. Transitions
+
+Transitions (D-111, D-112) starts like rep 1 of Low Ready, with a start beep after 2–5 s. It does not check the muzzle
+angle and does not need **Set downrange**. The student then fires ten shots in five pairs at two or three targets. The
+timer stops at the tenth shot. When the finger returns to the frame, the run ends.
+
+**Free window.** From the first shot to the tenth, the movement alarm is suspended while a trigger touch exists. The
+rate test, the press test and the drift test are all suspended. The 180 rule stays on (D-112 e). Before the first shot
+and after the tenth, the normal rules apply. An alarm that started before the window continues (D-112 h). No other
+limit protects the muzzle inside the window, and a finger that lifts during a swing gets no extra grace (D-119).
+
+**Drift reference.** The engine takes `st.qOff` again in three cases, so that a swing already made does not alarm at the
+next tick (D-112 f, g):
+
+- when the trigger touch ends inside the window
+- at the tenth shot, which also resets the movement time of the press (`st.trig.moveMs`)
+- when `startDrill` or `cancelDrill` replaces or drops a run inside the window (`closeWindow()`)
+
+**Grading origin** (D-112 i). While the run is live, a shot is graded from the start of its press. `retakeOrigin(tr)`
+moves the origin with the muzzle and clears the trace as long as `tr.pull < tr.minPull + S.pullPx ×
+K.PULL_START_FRACTION`. `tr.minPull` is the lowest pull of the current press attempt. The origin moves at every touch
+update and at every tick, because a finger that is held still sends no touch events. As a result, neither a trigger
+reset ridden between targets nor an aborted press adds the swing to the grade. No other drill does this.
+
+## 6. Definitions and phases
+
+`DRILL_DEFS` in `engine.js` holds one definition for each timed drill.
+
+| Key | `delayMs` | Shots or reps | Other keys |
+|---|---|---|---|
+| `bill` | 1000–4000 | `shots: 6` | — |
+| `transitions` | 2000–5000 | `shots: 10` | `pairShots: 2`, `onTriggerFree: true` |
+| `lowready` | 2000–5000 | `reps: 5`, `shotsPerRep: 2` | `cueHoldMs: 750`, `cue: 'lowready'`, `next: 'standby'`, `shareable: true` |
+| `box` | 1000–4000 | `reps: 5`, `shotsPerRep: 2` | `cueHoldMs: 0`, `cue: 'move'`, `next: 'live'` |
+
+A definition with `shots` is a single timed string. A definition with `reps` is a per-rep drill. All definitions carry
+`ready: true`. `startDrill` rejects a definition with `ready: false`, and the picker and the loader of the stored
+selection skip a mode that is not ready. No drill uses this path now.
+
+The phases of a run are:
+
+- **Single string:** `standby → live → finishing → ended`. The phase changes to `finishing` at the last shot.
+- **Per-rep:** `live → finishing` repeats for each rep. After the cue, Low Ready returns to `standby`. Box Drill makes
+  the next position live at once. The run changes to `ended` after the last rep.
+
+`tickDrill(t)` advances the phases at the end of `tick()`. `drillShot()` receives each shot from `fire()`. In Box Drill,
+the cue comes in the first tick with the finger on the frame, after the `ok` event and at the same time `t`.
+
+## 7. Engine data
+
+`startDrill(t, id, seed, wall)` returns `false` and changes nothing for an unknown id. Otherwise it cancels an active
+run and creates `st.drill`. `cancelDrill(t)` sets `st.drill` to `null`, which is Freestyle. Both emit `drillCancel`
+only for an active run. `freshRun(d)` resets a run and keeps its generator, so the seed also decides the delay after a
+cancel. `resetStats()` clears `st.drillRuns`.
+
+`mulberry32(seed)` is the random generator (D-98 h). Bill, Transitions and Box draw one delay for each run. Low Ready
+draws one delay for each rep.
+
+| Fields of `st.drill` | Meaning |
+|---|---|
+| `id`, `seed`, `rng`, `phase`, `result` | Identity, generator, phase and result of the run |
+| `dueAt`, `beepT` | Time of the next start beep; time of the first start beep |
+| `rep`, `reps`, `cur` | Reps started; results of complete reps; the rep in progress `{rep, startT, beepT, shots, early, alarms}` |
+| `shots` | Shots of a single string |
+| `cueDueAt` | Time of the pending cue; `null` while the finger is off the frame |
+| `early`, `alarms` | Counts for the run |
+| `earlyPending`, `alarmsPending` | Counts from between two reps, which the next rep receives |
+| `alarmCounted`, `alarmInPending` | Flags that prevent a double count of one alarm episode |
+| `shared`, `wallOff`, `slot` | Shared run; see `class-code.md` |
+
+`st.restSinceT` holds the time at which the finger last came onto the frame. `st.drillFree` is true during a tick
+inside the free window of Transitions. `freeOnTrigger()` calculates it after the trigger state of that tick, and a
+pause sets it to false.
+
+**Alarm counts in per-rep drills.** An alarm during a rep counts into that rep and into the run. An alarm that starts
+between two reps of Low Ready counts into the run and into the next rep. A 180 alarm can still sound at a beep or at a
+move cue. It then marks the next rep or position, without a second count into the run.
+
+### Results
+
+| Drill | Keys of the run result |
+|---|---|
+| All | `drill`, `seed`, `beepT`, `total`, `early`, `alarms`, `withAlarm`, `endT` |
+| Bill, Transitions | `first`, `splits`, `shots` |
+| Transitions | `pairSplits` (five), `transitions` (four), `avgTransition` |
+| Low Ready | `reps`, `avgReaction`, `bestReaction` |
+| Box Drill | `reps` |
+
+- `total` is the time from the first beep to the last shot. In Low Ready it runs to the end of the run.
+- `avgReaction` and `bestReaction` cover the reps without an alarm. They are `null` when no such rep exists.
+- A shot entry is `{grade, dev, unsafe}`.
+- A Low Ready rep is `{rep, beepT, reaction, split, shots, early, alarms, withAlarm}`.
+- A Box Drill position is `{rep, startT, beepT, time, splits, shots, early, alarms, withAlarm}`. `startT` is the beep
+  or the previous cue. `time` runs from `startT` to the first shot, so it contains the walk and the settling. `beepT`
+  is `null` after position 1.
+
+### Events and recording rows
+
+| Event | Packed form |
+|---|---|
+| `drillBeep {drill, rep}` | `[t, 'drillBeep', rep]` |
+| `drillCue {drill, cue, rep}` | `[t, 'drillCue', cue, rep]`, with cue `'lowready'` or `'move'` |
+| `drillEnd {drill, result}` | `[t, 'drillEnd', drill, total]` |
+| `drillCancel {drill}` | `[t, 'drillCancel']` |
+
+The row `['r', t, drill, seed]` calls `startDrill`, and `['x', t]` calls `cancelDrill`. Freestyle writes neither row.
+
+## 8. Page
+
+`DRILL_MODES` lists the picker entries `{id, name, sub, how, svg, ready}`. `DRILL_SVG` holds the diagrams inline, taken
+from `docs/mockups/drills/diagrams.js`.
+
+**Selection.** `#drillBtn` on the start screen opens the picker `#drillOv` (`openPicker`, `renderPicker`). **Choose**
+stores the selection, and **Cancel** discards it. The selection `drillSel` is stored under `tdt.drill`. It is not a
+setting (D-98 i).
+
+**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, the start of a recording,
+**Again**, and **Restore defaults** while training all call it. `leaveToStart()` serves **Change drill** and **New
+session**. It cancels the run, writes the `x` row when a drill existed, and shows the start screen.
+
+**Sounds.**
+
+| Event | Sound |
+|---|---|
+| `drillBeep` | `Snd.timerBeep()`: a sustained tone of `S.beepHz` for `S.beepMs` |
+| `drillCue` | `Snd.cue3()`: three beeps of 70 ms at 1.76 kHz, 120 ms apart; 0.35 s later in Box Drill, after the OK tone |
+| `drillEnd` | `Snd.complete()`: C5–E5–G5–C6; 0.35 s later except in Low Ready, whose end already comes 750 ms after the OK tone |
+| `drillCancel` | none |
+
+**Drill line.** `#drillLine` under the status pill shows the phase. `drillLineText(s, t)` holds the texts (D-106, D-108,
+D-112 k). The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
+
+| Drill | Texts in order |
+|---|---|
+| Bill | "Bill Drill · finger on the frame, wait for the beep"; "Go"; "Shot n of 6"; "Finger back on the frame"; "Done" |
+| Low Ready | "Rep 1 of 5 · finger on the frame"; "Rep n of 5 · wait for the beep"; "Go — raise and fire two"; "Shot 1 of 2 — fire again"; "Finger back on the frame"; "Hold…"; "Done" |
+| Box Drill | "Box Drill · finger on the frame, wait for the beep"; "Spot 1 of 5 · fire 2 or more"; "Spot n · shot 1 of 2"; "Finger on the frame to move"; "Move to spot n · fire 2 or more"; "Back at spot 1 · fire 2 or more"; "Spot 1 (last) · shot 1 of 2"; "Finger on the frame to finish"; "Done" |
+| Transitions | "Transitions · finger on the frame, wait for the beep"; "Go — two at the first target"; "Target n · fire again"; "Next target · finger may stay on the trigger"; "Finger back on the frame"; "Done" |
+
+**Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. The row functions are `lowReadyRows`,
+`boxRows` and `transitionsRows`; the rows of Bill are inline.
+
+- Low Ready shows one row for each rep, then the total, the average reaction and the best reaction.
+- Box Drill shows one row for each position. Position 5 is "Spot 1 (last)".
+- Transitions shows the first shot, the pairs, the transitions, the average transition, the total and the shots.
+- "Early shots" and "With alarm" rows appear only when they apply.
+- "Best clean total this session" is the smallest total of the runs of that drill without an alarm (D-100).
+- Low Ready shows the best average reaction of the session instead, because its total depends on the random delays.
+
+The recorder labels are `drill-bill`, `drill-low-ready`, `drill-low-ready-class`, `drill-box` and `drill-transitions`.
