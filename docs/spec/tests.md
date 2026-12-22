@@ -62,7 +62,8 @@ logs reach seldom (`tests/differential-logs.js`). The simulated student reads th
 suite fails when the sessions no longer reach every event, grade and drill.
 
 **Intended differences.** `tests/differential-intended.js` states what may differ. An entry names the decision, the
-outputs, and each shot of a recording whose grade or deviation changes. The suite fails on a difference that is not
+outputs, each shot of a recording whose grade, deviation or direction changes, and the changed session summaries. State
+packed events by type, for example `packed.shot[]`. The suite fails on a difference that is not
 stated, on a statement that no longer applies, and on a difference without a new `VERSION`. A stated output is not
 checked in the random sessions, so renew the frozen engine soon after the change is accepted.
 
@@ -107,7 +108,7 @@ state to `test-results/`.
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
 | `observer.js` | Notes the frame in which each event was first shown |
 | `rig.js` | The engine in Node with the actions of `finger.js` |
-| `site.js` | The site under another release number, and the site at a git tag, in temporary folders |
+| `site.js` | The site under another release number, and the site at a git tag or commit, in temporary folders |
 | `server.js`, `test.js`, `geometry.js` | The local HTTP server; `test` and `check`; the screen size and the touch points |
 
 - **Simulated clock.** The clock stands still until a test moves it, for example with `wait` or `onFrame`. One step is
@@ -115,8 +116,8 @@ state to `test-results/`.
   clock of Playwright (`page.clock`) is not used, because it needs about 0.6 s of real time for each simulated second.
 - **Real clock.** The option `{ real: true }` keeps the real clock. Use it only for a subject with a clock of its own:
   sound, service workers, or the shared clock of a class code. Web Audio always runs in real time.
-- **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. In a
-  clone without tags it fetches that tag from `origin`. The option `site` gives a test its own server, which can answer
+- **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. One
+  test starts from a public build of 0.17.0. In a clone without them it fetches the tag and the commit from `origin`. The option `site` gives a test its own server, which can answer
   with an error, stop answering or cut the connection.
 - **Random delays.** `Math.random` has a fixed seed, so the delay before a start beep is the same in each run.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names

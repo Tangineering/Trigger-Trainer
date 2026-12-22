@@ -12,7 +12,7 @@
 
   // Bump when a change alters engine outputs for the same inputs. Recordings store this;
   // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.19.0';
+  const VERSION = '0.20.0';
 
   const DEFAULTS = Object.freeze({
     hand: 'right',       // 'right' => muzzle at screen right, rear at left
@@ -55,7 +55,9 @@
     REST_LOSS_DEBOUNCE_MS: 60,   // contact flicker tolerance on the frame strip
     RESET_FRACTION: 0.5,         // trigger re-arms after returning forward to this fraction of travel
     FOLLOW_THROUGH_MS: 350,      // keep tracing aim this long after the break
-    PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx
+    PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx; the pull that is
+                                 // graded too, counted from the lowest pull since contact or reset (D-152)
+    PULL_LAG_MS: 150,            // the finger presses up to this long before the touch reports that much travel (D-163)
     PRESS_AFTER_BREAK_MS: 500,   // a press ends this long after the break
     ON_TRIGGER_CONFIRM_MS: 150,  // finger on trigger, not pulling: movement must last this long to alarm
                                  // (a slap moves the phone and the finger together; let the pull register)
@@ -513,8 +515,8 @@
           if (st.ignored.has(id)) continue;                            // D-115: an ignored touch never engages
           if (inZone(tc, zoneFor('trigger', vw))) {
             st.trig = { id, base: rearPx(tc), pull: 0, fired: false, breakT: 0, breakIdx: -1,
-                        oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0, minPull: 0,
-                        blind: !rotationFresh(st.lastRotT, t) };   // blind: rotation data missing during this press
+                        oh: st.aimH, ov: st.aimV, past: [], trace: [], moveMs: 0, minPull: 0,
+                        blind: !rotationFresh(st.lastRotT, t) };   // blind: rotation data missing since the pull started
             emit({ type: 'trigOn', t });
             if (!st.armed && !st.alarmActive) startMoveAlarm(t);       // trigger before the frame (D-149)
             break;
@@ -527,19 +529,14 @@
       let pull = rearPx(tc) - tr.base;
       if (pull < 0 && !tr.fired) { tr.base = rearPx(tc); pull = 0; }   // slid forward: re-zero
       tr.pull = Math.max(0, pull);
-      if (tr.pull < tr.minPull) tr.minPull = tr.pull;                    // lowest pull of this press attempt
-      // Transitions (D-112 i): while the run is live a shot is graded from where the muzzle pointed when the press
-      // started. Until the pull has risen PULL_START_FRACTION above its lowest point of this attempt (a reset ridden
-      // between targets, an aborted partial press), the origin and trace follow the muzzle on every update; once it
-      // has, they freeze; dropping back below resumes the re-take. The swing to the target is not graded. Re-taken
-      // on every touch update and every tick (a finger held still on the trigger sends no touch events while the
-      // phone swings).
+      if (tr.pull <= tr.minPull) { tr.minPull = tr.pull; if (!tr.fired) tr.past = []; }   // lowest pull of this press attempt: no press before this moment
       retakeOrigin(tr, t);
       if (!tr.fired && pull >= S.pullPx) fire(t);
       else if (tr.fired && pull <= S.pullPx * K.RESET_FRACTION) {      // trigger reset -> follow-up
         st.lastTrace = tr;
-        st.trig = Object.assign({}, tr, { fired: false, breakT: 0, breakIdx: -1, oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0,
-                                             minPull: tr.pull, blind: !rotationFresh(st.lastRotT, t) });
+        st.trig = Object.assign({}, tr, { fired: false, breakT: 0, breakIdx: -1, past: [], trace: [], moveMs: 0,
+                                             minPull: tr.pull });
+        retakeOrigin(st.trig, t);
         emit({ type: 'reset', t });
       }
     }
@@ -550,12 +547,25 @@
       emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
     }
 
+    // A shot is graded from the start of its pull, in every drill and in Freestyle (D-152, D-112 i): the pull has started
+    // once it is PULL_START_FRACTION of pullPx above its lowest point of this attempt (contact, a reset held between two
+    // shots, an aborted press). Until then the finger only rests on the trigger: the origin follows the muzzle, and
+    // there is no trace. From there to the break everything counts; only dropping back below starts again. Called on
+    // every touch update and every tick, because a finger held still sends no touch events while the phone moves.
+    // A touch reports travel later than the finger presses, and a slap moves the muzzle in that time. The origin is
+    // therefore the aim PULL_LAG_MS ago, or at the last touch sample at the lowest point when that is later (D-163).
+    // tr.past holds the aim since then: [t, aimH, aimV, rotation data fresh]. It is empty once the pull has started.
+    const pullStarted = tr => tr.fired || tr.pull >= tr.minPull + S.pullPx * K.PULL_START_FRACTION;
     function retakeOrigin(tr, t) {
-      if (!tr.fired && st.drill && DRILL_DEFS[st.drill.id].onTriggerFree && st.drill.phase === 'live'
-          && tr.pull < tr.minPull + S.pullPx * K.PULL_START_FRACTION) {
-        tr.oh = st.aimH; tr.ov = st.aimV; tr.trace = [];
-        tr.blind = !rotationFresh(st.lastRotT, t);
-      }
+      const started = pullStarted(tr), past = tr.past;
+      if (started && !past.length) return;
+      past.push([t, st.aimH, st.aimV, rotationFresh(st.lastRotT, t)]);
+      while (past.length > 1 && past[1][0] <= t - K.PULL_LAG_MS) past.shift();
+      tr.oh = past[0][1]; tr.ov = past[0][2]; tr.trace = [];
+      tr.blind = past.some(p => !p[3]);
+      if (!started) return;
+      if (st.armed && !tr.blind) tr.trace = past.map(p => [p[1] - tr.oh, p[2] - tr.ov]);   // the trace starts at the origin
+      tr.past = [];
     }
 
     function endTrigger(t) {
@@ -573,7 +583,7 @@
       const tr = st.trig;
       // Trigger before the frame (D-149): the trigger moves and resets, but there is no shot: no event, count or grade.
       if (!st.armed) { tr.fired = true; tr.breakT = t; tr.breakIdx = 0; return; }
-      // Rotation data must have been fresh from trigger contact to the break, else nothing measured the press (WQ-062).
+      // Rotation data must have been fresh from the start of the pull to the break, else nothing measured the press (WQ-062).
       if (!rotationFresh(st.lastRotT, t)) tr.blind = true;
       let shot;
       if (tr.blind) {
@@ -899,8 +909,8 @@
       if (st.drill) tickDrill(t);
 
       const tr = st.trig;
-      if (tr) retakeOrigin(tr, t);                       // Transitions grading origin (D-112 i); no-op otherwise
-      if (tr && st.armed && !tr.blind && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
+      if (tr) retakeOrigin(tr, t);
+      if (tr && pullStarted(tr) && st.armed && !tr.blind && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
         tr.trace.push([st.aimH - tr.oh, st.aimV - tr.ov]);
       }
     }
@@ -1004,3 +1014,4 @@
     rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion, packTouches, unpackTouchList, packEvent, replay,
   };
 });
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine.js'] = '1.0.0';   // written by scripts/stamp.js
