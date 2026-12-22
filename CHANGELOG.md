@@ -39,6 +39,8 @@ Page and project changes with no engine change (the engine version shown in Sett
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
 ### Fixed
+- Phones that had saved settings before 2026-10-21 could keep the old trigger travel of 35 px. It is set back to the
+  default of 60 px one time. If you chose 35 px yourself, choose it again; it then stays.
 - The page that asks to turn the phone now explains how to switch off rotation lock and has a **Back** button. It shows at
   once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
 - Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the

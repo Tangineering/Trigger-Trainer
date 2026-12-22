@@ -60,6 +60,27 @@ const check = (name, cond, state) => {
   check('Restore defaults removes the stored key', await stored() === null);
   await page.reload();
   check('after Restore defaults a reload keeps the default volume', await page.$eval('#s_slidersStart_volume', el => el.value) === defVol);
+  // WQ-064: a trigger travel of 35 px left over from the old default is removed one time, from a v1 and from a v2 save;
+  // a 35 chosen afterwards stays.
+  {
+    const seed = (k, o) => page.evaluate(([k, o]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(o)); }, [k, o]);
+    const pull = () => page.$eval('#s_sliders2_pullPx', el => +el.value);
+    await seed('tdt.settings.v1', { pullPx: 35, jerkMs: 500, volume: 0.35 }); await page.reload();
+    check('WQ-064: v1 save with 35 px: travel is 60 px, the volume is kept', await pull() === 60 && await stored() === JSON.stringify({ volume: 0.35 }), [await pull(), await stored()]);
+    await seed('tdt.settings.v1', { pullPx: 40 }); await page.reload();
+    check('WQ-064: v1 save with another travel (40 px) keeps it', await pull() === 40 && await stored() === JSON.stringify({ pullPx: 40 }), await stored());
+    await seed('tdt.settings.v2', { volume: 0.35, pullPx: 35 }); await page.reload();
+    check('WQ-064: v2 save with 35 px: travel is 60 px, the volume is kept', await pull() === 60 && await stored() === JSON.stringify({ volume: 0.35 }), [await pull(), await stored()]);
+    await seed('tdt.settings.v2', { pullPx: 35 }); await page.reload();
+    check('WQ-064: v2 save with only the 35 px: the stored key is gone', await pull() === 60 && await stored() === null, await stored());
+    await page.$eval('#s_sliders2_pullPx', el => { el.value = '35'; el.dispatchEvent(new Event('input')); });
+    await page.reload(); await page.reload();
+    check('WQ-064: 35 px chosen after that stays over reloads', await pull() === 35 && await stored() === JSON.stringify({ pullPx: 35 }), [await pull(), await stored()]);
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.$eval('#s_sliders2_pullPx', el => { el.value = '35'; el.dispatchEvent(new Event('input')); }); await page.reload();
+    check('WQ-064: 35 px chosen on a new phone stays', await pull() === 35, await pull());
+    await page.$eval('#resetDefaults', el => el.click());
+  }
   await setVol('0.35');                       // leave the page as before these checks
   // D-110: drill start beep pitch and length are settings, the last two sliders of the Other section.
   check('D-110 (+ WQ-051 class cycle): Other section ends with the start-beep pitch and length sliders at 1650 Hz / 350 ms, then Class cycle',
