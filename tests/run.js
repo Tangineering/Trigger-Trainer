@@ -3,12 +3,12 @@
 //   npm run test:fast                 only the files that need no browser
 //   npm test -- settings              the files whose path contains the text; when there is none, the tests whose title contains it
 //   npm test -- --group webkit        one group: node, browser, realtime or webkit (repeat it for more)
-//   npm test -- --verbose             every PASS line; --workers N: files at the same time
-const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
+//   npm test -- --verbose             every PASS line; --workers N: files at the same time (2)
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 
 const DIR = __dirname, LIMIT_MS = 5 * 60 * 1000;
 const args = process.argv.slice(2), groups = [], words = [];
-let verbose = false, workers = Math.max(2, Math.min(8, Math.floor(os.cpus().length / 3)));      // the checks also need the sound and the browser to keep up
+let verbose = false, workers = 2;      // the computer of the owner does other work at the same time; --workers N for more
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--verbose') verbose = true;
   else if (args[i] === '--group') groups.push(args[++i]);

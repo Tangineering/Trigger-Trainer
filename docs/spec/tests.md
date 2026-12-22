@@ -6,6 +6,7 @@ same time. No file depends on another file.
 | Group | Files | Environment | Checks |
 |---|---|---|---|
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills |
+| `node` | `tests/differential.js` | Node | The outputs of `engine.js` against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
@@ -21,7 +22,7 @@ real Android phone.
 | `npm test -- settings` | The files whose path contains the text. If no file matches, the tests whose title contains it |
 | `npm test -- --group webkit` | One group. Repeat the option for more groups |
 | `npm test -- --verbose` | The same, with a line for each check |
-| `npm test -- --workers 2` | Two files at the same time. The default is a third of the processor threads, from 2 to 8 |
+| `npm test -- --workers 4` | Four files at the same time. The default is 2 |
 | `node tests/browser/picker.test.js` | One file, without the runner |
 
 GitHub Actions runs the tests on every push and every pull request (`.github/workflows/test.yml`): the job `replay` runs
@@ -35,7 +36,8 @@ the last two jobs keep the folder `test-results/` as an artifact.
 `tests/recordings/` holds one folder for each phone, and `synthetic/` for the generated baseline. The recordings of real
 phones are the ground truth. `docs/RECORDINGS.md` describes the labels, the expectations and the file format.
 
-- A recording of an older `VERSION` checks only the expectation of its label.
+- A recording of an older `VERSION` checks only the expectation of its label here. The comparison of section 2 checks
+  its exact output.
 - A phone with both `axis-*` recordings also fails when the mapping of `axisMode: 'auto'` does not fit them. Synthetic
   recordings set `axisMode: 'spec'` and skip this check.
 - The replay prints a warning when `device.ios` contradicts the user agent. This is expected for the `pixel-11/` folder.
@@ -44,7 +46,39 @@ phones are the ground truth. `docs/RECORDINGS.md` describes the labels, the expe
 
 `npm run axis-estimate` runs the axis-order estimators over the recordings. It is not part of `npm test`.
 
-## 2. Test hooks in the page
+## 2. Comparison with the frozen engine
+
+`tests/differential.js` runs the same input through `engine.js` and through the **frozen engine**, a copy of an accepted
+version in `tests/fixtures/engine-frozen.js`. Every value must be exactly equal. The comparison covers these outputs:
+
+- all events with all their fields, and the packed events
+- the values of each frame, such as the muzzle position, the drift, the alarm, the pull and the trace
+- the final state with the session totals and the drill results, and the session summary
+- the exported constants and the conversion helpers
+
+The input is every recording, 100 random sessions with fixed seeds, and one targeted log for each rule that the other
+logs reach seldom (`tests/differential-logs.js`). The simulated student reads the frozen engine and finishes drills. The
+suite fails when the sessions no longer reach every event, grade and drill.
+
+**Intended differences.** `tests/differential-intended.js` states what may differ. An entry names the decision, the
+outputs, and each shot of a recording whose grade or deviation changes. The suite fails on a difference that is not
+stated, on a statement that no longer applies, and on a difference without a new `VERSION`. A stated output is not
+checked in the random sessions, so renew the frozen engine soon after the change is accepted.
+
+To change the output of the engine:
+
+1. Change `engine.js` and its `VERSION`.
+2. Run `node tests/differential.js --shots`. The report names each output that differs and shows the first case.
+3. If every difference is intended, state it in `tests/differential-intended.js`.
+4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and
+   empties the list. It refuses while the comparison fails.
+
+`node tests/differential.js --faults` checks the suite itself. It inserts the 23 faults of
+`tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
+comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
+minutes and is not part of `npm test`.
+
+## 3. Test hooks in the page
 
 - `window.__tdt()` returns a read-only snapshot of the page and the engine. The page tests depend on it. Keep its
   fields when you change the page.
@@ -53,12 +87,12 @@ phones are the ground truth. `docs/RECORDINGS.md` describes the labels, the expe
 | Subject | Fields of `__tdt()` |
 |---|---|
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
-| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst` |
-| Missing motion | `motionSeen` (any sample since load), `motionBannerOpen`, `motionPaused` |
+| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
+| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
 | Drill | `drillSel`, `drillRuns`, `classCode`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, shared, slot, nextBeepIn, result}` |
 | Screens | `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 
-## 3. Page tests
+## 4. Page tests
 
 A page test calls `test(title, options, function)` of `tests/lib/page.js`. It gets a new browser context with empty
 storage. At its end the harness checks that the page reported no error. After a failure it writes a picture and the page

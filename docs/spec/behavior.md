@@ -13,6 +13,8 @@ All of these rules are in `engine.js`. Names in capitals after `K.` are timing c
 - The trigger is near the rear of the screen. A press with the fingertip, pulled rearwards, fires a **shot**. The phone
   must stay steady during the press. The shot signal is a click and a flash, with vibration where the phone supports it.
 - When the finger returns to the frame, an **OK tone** sounds and movement is permitted again.
+- The finger goes on the frame first. A trigger that is touched before the frame sounds the alarm, and the shot does not
+  count.
 - After the student sets downrange, a separate alarm sounds when the muzzle points more than 90° from it. This **180
   rule** applies even with the finger on the frame.
 
@@ -78,14 +80,23 @@ A **press** starts when the pull passes `K.PULL_START_FRACTION` (15%) of `S.pull
 
 ## 5. Arming
 
-The trainer arms at the first tick with the finger on the frame, and the event is `armed`. Before that, no alarm can
-start. A pause disarms the trainer. It also stops an active alarm.
+The trainer arms at the first tick with the finger on the frame, and the event is `armed`. A pause disarms the trainer.
+It also stops an active alarm.
+
+**Trigger before the frame** (D-149, D-156). While the trainer is not armed, a trigger contact starts the movement alarm
+in the same touch call, also when the phone is still. This is the only alarm that can start before arming. It applies
+after **Start** and after every pause, and also to a finger that is still on the trigger at the resume.
+
+- The alarm continues until the finger is on the frame. The events are then `alarmStop` and `armed`, which give one OK
+  tone.
+- The trigger moves and resets, but there is no `shot` event, no count, no grade and no trace. A drill does not count
+  the shot as early.
 
 ## 6. Movement alarm
 
-The movement alarm (`alarmStart` with reason `move`) can start only while the trainer is armed and the finger is off
-the frame. The phone counts as moving when the smoothed rotation rate exceeds `S.moveDps` or the smoothed linear
-acceleration exceeds `S.moveAcc`. Three tests can start the alarm:
+Apart from the case in section 5, the movement alarm (`alarmStart` with reason `move`) can start only while the trainer
+is armed and the finger is off the frame. The phone counts as moving when the smoothed rotation rate exceeds `S.moveDps`
+or the smoothed linear acceleration exceeds `S.moveAcc`. Three tests can start the alarm:
 
 - **Rate, outside a press.** The phone is moving, and the grace period `S.graceMs` (300 ms) is over. The period starts
   when the finger leaves the frame, when a press ends, and when the finger leaves the trigger. When the finger rests
@@ -104,29 +115,44 @@ The alarm holds until the finger is on the frame. The events are then `alarmStop
 
 **Drift reference.** `st.qOff` holds the orientation `st.q` for the drift test, and `st.devOff` holds the drift. The
 engine sets `st.qOff` when the debounce of the lost frame contact ends. It takes the reference again when
-`setDownrange()` restarts `st.q`, and after a motion gap longer than `K.ORIENT_GAP_MS`. Transitions adds the cases in
-`drills.md`.
+`setDownrange()` restarts `st.q`, and after a gap in the rotation data longer than `K.ORIENT_GAP_MS`. Transitions adds
+the cases in `drills.md`.
 
 ## 7. 180 rule
 
 The student points downrange and taps **Set downrange** (D-26, D-31). Until then the 180 check is off and everything
 else works.
 
+- **Set downrange.** `setDownrange(t)` needs fresh rotation data (section 8). Without it, the call returns `false` and
+  changes nothing.
 - **Start.** While the trainer is armed, an alarm with reason `180` starts when the muzzle points more than
   `S.limit180Deg` (90°) from downrange. Any mix of left, right, up and down counts. Rotation about the barrel axis does
   not count (D-33).
 - **Escalation.** A 180 violation during a movement alarm changes that alarm to reason `180`.
 - **End.** The alarm stops when the muzzle is back inside the limit by `K.HYST_180_DEG` (5°) and the finger is on the
   frame.
-- **Loss of downrange.** A motion gap longer than `K.ORIENT_GAP_MS` (1 s) makes the orientation unknown. The engine
-  clears downrange at the next motion sample and emits `downrangeLost`. The student must set downrange again.
+- **Loss of downrange.** After `K.ORIENT_GAP_MS` (1 s) without rotation data, the orientation is unknown. The engine
+  clears downrange and emits `downrangeLost`. It checks this at every sample and at every tick, so it also works when
+  the phone sends nothing at all (D-155). A 180 alarm can then end with the finger on the frame. The student must set
+  downrange again.
 
 The switch `S.rule180` turns the rule off. `platform.md` describes how the orientation is calculated.
 
 ## 8. Shot grading
 
-The engine compares the muzzle direction at the break with the direction at trigger contact, or at the last trigger
-reset. The distance in degrees is the movement `dev` of the shot.
+Every shot is graded from the start of its pull to the break, in Freestyle and in every drill (D-152). The angle in
+degrees between the muzzle directions at these two moments is the movement `dev` of the shot.
+
+**Start of the pull.** The pull starts when it is `K.PULL_START_FRACTION` (15%) of `S.pullPx` above its lowest point
+(D-112 i, D-158). `tr.minPull` holds the lowest point since the trigger contact or since the last trigger reset. Until
+the pull starts, `retakeOrigin()` moves the grading origin with the muzzle at every touch update and at every tick. A
+finger that is held still sends no touch events, so the tick is necessary.
+
+- Movement while the finger rests on the trigger is not graded. The same applies while a trigger reset is held between
+  two shots.
+- Movement from the start of the pull to the break is graded.
+- When the finger relaxes below the starting point, the pull starts again. When it relaxes less, the origin stays.
+- Movement during the first 15% of the travel is not graded.
 
 | Grade | Condition |
 |---|---|
@@ -137,17 +163,25 @@ reset. The distance in degrees is the movement `dev` of the shot.
 A shot outside the Clean tolerance also has a direction such as "low-left". Each part of the direction is present when
 that component exceeds 40% of `dev`.
 
-The trace of the muzzle continues for `K.FOLLOW_THROUGH_MS` (350 ms) after the break. Transitions uses a later origin,
-which `drills.md` describes.
+The trace of the muzzle starts at the origin when the pull starts, and it continues for `K.FOLLOW_THROUGH_MS` (350 ms)
+after the break. While the finger rests on the trigger there is no new trace, and the target shows the trace of the last
+shot.
+
+**Not measured.** A shot has the grade `Not measured` when no fresh rotation data covered its pull (D-151, D-156,
+D-158). Rotation data is **fresh** for `K.STALE_MOTION_MS` (250 ms) after a sample with all three rates. A longer gap
+between the start of the pull and the break makes the shot `Not measured`. Its `h`, `v` and `dev` are `null`, and
+`motion` is `false`.
 
 A shot during an alarm is counted, graded and plotted, and it carries `unsafe: true`. Session figures for grades and
-movement cover only shots without an alarm (D-45). `summarize(state)` reports these shots as `graded`. The shot count,
-the alarm shots and the most common miss cover all shots (D-69).
+movement cover only measured shots without an alarm (D-45). `summarize(state)` reports the number of these shots as
+`graded`. It reports the shots that were not measured as `unmeasured`; a shot during an alarm counts as an alarm shot
+only. The shot count, the alarm shots and the most common miss cover all shots (D-69).
 
 ## 9. State machine
 
 ```
 not armed → finger on the frame → SAFE (OK tone) → finger lifts → OFF FRAME
+not armed → finger on the trigger → ALARM (latched) → finger on the frame → SAFE (OK tone)
 OFF FRAME → finger on the trigger → ON TRIGGER → pull → SHOT → reset or lift → …
 any off-frame state → movement alarm test true → ALARM (latched) → finger on the frame → SAFE (OK tone)
 any off-frame state → finger on the frame → SAFE (OK tone)
@@ -155,7 +189,8 @@ any armed state → 180 test true → ALARM (180) → inside the limit and finge
 ```
 
 A pause returns every state to "not armed" and silences the alarm. "Pause rule" in `page.md` lists the conditions under
-which the page pauses the engine.
+which the page pauses the engine. The page shows SAFE only while rotation data arrives; see "Missing rotation data" in
+`page.md`.
 
 ## 10. Settings and defaults
 

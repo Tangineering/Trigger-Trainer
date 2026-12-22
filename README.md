@@ -86,6 +86,7 @@ npm install
 npx playwright install chromium webkit
 npm test              # everything: recordings, engine rules, the page in a browser
 npm run test:fast     # recordings and engine rules only (no browser needed)
+npm run test:diff     # engine.js against the frozen engine (no browser needed)
 ```
 
 Home-screen icons (WQ-037): `icon.svg` is the source; after changing it, run `node scripts/render-icons.js` to

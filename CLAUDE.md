@@ -96,10 +96,11 @@ engine.
 ```
 npm install                            # once per clone or worktree; development only
 npx playwright install chromium webkit # once per machine
-npm test                               # every test file, several at a time, less than 1 min
+npm test                               # every test file, two at a time
 npm test -- settings                   # only the files, or else the tests, with this text in the name
 npm run test:fast                      # Node only: recordings and engine rules, about 2 s
 npm run test:replay                    # every recording, about 1 s
+npm run test:diff                      # engine.js against the frozen engine; every difference must be stated
 npm run axis-estimate                  # gyro axis-order estimators over the recordings
 npm run synthetic                      # regenerate tests/recordings/synthetic/
 node scripts/render-icons.js           # render the PNG icons from icon.svg
@@ -140,7 +141,7 @@ index.html, engine.js     the page and the engine
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
 scripts/                  wq.py (queue tool), render-icons.js
-tests/                    run.js (the runner), replay.js, expectations.js, make-synthetic.js, axis-estimate.js
+tests/                    run.js (the runner), replay.js, differential*.js, expectations.js, make-synthetic.js, axis-estimate.js
 tests/engine/             engine rules, in Node
 tests/browser/            the page in Chromium on a simulated clock, one file for each subject
 tests/realtime/, tests/webkit/    checks on the real clock; every screen in WebKit

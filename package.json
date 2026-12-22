@@ -7,6 +7,7 @@
     "test": "node tests/run.js",
     "test:fast": "node tests/run.js --group node",
     "test:replay": "node tests/replay.js",
+    "test:diff": "node tests/differential.js",
     "axis-estimate": "node tests/axis-estimate.js",
     "synthetic": "node tests/make-synthetic.js"
   },

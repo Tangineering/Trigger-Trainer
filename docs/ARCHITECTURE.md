@@ -42,6 +42,8 @@ leaves the phone.
 | `zoneFor(name, vw)`, `inZone` | A zone with its pixel offset for a viewport width; the hit test |
 | `createEngine(S, {onEvent})` | A trainer instance; see below |
 | `gradeShot`, `summarize(state)` | The grade of one shot; the session totals |
+| `hasRotation(m)`, `rotationFresh(lastRotT, t)` | Whether a sample has all three rotation rates; whether the last such sample is recent |
+| `axisMismatch(est, axisMode)` | The gyro axis order that contradicts the mapping in use, or `null` |
 | `DRILL_DEFS`, `mulberry32`, `slotAt`, `nextSlotAfter` | Drill definitions, the random generator, the class schedule |
 | `rt`, `r2`, `r4`, `fromDeviceMotion`, `fromTouch` | Conversion and rounding of browser input |
 | `packMotion`, `packTouches`, `packEvent`, `unpackMotion`, `unpackTouchList` | The rows of a recording |
@@ -56,7 +58,7 @@ returns these calls:
 | `touches(t, list, vw, vh)` | The full current touch list in CSS px and the viewport size |
 | `tick(t)` | One animation frame; runs the state machine |
 | `setPaused(p, t)` | Pause or resume |
-| `setDownrange(t)` | The student tapped **Set downrange** |
+| `setDownrange(t)` | The student tapped **Set downrange**; returns `false` without fresh rotation data |
 | `startDrill(t, id, seed, wall?)`, `cancelDrill(t)` | Start or drop a timed drill; a finite `wall` makes a Low Ready run shared |
 | `syncWall(t, wall)` | Anchor a shared run to the wall clock again after a resume |
 | `resetStats()` | Clear the shots, the session totals, the drill results and the axis estimate |
@@ -66,10 +68,10 @@ engine starts paused.
 
 | Events | Meaning |
 |---|---|
-| `armed`, `ok` | The trainer armed; the finger is back on the frame or an alarm has ended |
+| `armed`, `ok` | The trainer armed, which also ends an alarm from before arming; the finger is back on the frame or an alarm has ended |
 | `alarmStart` (`reason`: `move` or `180`), `alarmStop` | Alarm |
 | `trigOn`, `trigOff`, `shot`, `reset` | Trigger contact, break and reset |
-| `downrange`, `downrangeLost` | Downrange was set, or lost through a motion gap |
+| `downrange`, `downrangeLost` | Downrange was set, or lost through a gap in the rotation data |
 | `drillBeep`, `drillCue`, `drillEnd`, `drillCancel` | Drill; see `docs/spec/drills.md` |
 
 `summarize(state)` reads `state.tally` and the alarm counters. The tally has no limit, whereas `state.shots` keeps the
@@ -78,10 +80,13 @@ last 200 shots for drawing only.
 ### Order of the work
 
 - `touches()` replaces the touch list, calls `resolveControl()`, and calls `updateTrigger()` unless the engine is
-  paused. A shot therefore breaks in the touch call, not in the next tick.
-- `motion()` updates the smoothed rates, the muzzle trace, the 180 orientation and the advisory axis estimate.
-- `tick()` evaluates the frame contact, the press, the free window of Transitions, the 180 rule and the movement
-  alarm. It then calls `tickDrill()` and extends the trace.
+  paused. A shot therefore breaks in the touch call, not in the next tick. The alarm for a trigger that is
+  touched before the frame also starts there.
+- `motion()` checks whether downrange is still valid and updates the smoothed values. For a sample with rotation rates,
+  `rotation()` updates the muzzle position, the 180 orientation and the advisory axis estimate.
+- `tick()` checks downrange again and evaluates the frame contact, the press, the free window of Transitions, the 180
+  rule and the movement alarm. It then calls `tickDrill()`, moves the grading origin while no pull is in progress, and
+  extends the trace.
 
 ## The page's parts
 
@@ -101,16 +106,16 @@ the engine:
 
 ## Recordings are tests
 
-Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows
-(`m` motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a
-shared run, `x` drill cancel) plus the events
-the page observed. `replay(rec, overrides)` runs a recording through a fresh engine. `tests/replay.js` replays every
-file in `tests/recordings/`, checks the label's expectations in `tests/expectations.js`, and for recordings made
-with the current `VERSION` requires the replayed events to equal the observed ones. How to record and the file
-format: `docs/RECORDINGS.md`.
+Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
+motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a shared
+run, `x` drill cancel) plus the events the page observed. `replay(rec, overrides)` runs a recording through a fresh
+engine. `tests/replay.js` replays every file in `tests/recordings/`, checks the label's expectations in
+`tests/expectations.js`, and for recordings made with the current `VERSION` requires the replayed events to equal the
+observed ones. `tests/differential.js` compares every output of the engine with a frozen engine, over the recordings and
+over random sessions. How to record and the file format: `docs/RECORDINGS.md`.
 
-`docs/spec/tests.md` describes the three suites, the test hooks and the synthetic recordings. Sensor and touch changes
-still need a real iPhone and a real Android phone.
+`docs/spec/tests.md` describes the test groups, the statement of intended differences, the test hooks and the synthetic
+recordings. Sensor and touch changes still need a real iPhone and a real Android phone.
 
 ## Adding a drill
 

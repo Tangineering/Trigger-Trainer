@@ -818,18 +818,21 @@ if (trFile) {
     s1.eng.touches(10, REST, W, H); s2.eng.touches(10, REST, W, H); s1.until(() => s1.of('drillBeep').length, 7000); s2.until(() => s2.of('drillBeep').length, 7000);
     t(`(j) startDrill(0, "transitions", "7") is seed 7 (${s1.d().seed}) and beeps exactly when numeric 7 does`, s1.d().seed === 7 && s1.of('drillBeep')[0].t === s2.of('drillBeep')[0].t);
   }
-  // Grading from the press start (D-112 i): a swing that finishes before the pull reaches 15 % is not in the shot's deviation.
+  // Grading from the start of the pull (D-112 i; every drill since D-152): a swing that finishes before the pull reaches 15 %
+  // is not in the shot's deviation, one after it is.
   {
-    const run = id => {
+    const run = (id, late) => {
       const c = mk(5, id); c.go(); c.on(); c.run(600); c.fire(); c.run(600);
-      c.swing(40); c.run(300);                                              // the swing to the next target, then still
+      if (!late) c.swing(40); c.run(300);                                   // the swing to the next target, then still
       c.eng.touches(c.T, TOUCH(20), W, H); c.run(100);                      // pull passes 15 % (9 px) with the phone still
+      if (late) c.swing(40);
       c.eng.touches(c.T, TOUCH(45), W, H); c.run(50); c.eng.touches(c.T, TOUCH(70), W, H); c.run(60);
       return c.of('shot')[1];
     };
-    const tshot = run('transitions'), bshot = run('bill');
+    const tshot = run('transitions'), bshot = run('bill'), late = ['transitions', 'bill'].map(id => run(id, true));
     t(`grading: Transitions grades the shot after the 40 deg swing from the press start: Clean, dev ${tshot && tshot.shot.dev}`, !!tshot && tshot.shot.grade === 'Clean' && tshot.shot.dev < 0.5);
-    t(`grading: the same sequence in Bill counts the swing: dev ${bshot && bshot.shot.dev.toFixed(1)} deg, not Clean (${bshot && bshot.shot.grade})`, !!bshot && bshot.shot.dev > 5 && bshot.shot.grade !== 'Clean');
+    t(`grading: so does Bill (D-152): ${bshot && bshot.shot.grade}, dev ${bshot && bshot.shot.dev}`, !!bshot && bshot.shot.grade === 'Clean' && bshot.shot.dev < 0.5);
+    t(`grading: the same swing after the pull has started counts in both: dev ${late.map(e => e && e.shot.dev.toFixed(1)).join(', ')}`, late.every(e => !!e && e.shot.dev > 30 && e.shot.grade === 'Jerked'));
   }
   // (F) the stimulus itself: the recording's four swings are real (>= 80 deg/s for >= 0.45 s, >= 35 deg) and nothing else moves
   {
@@ -848,21 +851,22 @@ if (trFile) {
   // (A) grading origin follows the muzzle until the pull has risen 15 % above its lowest point of the attempt
   {
     const pull2 = c => { for (const dx of [20, 45, 70]) { c.eng.touches(c.T, TOUCH(dx), W, H); c.run(40); } };   // a pull with no return: the touch stays at 70 px
-    const seq = (id, how, ride) => {
+    const seq = (id, how, ride, late) => {
       const c = mk(5, id); c.go(); c.on(); c.run(600); c.fire(); c.run(300);                              // shot 1, touch kept at base
       if (ride) { pull2(c); c.run(100); } else { c.fire(); c.run(300); }                                  // shot 2: held at 70 px (ride) or returned to base
       how(c);
-      c.eng.touches(c.T, TOUCH(45), W, H); c.run(40); c.eng.touches(c.T, TOUCH(70), W, H); c.run(60);
+      c.eng.touches(c.T, TOUCH(45), W, H); c.run(40); if (late) c.swing(40); c.eng.touches(c.T, TOUCH(70), W, H); c.run(60);
       return c;
     };
     const ride = c => { c.eng.touches(c.T, TOUCH(25), W, H);   // the broken trigger rides forward to 25 px: that is the reset, minPull 25
       c.run(100); c.swing(40); c.run(300); };      // hold the reset at ~40 % pull, swing, the phone still
     const abort = c => { c.eng.touches(c.T, TOUCH(18), W, H); c.run(100); c.eng.touches(c.T, TOUCH(0), W, H); c.run(100); c.swing(40); c.run(300); };   // 30 % and back
     for (const [name, how, rd] of [['A1 reset-ride (held at 25 px = 42 %)', ride, true], ['A2 aborted press (30 % and back to 0)', abort, false]]) {
-      const tc = seq('transitions', how, rd), bc = seq('bill', how, rd);
-      const ts = tc.d().shots[2], bs = bc.d().shots[2];
+      const tc = seq('transitions', how, rd), bc = seq('bill', how, rd), lc = seq('bill', how, rd, true);
+      const ts = tc.d().shots[2], bs = bc.d().shots[2], ls = lc.d().shots[2];
       t(`(${name}) Transitions: shot 3 grades from the press start: dev ${ts && ts.dev.toFixed(2)} (< 1), Clean, no alarm`, tc.d().shots.length === 3 && ts.grade === 'Clean' && ts.dev < 1 && tc.alarms().length === 0, ts);
-      t(`(${name}) vacuity, same sequence in Bill: the swing is in the deviation: dev ${bs && bs.dev.toFixed(1)} (about 40), not Clean`, bc.d().shots.length === 3 && bs.dev > 30 && bs.dev < 50 && bs.grade !== 'Clean', bs);
+      t(`(${name}) the same in Bill (D-152): dev ${bs && bs.dev.toFixed(2)} (< 1), Clean`, bc.d().shots.length === 3 && bs.grade === 'Clean' && bs.dev < 1, bs);
+      t(`(${name}) vacuity: a second swing during the pull is in the deviation: dev ${ls && ls.dev.toFixed(1)} (about 40), not Clean`, lc.d().shots.length === 3 && ls.dev > 30 && ls.dev < 50 && ls.grade !== 'Clean', ls);
     }
     // a press that rises through the freeze point and falls back below it re-takes again (the origin follows a hold at the low point only)
     const c = mk(5); c.go(); c.on(); c.run(600); c.fire(); c.run(300);
@@ -990,6 +994,58 @@ for (const [ua, list] of Object.entries(byDevice)) {
     t('then the finger on the frame gives a normal run with no alarm counted', c.of('drillBeep').length === 1 && c.st.drill.alarms === 0 && c.st.drill.early === 0);
   }
 
+  // 1.2 deg at 6 deg/s: over the Clean tolerance (0.75), under every alarm limit.
+  console.log('\nGrading origin (WQ-085, D-152; in memory)');
+  const turn = c => { c.a = -6; c.run(200); c.a = 0; c.run(50); };
+  const to = (c, dx, ms = 50) => { c.touch([at(2, TP, dx)]); c.run(ms); };
+  const last = c => c.st.shots[c.st.shots.length - 1];
+  const onTrigger = drill => {
+    const c = mk(); if (drill) c.eng.startDrill(c.T, drill, 5);
+    c.touch([at(1, RP)]); c.run(400); while (drill && c.st.drill.phase === 'standby') c.step();
+    c.off(); to(c, 0); return c;
+  };
+  for (const drill of [null, 'bill', 'box', 'lowready', 'transitions']) {
+    const c = onTrigger(drill), name = drill || 'Freestyle';
+    turn(c); c.run(300); for (const dx of [20, 45, 70]) to(c, dx);
+    const s1 = last(c); to(c, 0); turn(c); to(c, 20); turn(c); to(c, 45); to(c, 70);
+    t(`${name}: settle on the trigger, wait, pull: Clean (dev ${s1.dev.toFixed(2)}); movement during the next pull: Moved (dev ${last(c).dev.toFixed(2)}); no alarm`,
+      c.st.shots.length === 2 && s1.grade === 'Clean' && s1.dev < 0.01 && last(c).grade === 'Moved' && last(c).dev > 1 && last(c).dev < 1.4 && !c.of('alarmStart').length);
+  }
+  {
+    const c = onTrigger(); for (let dx = 1; dx <= 8; dx++) to(c, dx); turn(c); to(c, 8.5); to(c, 20); to(c, 70);
+    const s1 = last(c); to(c, 0);
+    for (let dx = 1; dx <= 10; dx++) to(c, dx); turn(c); to(c, 40); to(c, 70);
+    t('creep: movement with the finger under 15 % of the travel is not graded, movement from there on is', s1.grade === 'Clean' && c.st.shots.length === 2 && last(c).grade === 'Moved');
+  }
+  {
+    const c = onTrigger(); to(c, 40); turn(c); to(c, 12); to(c, 70);
+    const s1 = last(c); to(c, 0); to(c, 40); turn(c); to(c, 5); to(c, 30); to(c, 70);
+    t('an aborted pull: relaxing to 20 % keeps the movement in the grade, relaxing under 15 % starts again', s1.grade === 'Moved' && c.st.shots.length === 2 && last(c).grade === 'Clean');
+  }
+  {
+    const c = onTrigger(); for (const dx of [20, 45, 70]) to(c, dx);
+    to(c, 30); turn(c); to(c, 36); to(c, 70); const s2 = last(c); to(c, 30); to(c, 40); turn(c); to(c, 70);
+    t('follow-up shots from the reset at half travel: movement while the reset is held is not graded, movement in the pull is',
+      c.st.shots.length === 3 && s2.grade === 'Clean' && last(c).grade === 'Moved');
+  }
+  {
+    const c = onTrigger(); c.touch([at(2, TP, 70)]);
+    t('a pull inside one touch event is one shot, Clean', c.st.shots.length === 1 && last(c).grade === 'Clean');
+  }
+  {
+    const c = onTrigger(); c.a = -6; c.run(1200);
+    t('settling past the drift limit still alarms', c.st.alarmActive && c.st.alarmReason === 'move');
+  }
+  {
+    const c = onTrigger(); turn(c);
+    const none = c.st.trig.trace.length === 0; to(c, 20); const first = c.st.trig.trace[0]; turn(c); to(c, 45); c.touch([at(2, TP, 70)]);
+    const shot = c.st.trig, s = last(c), end = shot.trace[shot.breakIdx - 1]; c.run(100);
+    t('trace: none while the finger rests, starts at the origin with the pull, ends at the graded movement',
+      none && first.join() === '0,0' && Math.hypot(end[0] - s.h, end[1] - s.v) < 1e-9);
+    to(c, 0); const kept = c.st.lastTrace.trace === shot.trace && c.st.trig.trace.length === 0; c.off();
+    t('trace: the last shot\'s trace stays through the reset and after the finger leaves the trigger', kept && c.st.lastTrace.trace === shot.trace && c.st.lastTrace.fired);
+  }
+
   console.log('\nMotion health (WQ-062, D-151; in memory)');
   const summary = c => TDT.summarize(c.st);
   const notMeasured = c => { const s = c.st.shots[c.st.shots.length - 1]; return !!s && s.grade === 'Not measured' && s.dev === null && s.motion === false; };
@@ -1015,11 +1071,17 @@ for (const [ua, list] of Object.entries(byDevice)) {
     t('a stalled stream: Set downrange refused', c.eng.setDownrange(c.T) === false && !c.st.refSet);
   }
   {
-    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
-    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
-    t('a stall inside a press that recovers before the break: Not measured', notMeasured(c));
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.touch([at(2, TP, 20)]); c.run(50); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
+    for (const dx of [45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a stall inside a pull that recovers before the break: Not measured', notMeasured(c));
     c.touch([at(2, TP, 10)]); c.run(50); c.touch([at(2, TP, 80)]); c.run(50);
     t('the follow-up shot after the reset is measured again', c.st.shots.length === 2 && c.st.shots[1].grade === 'Clean');
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a stall while the finger rests on the trigger, over before the pull starts: the pull was measured and is graded (D-152)',
+      c.st.shots.length === 1 && c.st.shots[0].grade === 'Clean');
   }
   {
     const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(120); c.rates = 'ok'; c.run(50);

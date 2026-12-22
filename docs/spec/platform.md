@@ -12,7 +12,12 @@ statement about any other phone is a report or an assumption, and the text says 
   constant of about 80 ms (`K.EMA_TAU_S`). The movement alarm uses the filtered values.
 - **Missing acceleration.** When a phone reports only acceleration with gravity, the engine estimates gravity with a
   slow filter and subtracts it.
-- **Stalled data.** When no sample arrives for `K.STALE_MOTION_MS` (250 ms), `tick()` sets both filtered values to zero.
+- **Rotation data.** A sample has rotation data only when all three rates are present (`hasRotation(m)`, D-156). A
+  sample without them is not a rate of zero: it updates the linear acceleration only. The intervals of the rotation run
+  from the last sample with rates, whose time is `st.lastRotT`.
+- **Stalled data.** `rotationFresh(lastRotT, t)` is true for `K.STALE_MOTION_MS` (250 ms) after a sample with rates.
+  After that, `tick()` sets the filtered rate to zero. The filtered acceleration goes to zero 250 ms after the last
+  sample of any kind.
 - **Muzzle trace.** `aimH` and `aimV` integrate the yaw and pitch rates in degrees. The interval of each sample is
   limited to `K.MAX_DT_S` (100 ms).
 - **180 orientation.** The quaternion `st.q` integrates the mean of the previous and the current rates over the full
@@ -39,8 +44,12 @@ direction, the labels such as "low-left" and the 180 orientation.
 The engine also estimates the axis order at run time from gravity (estimator E-2 with fused gravity, D-57, D-70). The
 result `state.axisEst` = `{cand, margin, motionS, windows}` is `null` until the first 0.5 s window counts. A motion gap
 longer than `K.ORIENT_GAP_MS` restarts the estimate. The estimate is advisory: the debug readout shows it as `axis est`,
-it reads raw rates only, and it changes no output. Each recording of the three phones that is longer than 5 s ends with
-`xyz`.
+it reads raw rates only, and it never changes the mapping. Each recording of the three phones that is longer than 5 s
+ends with `xyz`.
+
+`axisMismatch(est, axisMode)` returns the estimated order when it clearly contradicts the mapping in use, and `null`
+otherwise. It needs at least 8 windows and a margin of 10 (`AXIS_EST`, D-156 f). The page then shows a notice under the
+muzzle and in Settings. No recording of a real phone gives the notice.
 
 ## 3. Motion rate and data fields
 
@@ -62,6 +71,10 @@ only after portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60). Until then
 engine the last landscape screen angle and touch list (D-68). The touch ids do not change, so the one-finger rule is not
 affected. A finger that lifts during this time is still reported as lifted when no other touch remains. A touch that
 starts during this time is not seen until the next touch event in landscape.
+
+After the 3 s, the engine keeps the last touch positions of the landscape layout, and only lifted fingers are taken away
+(D-155 b). A position on the upright screen has no meaning for the zones. A finger that is put down upright does not
+count until it is lifted.
 
 `devicemotion` stops for 98–123 ms at each change of orientation on the iPhone. Without the gap bridge of section 1, a
 gap in a fast swing lost up to about 9° of the 180 orientation. With the bridge, the iPhone 15 drift recording ends
@@ -112,7 +125,16 @@ distinguish Android phones, so `tests/replay.js` identifies a phone by its recor
   Vanadium 144. The operating system has a second switch at Settings → Apps → the browser → Permissions → Sensors. A
   student's Pixel 9 delivered no motion data for this reason (2026-11-02).
 - **Other privacy browsers.** Brave, Cromite and DuckDuckGo may also block the sensors. This has not been checked.
-- **No sensor.** Chrome on a computer without a sensor sends one event in which every field is null. The page does not
-  count such an event as a sample.
+- **No sensor.** Chrome on a computer without a sensor sends one event in which every field is null.
+- **No gyroscope.** A phone without a gyroscope can send acceleration with null rotation rates for the whole session.
+  This comes from the review of the code (D-151); no such phone has been measured.
+- **Permission and several fingers.** The page assumes that Safari can refuse the permission for a tap beside another
+  finger. This has not been checked on a phone.
 
-`page.md` describes the reaction of the page to missing motion data.
+## 10. Sound
+
+The phone can stop the audio of a page, for example for a call, for Siri or on the lock screen. The audio context is
+then `suspended` or `interrupted`. Sounds that are scheduled while the clock of the context stands still would all play
+at once later. "Sound, vibration and flash" in `page.md` describes how the page prevents this (D-157 a).
+
+`page.md` also describes the reaction of the page to missing rotation data.
