@@ -4,8 +4,9 @@
   "private": true,
   "description": "Phone-only trigger discipline drill aid (static page + engine).",
   "scripts": {
-    "test": "node tests/replay.js && node tests/smoke.js && node tests/roundtrip.js",
+    "test": "node tests/replay.js && node tests/differential.js && node tests/smoke.js && node tests/roundtrip.js",
     "test:replay": "node tests/replay.js",
+    "test:diff": "node tests/differential.js",
     "axis-estimate": "node tests/axis-estimate.js",
     "synthetic": "node tests/make-synthetic.js"
   },

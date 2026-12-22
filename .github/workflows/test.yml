@@ -17,6 +17,8 @@ jobs:
           node-version: 22
       - name: Replay every recording
         run: node tests/replay.js
+      - name: Compare with the frozen engine
+        run: node tests/differential.js
 
   # Browser suites (WQ-049). Not yet a required check: branch protection (WQ-047)
   # requires only `replay` until `browser` has a record of green runs.
