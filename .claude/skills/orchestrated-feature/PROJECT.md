@@ -36,8 +36,11 @@ derive it from CLAUDE.md / README / CI and propose text for it here. -->
   read-only state snapshot. Sensor and touch behavior is owner-verifiable
   only (a real iPhone and a real Android phone): ship the mechanism and
   return the item `blocked:owner-machine` for that half.
-- **Documentation pass**: `CLAUDE.md` (architecture tables, state machine,
-  platform facts), `docs/DECISIONS.md` (a `Claude (proposed)` row for every
+- **Documentation pass**: `docs/spec/` (the section for the subject that
+  changed: behavior and states, drills, class code, platform facts, page,
+  tests), `docs/ARCHITECTURE.md` (engine calls and events, code structure),
+  `CLAUDE.md` only when a constraint, a rule or a command changes,
+  `docs/DECISIONS.md` (a `Claude (proposed)` row for every
   decision made), `docs/RECORDINGS.md` (drills, file format),
   `docs/CLASS_USE.md` (student-facing steps), `README.md` when user-visible
   behavior changes. Bump `VERSION` in `engine.js` when outputs change for the
@@ -67,7 +70,9 @@ can live:
   readout, the Summary table, `window.__tdt()`.
 - Tests: `tests/expectations.js`, `tests/make-synthetic.js`, the drill list
   in `index.html` (`id`, `name`, `hint`), `tests/smoke.js`.
-- Docs: `CLAUDE.md` tables, `docs/RECORDINGS.md` drill table,
+- Docs: the tables in `docs/spec/` (settings in `behavior.md`, storage in
+  `page.md`, `__tdt()` fields in `tests.md`), the event table in
+  `docs/ARCHITECTURE.md`, `docs/RECORDINGS.md` drill table,
   `docs/CLASS_USE.md`.
 
 ## Mechanisms to mirror
@@ -90,9 +95,12 @@ can live:
   that keep replays identical.
 - Degrade gracefully on missing capabilities (no vibration on iOS, no touch
   radius, no orientation lock).
-- Hub files for parallel items are append-only, one block per item id:
-  `CLAUDE.md`, `README.md`, `docs/OPEN_QUESTIONS.md`, `docs/DECISIONS.md`,
-  `docs/IDEAS.md`. Items that touch `engine.js` or `index.html` never run in
+- Shared documents (`CLAUDE.md`, `README.md`, `docs/spec/`,
+  `docs/ARCHITECTURE.md`): edit the section for the subject you changed and
+  replace what is now wrong; add no block for an item. Log documents
+  (`docs/OPEN_QUESTIONS.md`, `docs/DECISIONS.md`, `docs/IDEAS.md`): add rows,
+  update a status, never remove a row. The full rule is in `CLAUDE.md`
+  "Documentation rules". Items that touch `engine.js` or `index.html` never run in
   parallel with each other.
 
 ## Protected paths

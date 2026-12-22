@@ -18,7 +18,7 @@ name.
 
 | ID | Name | Decision | Attribution | Basis | Status |
 |---|---|---|---|---|---|
-| D-01 | Project Purpose | Purpose: free teaching aid for Ricky's classes; no money spent or made | Ricky | "I don't want to spend or make any money off of it, it's just a teaching aid for my classes". Narrowed by D-62: the tool stays free and sells nothing, but an optional tip link is allowed | superseded by D-62 |
+| D-01 | Project Purpose | Purpose: free teaching aid for Ricky's classes; no money spent or made | Ricky | "I don't want to spend or make any money off of it, it's just a teaching aid for my classes". Narrowed by D-63: the tool stays free and sells nothing, but an optional tip link is allowed | superseded by D-63 |
 | D-02 | Simplicity | Keep implementation and distribution as simple as possible | Ricky | Original request | active |
 | D-03 | Core Behavior | Core behavior: flat finger on screen = safe; movement off-frame → alarm until finger returns; rear trigger press-and-pull-back → vibration shot; phone must stay steady; finger back → OK tone | Ricky | Original request | active |
 | D-04 | Static Web Page | Deliver as a single static web page hosted on GitHub Pages instead of a native app | Claude → Ricky accepted | Avoids app stores and Apple's paid developer account; Ricky said "go ahead and write the page" | active |
@@ -32,7 +32,7 @@ name.
 | D-12 | Handedness Mirror | Handedness setting mirrors the layout | Claude → Ricky accepted | Left-handed students; ratified by Ricky 2026-10-20 (D-48) | active |
 | D-13 | Disarm Conditions | Opening settings, backgrounding, or portrait orientation disarms and silences; finger must return to frame to re-arm | Claude → Ricky accepted | Avoids alarms while the phone is put down or reconfigured; ratified by Ricky 2026-10-20 (D-48) | active |
 | D-14 | License | License: MIT, copyright Tangineering | Ricky | LICENSE added at repo creation | active |
-| D-15 | Hosting | Hosting: GitHub Pages from `Tangineering/Trigger-Trainer`, branch `main`, root | Ricky | Repo created under the Tangineering org; resolves Q7 | active |
+| D-15 | Hosting | Hosting: GitHub Pages from `Tangineering/Trigger-Trainer`, branch `main`, root | Ricky | Repo created under the Tangineering org; resolves Q7 | branch part superseded by D-131; rest active |
 | D-16 | Telemetry Recorder | Real phone telemetry is captured by a recorder built into the page and used as test inputs via a replay harness | Claude → Ricky accepted | Ricky asked for a way to feed phone telemetry to tests; agreed to the recorder + replay proposal | active |
 | D-17 | Engine Split | Logic moves from `index.html` into `engine.js` (no DOM, timestamps on every input) so the same code runs live and in Node replays. Relaxes constraint 1 from "one file" to "static files, no build step" | Claude → Ricky accepted | Needed for deterministic replay; still plain static hosting with no tooling; ratified by Ricky 2026-10-20 (D-48) | active |
 | D-18 | Recording Format | Recording format `tdt-recording` v1: ordered log of motion / touch / pause / frame rows plus the live event list; inputs rounded at the source so live and replay see identical numbers | Claude → Ricky accepted | Makes "replay reproduces the live run" an exact check; ratified by Ricky 2026-10-20 (D-48) | active |

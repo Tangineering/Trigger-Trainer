@@ -1,8 +1,8 @@
 # How the trainer works
 
-This is the contributor's version of the "Architecture" part of `CLAUDE.md`, the project's operating manual. Where
-the two differ, `CLAUDE.md` is the source of truth. Decisions are referenced as "D-nn"; look them up in
-`docs/DECISIONS.md`.
+This document describes the structure of the code for contributors, and it is the source of truth for that subject.
+`docs/spec/` describes the current behavior, and `CLAUDE.md` holds the constraints and the working rules. References of
+the form "D-nn" point to `docs/DECISIONS.md`.
 
 ## Two files, one rule
 
@@ -14,100 +14,103 @@ The trainer is static files served as-is: no build step, no framework, no runtim
 - **`index.html`** holds the markup, CSS and wiring. It turns browser events (`devicemotion`, touches, the mouse)
   into engine inputs, and engine events into sound, vibration and pixels.
 
-Every engine input carries its own timestamp. That is the point of the split (see DECISIONS.md D-17): a session
-recorded on a phone is a list of timestamped inputs, and feeding the same list into a fresh engine in Node gives
-exactly the same events. So real phone recordings become regression tests, and a change to the logic can be checked
-against every phone session ever recorded. If a change alters the events for the same inputs, bump `VERSION` in
-`engine.js` and add a `CHANGELOG.md` section (D-20).
+Every engine input carries its own timestamp. That is the purpose of the split (D-17). A session recorded on a phone
+is a list of timestamped inputs, and the same list gives exactly the same events in a new engine in Node. Phone
+recordings therefore serve as regression tests, and every change to the logic can be checked against all of them. If a
+change alters the events for the same inputs, bump `VERSION` in `engine.js` and add a `CHANGELOG.md` section (D-20).
+
+D-148 permits a split of both files into several plain static files. The rule stays the same after a split.
 
 ## Files served
 
 Besides `index.html` and `engine.js`, the site serves `manifest.webmanifest` (home-screen install, landscape,
 fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by `scripts/render-icons.js`:
-`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`. Nothing else is fetched; no data leaves
-the phone.
+`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). Nothing else is fetched; no data
+leaves the phone.
 
-`sw.js` is the offline cache (WQ-043, D-121). The page registers it after **Start** as `sw.js?v=<engine VERSION>`
-(skipped on a `file://` page or where service workers are missing); the worker caches the files above under the name
-`tdt-<VERSION>`, answers the page and the engine network first with the cache as fallback and the icons cache first, and
-on activate deletes the caches of older versions. It handles only those same-origin files and adds no request to any
-other origin. Settings' version line adds "offline ready" once the worker controls the page.
+`sw.js` is the offline cache (D-121). It lists every served file, so a new file must be added to it. "Offline use" in
+`docs/spec/page.md` describes its behavior.
 
 ## The engine's contract
 
-`createEngine(S, {onEvent})` takes the full settings object (`DEFAULTS` merged with the user's changes) and returns:
+`engine.js` exports these pieces:
+
+| Piece | Purpose |
+|---|---|
+| `VERSION` | Engine version. Bump it when outputs change for the same inputs (D-20). |
+| `DEFAULTS`, `ZONES`, `K` | Default settings, touch and drawing zones, timing constants |
+| `zoneFor(name, vw)`, `inZone` | A zone with its pixel offset for a viewport width; the hit test |
+| `createEngine(S, {onEvent})` | A trainer instance; see below |
+| `gradeShot`, `summarize(state)` | The grade of one shot; the session totals |
+| `DRILL_DEFS`, `mulberry32`, `slotAt`, `nextSlotAfter` | Drill definitions, the random generator, the class schedule |
+| `rt`, `r2`, `r4`, `fromDeviceMotion`, `fromTouch` | Conversion and rounding of browser input |
+| `packMotion`, `packTouches`, `packEvent`, `unpackMotion`, `unpackTouchList` | The rows of a recording |
+| `replay(rec, overrides)` | Runs a recording through a new engine |
+
+`createEngine` takes the full settings object (`DEFAULTS` merged with the changes of the user) and reads it live. It
+returns these calls:
 
 | Call | Input |
 |---|---|
-| `motion(m)` | one motion sample: rotation rates, acceleration, gravity, screen angle, time `t` |
-| `touches(t, list, vw, vh)` | the full current touch list in CSS px and the viewport size |
-| `tick(t)` | one animation frame; runs the state machine |
-| `setPaused(p, t)` | pause (settings open, page hidden, portrait held) or resume |
-| `setDownrange(t)` | the student tapped **Set downrange** |
-| `startDrill(t, id, seed, wall?)`, `cancelDrill(t)` | start or drop a timed drill; a finite `wall` (the page's `Date.now()` at `t`) makes a Low Ready run shared (WQ-051) |
-| `syncWall(t, wall)` | re-anchor a shared Low Ready run on the wall clock after a resume |
-| `resetStats()` | clear the session totals |
+| `motion(m)` | One motion sample: rotation rates, acceleration, gravity, screen angle, time `t` |
+| `touches(t, list, vw, vh)` | The full current touch list in CSS px and the viewport size |
+| `tick(t)` | One animation frame; runs the state machine |
+| `setPaused(p, t)` | Pause or resume |
+| `setDownrange(t)` | The student tapped **Set downrange** |
+| `startDrill(t, id, seed, wall?)`, `cancelDrill(t)` | Start or drop a timed drill; a finite `wall` makes a Low Ready run shared |
+| `syncWall(t, wall)` | Anchor a shared run to the wall clock again after a resume |
+| `resetStats()` | Clear the shots, the session totals, the drill results and the axis estimate |
 
-`state` is the live state object, read by the page for drawing and never written by it. Events reach `onEvent`:
-`armed`, `ok`, `alarmStart` (with `reason` `move` or `180`), `alarmStop`, `trigOn`, `trigOff`, `shot`, `reset`,
-`downrange`, `downrangeLost`, and for drills `drillBeep`, `drillCue`, `drillEnd`, `drillCancel`. The engine starts
-paused. `summarize(state)` gives the session totals for the summary screen.
+The page reads `state`, the live state object, for drawing and never writes to it. `version` repeats `VERSION`. The
+engine starts paused.
 
-The page side: `onMotion`, `onTouch` and `onMouse` convert browser events with `TDT.fromDeviceMotion` and
-`TDT.fromTouch` (which round the values exactly as a recording stores them) and feed the engine; the page's
-`tick()` runs once per animation frame; `onEvent` plays the sounds (`Snd`) and updates the screen.
-`window.__tdt()` is a read-only snapshot for the browser tests.
+| Events | Meaning |
+|---|---|
+| `armed`, `ok` | The trainer armed; the finger is back on the frame or an alarm has ended |
+| `alarmStart` (`reason`: `move` or `180`), `alarmStop` | Alarm |
+| `trigOn`, `trigOff`, `shot`, `reset` | Trigger contact, break and reset |
+| `downrange`, `downrangeLost` | Downrange was set, or lost through a motion gap |
+| `drillBeep`, `drillCue`, `drillEnd`, `drillCancel` | Drill; see `docs/spec/drills.md` |
 
-## The state machine
+`summarize(state)` reads `state.tally` and the alarm counters. The tally has no limit, whereas `state.shots` keeps the
+last 200 shots for drawing only.
 
-Not armed → finger on the frame → **safe** (OK tone) → finger lifts → **off frame**. From there either the finger
-goes to the trigger → **on trigger** → pull → **shot** → trigger reset or lift → … → back on the frame (OK tone), or
-the phone moves past the rate threshold once the grace period after leaving the frame has passed → **alarm**, which
-holds until the finger is back on the frame.
+### Order of the work
 
-The details that matter when changing it:
+- `touches()` replaces the touch list, calls `resolveControl()`, and calls `updateTrigger()` unless the engine is
+  paused. A shot therefore breaks in the touch call, not in the next tick.
+- `motion()` updates the smoothed rates, the muzzle trace, the 180 orientation and the advisory axis estimate.
+- `tick()` evaluates the frame contact, the press, the free window of Transitions, the 180 rule and the movement
+  alarm. It then calls `tickDrill()` and extends the trace.
 
-- **Frame contact is debounced** (`K.REST_LOSS_DEBOUNCE_MS`), so a brief flicker of the finger does not count as a lift.
-- **During a press** (pull past 15 % until 500 ms after the break) one short jerk is graded, not alarmed; movement
-  that adds up past `jerkMs` alarms (D-34, D-47). A finger resting on the trigger without pulling counts as off the
-  frame (D-24).
-- **Off-frame drift:** the orientation when the finger left the frame is kept; a muzzle drift past `offFrameDeg`
-  from it alarms however slowly it happened. Twist about the barrel is ignored (D-56).
-- **180 rule:** after **Set downrange**, the muzzle pointing more than `limit180Deg` from downrange sounds a separate
-  alarm in any state, finger on the frame or not (D-26, D-31). The orientation is integrated from the gyro, so it
-  drifts slowly; a long gap in the motion data clears downrange.
-- **Trigger wins** (D-75): a touch that engaged the trigger stays the trigger touch until lifted, even inside the
-  frame strip. **One finger** (D-113, D-115): only one touch controls the engine (`resolveControl()`); a second
-  finger is ignored until it lifts.
-- Opening settings or the summary, hiding the page, or holding the phone in portrait for 3 s pauses and disarms.
+## The page's parts
 
-## Zones and axes
+`onMotion`, `onTouch` and `onMouse` convert browser events and feed the engine. The `tick()` of the page runs once in
+each animation frame. `onEvent` plays the sounds (`Snd`), vibrates and updates the screen. `docs/spec/page.md`
+describes each part. `window.__tdt()` is a read-only snapshot for the browser tests.
 
-`ZONES` gives the screen areas as fractions of the viewport for a right-handed layout (muzzle at the right edge);
-left-handed mirrors x. Only `rest` (the frame strip) and `trigger` take touches; the rest are drawing only.
-`zoneFor(name, vw)` adds a fixed pixel offset (`K.TRIGGER_FWD_PX`) to the trigger and the guard's front edge; both the
-engine's hit test and the page's `rectFor()` use it, so touch and pixels agree (D-72). Pull distance is CSS px
-(`pullPx`, about 9–10 mm by default).
+## Behavior
 
-Gyro axis order: the spec maps `rotationRate` alpha/beta/gamma to the device z/x/y axes, but every phone measured
-(iPhone 15, Pixel 11, Galaxy S20+) delivers x/y/z order. `axisMode: 'auto'` therefore means x/y/z on every platform
-(D-52); `spec` is a manual override. The alarm uses the rate magnitude and does not depend on the order; the aim
-trace direction and the 180 orientation do. The engine also estimates the order from gravity (`state.axisEst`), for
-the debug readout only.
+The states, the alarm rules, the one-finger rule, the zones and the settings are in `docs/spec/behavior.md`. The
+motion processing and the gyro axis order are in `docs/spec/platform.md`. Two properties matter most for a change in
+the engine:
+
+- The state changes only through timestamped inputs, and each tick is one of these inputs. The one-finger rule is
+  decided in `touches()`, so it does not depend on the number of ticks between two touch calls.
+- Touch and drawing share one source of geometry, `zoneFor()`. Change a zone there and not in the page.
 
 ## Recordings are tests
 
 Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows
-(`m` motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `x` drill cancel) plus the events
+(`m` motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a
+shared run, `x` drill cancel) plus the events
 the page observed. `replay(rec, overrides)` runs a recording through a fresh engine. `tests/replay.js` replays every
 file in `tests/recordings/`, checks the label's expectations in `tests/expectations.js`, and for recordings made
 with the current `VERSION` requires the replayed events to equal the observed ones. How to record and the file
 format: `docs/RECORDINGS.md`.
 
-`npm test` runs `tests/replay.js`, `tests/smoke.js` (the page in a headless browser with simulated touch and motion)
-and `tests/roundtrip.js` (record in the page, replay in Node, require identical events). Synthetic baseline
-recordings come from `tests/make-synthetic.js`. Sensor and touch changes still need a real iPhone and a real
-Android phone: the tests prove the state machine, not the sensors.
+`docs/spec/tests.md` describes the three suites, the test hooks and the synthetic recordings. Sensor and touch changes
+still need a real iPhone and a real Android phone.
 
 ## Adding a drill
 

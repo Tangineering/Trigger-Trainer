@@ -112,11 +112,11 @@ What changed in each version: see [CHANGELOG.md](CHANGELOG.md).
 
 How the project is run: [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem, contribute a phone
 recording and open a pull request; [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) sit beside
-it. The other files in the root are the planning documents: [docs/WORK_QUEUE.md](docs/WORK_QUEUE.md) (outstanding work),
+it. The planning documents are in `docs/`: [docs/WORK_QUEUE.md](docs/WORK_QUEUE.md) (outstanding work),
 [docs/WORK_COMPLETED.md](docs/WORK_COMPLETED.md) (finished work), [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) (questions for the
 owner), [docs/DECISIONS.md](docs/DECISIONS.md) (every decision, attributed; Ricky decides scope),
-[docs/IDEAS.md](docs/IDEAS.md) (ideas not yet committed to) and [CLAUDE.md](CLAUDE.md) (the operating manual for the
-coding agents that do most of the work, with the skills in `.claude/skills/`). Real-phone recordings in
+and [docs/IDEAS.md](docs/IDEAS.md) (ideas not yet committed to). [CLAUDE.md](CLAUDE.md) in the root is the operating
+manual for the coding agents that do most of the work, with their skills in `.claude/skills/`. Real-phone recordings in
 `tests/recordings/` are the ground truth for every threshold.
 
 **Report a problem:** open an issue at https://github.com/Tangineering/Trigger-Trainer/issues (name the phone, OS and
@@ -126,8 +126,9 @@ browser; a recording from Settings → **Record test data** helps most).
 
 Where to read more:
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the trainer works, for contributors (engine / page split, state
-  machine, zones and axes, recordings as tests, adding a drill).
+- [docs/spec/](docs/spec/README.md): the current behavior by subject (alarms, drills, class code, phones, page, tests).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is built, for contributors (engine / page split, engine
+  calls and events, recordings as tests, adding a drill).
 - [docs/CLASS_USE.md](docs/CLASS_USE.md): how to run it in a class, step by step for students.
 - [docs/RECORDINGS.md](docs/RECORDINGS.md): how to record drills on a phone and the recording file format.
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision, with who made it.

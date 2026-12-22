@@ -17,5 +17,6 @@ decision is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Versions:** a `VERSION` bump in `engine.js` adds a section to [`CHANGELOG.md`](CHANGELOG.md) in the same commit.
 - **Planning:** outstanding work is in [`docs/WORK_QUEUE.md`](docs/WORK_QUEUE.md), finished work in
   [`docs/WORK_COMPLETED.md`](docs/WORK_COMPLETED.md), open questions in [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).
-  [`CLAUDE.md`](CLAUDE.md) is the operating manual (constraints, architecture, working rules).
+  [`CLAUDE.md`](CLAUDE.md) is the operating manual (constraints and working rules), [`docs/spec/`](docs/spec/README.md)
+  describes the current behavior, and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the code.
 - Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Security: [`SECURITY.md`](SECURITY.md).

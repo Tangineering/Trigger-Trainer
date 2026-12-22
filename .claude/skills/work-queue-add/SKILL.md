@@ -46,7 +46,7 @@ have to rediscover the motivation.
 question, the candidate answers, and what each implies.
 
 **Scope.** Bullet list of what to do, with verified anchors. If the item
-*rewrites* (rather than appends to) a hub file every item touches —
+*rewrites* (rather than edits one section of) a hub file every item touches —
 `.gitignore`, `CHANGELOG.md`, `CLAUDE.md`, `README.md` — say so: it decides
 whether the item can run in parallel with others. End with an explicit
 "Out of scope:" line — what the agent must NOT touch, and which other item
