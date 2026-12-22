@@ -108,6 +108,16 @@ const check = (name, cond, extra) => {
   await page.evaluate(() => { navigator.share = () => Promise.reject(new DOMException('x', 'AbortError')); });
   await page.click('#recSave'); await page.waitForTimeout(50);
   check('cancelled share says it was not saved', /Not saved/.test(await page.textContent('#recInfo')));
+  // A finger that was down before the recording started and sends no touch event: it is in the log, so the replay agrees.
+  await page.evaluate(() => { navigator.canShare = undefined; });
+  await touch('touchEnd', []); await page.click('#doneBtn'); await touch('touchStart', [REST]); await motion(0, 0, 2);
+  await page.$eval('#gear', el => el.click()); await page.$eval('#recStart', el => el.click()); await motion(0, 0, 12);
+  await touch('touchEnd', []); await motion(0, 0, 10); await touch('touchStart', [REST]); await motion(0, 0, 5);
+  const [dlF] = await Promise.all([page.waitForEvent('download'), page.click('#recPill')]);
+  const recF = JSON.parse(fs.readFileSync(await dlF.path(), 'utf8')), resF = TDT.replay(recF);
+  check('finger already down at Start recording: armed live, and the replay reproduces it',
+    recF.observed.some(o => o[1] === 'armed') && JSON.stringify(recF.observed) === JSON.stringify(resF.packed), { live: recF.observed, replay: resF.packed });
+
   // WQ-026 (D-91): a second recording with the High preset (17.5 °/s, 1.05 m/s², 3.5°). The settings carry the
   // three slider values (no preset key), the replay matches live; a 20 °/s burst off the frame (under the default
   // 25, over 17.5) alarms only because of them.

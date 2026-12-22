@@ -48,8 +48,12 @@ Page and project changes with no engine change (the engine version shown in Sett
   default of 60 px one time. If you chose 35 px yourself, choose it again; it then stays.
 - The page that asks to turn the phone now explains how to switch off rotation lock and has a **Back** button. It shows at
   once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
+- A finger that stays on the frame while the phone is held upright for more than 3 s is no longer read as a finger on the
+  trigger when the phone turns back.
+- After **New session** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
 - Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
-  frame, or **Again** right after a drill.
+  frame, or **Again** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
+  does not press it.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
 
@@ -64,6 +68,8 @@ Page and project changes with no engine change (the engine version shown in Sett
 - A shot fired without rotation data is **Not measured** instead of Clean. It counts as a shot and is left out of the
   grades. The summary shows how many there were.
 - **Set downrange** does nothing without rotation data, and the line above it says why.
+- When the rotation data stops for more than 1 s, downrange is cleared, also when the phone sends nothing at all. A 180
+  alarm then ends with the finger on the frame. Tap **Set downrange** again when the data is back.
 
 ### Added
 - A phone that sends motion but no rotation is told that it may have no gyroscope.

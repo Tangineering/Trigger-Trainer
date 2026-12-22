@@ -285,6 +285,24 @@ const check = (name, cond, state) => {
     !s.paused && !s.armed && !(await rotateShown()), s);
   await backOnFrame();
   s = await st(); check('finger back on the frame re-arms', s.armed && s.onRest, s);
+  // Round 1 review: the finger stays on the glass through the whole hold and moves a little while the page is upright. The
+  // middle of the strip, in upright coordinates, lies in the trigger zone: it must not be read as the trigger on return.
+  {
+    const v0 = s.violations;
+    await page.setViewportSize({ width: H, height: W }); await stillFor(3400);
+    const up = [H - REST[1], REST[0], 1];                    // the same point of the glass, upright
+    await touch('touchMove', [up]); await touch('touchMove', [[up[0] + 1, up[1], 1]]); await motion(0, 0, 3);
+    const held = await st();
+    await page.setViewportSize({ width: W, height: H }); await motion(0, 0, 8); s = await st();
+    check('portrait for 3.4 s with a finger that never leaves the frame: back in landscape it is on the frame, no trigger, no alarm',
+      held.paused && held.portraitHeld && s.armed && s.onRest && !s.trig && !s.alarmActive && s.violations === v0, [held.paused, s]);
+    await page.setViewportSize({ width: H, height: W }); await stillFor(3400);
+    await touch('touchEnd', []); await touch('touchStart', [up]);     // lifted and put down again upright, same touch id
+    await page.setViewportSize({ width: W, height: H }); await motion(0, 0, 8); s = await st();
+    check('portrait: a finger put down upright is not taken for the old one on the frame', !s.paused && !s.armed && !s.trig && !s.alarmActive, s);
+    await touch('touchEnd', []); await backOnFrame(); s = await st();
+    check('portrait: ... lifted and put on the frame it counts', s.armed && s.onRest, s);
+  }
 
   // WQ-016 (D-71, D-72): the drawn trigger and rest zones are where the engine hit-tests them, in both hands;
   // the trigger zone carries a fixed TRIGGER_FWD_PX offset toward the muzzle.
@@ -2102,6 +2120,17 @@ const check = (name, cond, state) => {
     const sumText = await hp.textContent('#sumRows'), sumNote = await hp.textContent('#sumPlotNote');
     check('WQ-062: the summary has a row for the shot that was not measured, and the plot says so', /not measured, no motion data \(not graded below\)1/.test(sumText) && /1 of the last 2 shots/.test(sumNote), [sumText, sumNote]);
 
+    // The stream stops completely with the muzzle past the 180 limit (round 1 review): the alarm must not be stuck.
+    await load('ok'); await hframe(); await hp.click('#downrangeBtn'); await hrates('ok');
+    await hp.evaluate(() => { window.__spin = 150; });
+    for (let i = 0; i < 60 && (await look()).s.alarmReason !== '180'; i++) await hwait(50);
+    await hp.evaluate(() => { window.__spin = 0; }); await hrates('none'); h = await look();
+    const was180 = h.s.alarmReason === '180' && h.s.onRest;
+    await hwait(1300); h = await look();
+    check('WQ-062: motion stops completely during a 180 alarm: after 1 s downrange is lost and the alarm ends with the finger on the frame',
+      was180 && !h.s.refSet && !h.s.alarmActive && h.s.alarmSound === null && h.pill === 'WAITING FOR MOTION DATA', [was180, h]);
+    await htouch('touchEnd', []);
+
     // A phone with no gyroscope: null rates, live gravity.
     await load('null'); await hframe(); h = await look();
     check('WQ-062: null rates with live gravity, right after Start: not SAFE', h.s.armed && h.pill !== 'SAFE' && !/safe/.test(h.cls), h);
@@ -2827,14 +2856,17 @@ const check = (name, cond, state) => {
       q.ctx === 'running' && q.notice === null && q.s.alarmActive && q.s.alarmSound === 'move' && q.starts === n0 + 2, [n0, q]);
     check(`WQ-059: no burst: the output peak is the alarm's own level (${peak.toFixed(2)})`, peak > 0.05 && peak < 0.6, peak);
     await suspend(); await qp.waitForTimeout(100);
-    await qp.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await qp.waitForTimeout(300);
+    await qp.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await qp.waitForFunction(() => __audio.ctx.state === 'running' && window.__tdt().alarmSound, null, { timeout: 3000 }).catch(() => {});   // a busy PC resumes the sound late
+    await qp.waitForTimeout(100);
     q = await qlook();
     check('WQ-059: a return to the page (visibilitychange) also resumes; the alarm starts afresh', q.ctx === 'running' && q.s.alarmSound === 'move' && q.starts === n0 + 4 && q.notice === null, [n0, q]);
     await qtouch('touchStart', [REST]); await qp.waitForTimeout(600);
     q = await qlook();
     check('WQ-059: finger on the frame ends it: alarm off, OK tone (two sources)', !q.s.alarmActive && q.s.alarmSound === null && q.starts === n0 + 6 && await qp.evaluate(() => __audio.peak()) < 0.6, [n0, q]);
     await suspend(); await qp.waitForTimeout(50);
-    await qp.mouse.move(...MOUSE); await qp.mouse.down(); await qp.mouse.up(); await qp.waitForTimeout(200);
+    await qp.mouse.move(...MOUSE); await qp.mouse.down(); await qp.mouse.up();
+    await qp.waitForFunction(() => __audio.ctx.state === 'running', null, { timeout: 3000 }).catch(() => {});
     check('WQ-059: a mouse click resumes too', (await qlook()).ctx === 'running');
     check('WQ-059: no page errors in this section', errors.filter(e => e.startsWith('sound page')).length === 0, errors);
     await qtouch('touchEnd', []); await qp.close(); await qctx.close();
@@ -2851,7 +2883,8 @@ const check = (name, cond, state) => {
       window.__perm = 'granted'; window.__clicks = 0;
       DeviceMotionEvent.requestPermission = () => window.__perm === 'refuse' ? Promise.reject(new DOMException('gesture', 'NotAllowedError')) : Promise.resolve('granted');
       addEventListener('click', e => { if (e.isTrusted) window.__clicks++; }, true);
-      setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: 0, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })), 16);
+      window.__turn = 0;
+      setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: window.__turn, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })), 16);
     });
     await wp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
     await wp.evaluate(() => { try { localStorage.clear(); localStorage.setItem('tdt.drill', 'bill'); } catch (e) {} });
@@ -2864,9 +2897,9 @@ const check = (name, cond, state) => {
     let base = null;                                     // the finger that stays down
     const hold2 = async pt => { base = pt; await wtouch('touchStart', [pt]); await wwait(150); };
     const lift = async () => { base = null; await wtouch('touchEnd', []); await wwait(50); };
-    const tap2 = async (sel, slide = 0) => {
+    const tap2 = async (sel, slide = 0, ms = 40) => {
       const [x, y] = await at(sel);
-      await wtouch('touchStart', [base, [x, y, 7]]); await wwait(40);
+      await wtouch('touchStart', [base, [x, y, 7]]); await wwait(ms);
       if (slide) await wtouch('touchMove', [base, [x, y + slide, 7]]);
       await wtouch('touchEnd', [[x, y + slide, 7]]); await wwait(150);    // CDP: touchEnd names the point that lifts
     };
@@ -2877,6 +2910,13 @@ const check = (name, cond, state) => {
     await hold2(EDGE);
     await tap2('#howBtn'); await tap2('#tutNext'); w = await wst();
     check('WQ-060: start screen, one finger resting on the glass: How it works opens and Next moves exactly one step', w.tutorialOpen && w.tutorialStep === 2, w.tutorialStep);
+    { // A quick second tap, one-finger, right after a two-finger tap: the click guard of the first must not eat it.
+      const [x, y] = await at('#tutNext'), edge = base;
+      await wtouch('touchStart', [edge, [x, y, 7]]); await wtouch('touchEnd', [[x, y, 7]]); await wtouch('touchEnd', []);
+      await wp.touchscreen.tap(x, y); await wwait(100); w = await wst();
+      check('WQ-060: Next tapped beside a finger, that finger lifted, Next tapped again at once: two steps', w.tutorialStep === 4, w.tutorialStep);
+      await hold2(edge);
+    }
     await tap2('#tutSkip');
     await tap2('#drillBtn'); await tap2('#drillList .drillOpt[data-id="lowready"]'); await tap2('#drillList .drillOpt[data-id="bill"]');
     check('WQ-060: the drill list works too', (await wst()).pickerOpen && await wp.$eval('#drillList .sel', e => e.dataset.id) === 'bill');
@@ -2902,6 +2942,34 @@ const check = (name, cond, state) => {
       check('WQ-060: ... and Resume closes it', !(await shown('#settingsOv')) && !(await wst()).paused);
       await lift();
     }
+    // The tapping finger slides from the button onto the trigger, then the frame finger moves: the engine must not see it.
+    await hold2(REST);
+    { const [x, y] = await at('#gear'), near = [REST[0] + 1, REST[1], 1];
+      await wtouch('touchStart', [base, [x, y, 7]]); await wtouch('touchMove', [base, [TRG[0], TRG[1], 7]]);
+      await wtouch('touchMove', [near, [TRG[0], TRG[1], 7]]); await wwait(80); w = await wst();
+      const one = w.ignored === 0 && w.onRest && !w.trig;
+      await wtouch('touchEnd', [near]); await wtouch('touchMove', [[TRG[0] - 1, TRG[1], 7]]); await wwait(150); w = await wst();
+      check('WQ-060: a finger that started on a button and slid onto the trigger never reaches the engine, also after the frame finger lifts', one && !w.trig && w.ignored === 0 && !w.restContact, [one, w]);
+      await lift(); }
+    // The same when the button has left the page: the drill list is rebuilt on each choice.
+    await hold2(REST);
+    { await wp.$eval('#drillBtn', e => e.click()); await wwait(80);
+      const [x, y] = await at('#drillList .drillOpt[data-id="lowready"]');
+      await wtouch('touchStart', [base, [x, y, 7]]);
+      await wp.$eval('#drillList .drillOpt[data-id="bill"]', e => e.click());
+      await wp.$eval('#drillCancelBtn', e => e.click()); await wwait(80);
+      const near = [REST[0] + 1, REST[1], 1];
+      await wtouch('touchMove', [near, [TRG[0], TRG[1], 7]]); await wwait(80); w = await wst();
+      check('WQ-060: ... also when its button has left the page meanwhile', w.ignored === 0 && w.onRest && !w.trig, w);
+      await lift(); }
+    // A finger that rests on Set downrange beside the frame finger and lifts later is not a tap: the reference must not move.
+    await hold2(REST);
+    await wp.evaluate(() => { window.__turn = 60; }); await wwait(700); await wp.evaluate(() => { window.__turn = 0; }); await wwait(80);
+    { const d0 = (await wst()).dev180;
+      await tap2('#downrangeBtn', 0, 1000); w = await wst();
+      check('WQ-060: a second finger that rests 1 s on Set downrange and lifts does not set it again', d0 > 15 && Math.abs(w.dev180 - d0) < 1, [d0, w.dev180]);
+      await tap2('#downrangeBtn'); check('WQ-060: ... a tap does', (await wst()).dev180 < 1); }
+    await lift();
     // A slide off the button is not a tap, and a normal tap still fires once.
     await hold2(REST);
     await tap2('#gear', 40); check('WQ-060: a second finger that slides 40 px does not press the button', !(await shown('#settingsOv')));
@@ -2919,6 +2987,16 @@ const check = (name, cond, state) => {
     await tap2('#finishBtn'); check('WQ-060: Finish beside another finger', (await wst()).summaryOpen);
     await tap2('#sumBack'); check('WQ-060: Keep training beside another finger', !(await wst()).summaryOpen);
     await lift();
+
+    // A new engine must know a finger that stays down and sends nothing: New session and Start, then Start recording.
+    await hold2(REST);
+    for (const b of ['#gear', '#finishBtn', '#sumNew', '#startBtn']) await tap2(b);
+    await wwait(250); w = await wst();
+    check('WQ-060/WQ-065: frame finger held still, second finger taps New session and Start: the finger counts (armed, SAFE)', w.running && w.armed && w.onRest && w.shots === 0, w);
+    await lift(); await hold2(TRG);
+    await tap2('#gear'); await tap2('#recStart'); await wwait(250); w = await wst();
+    check('WQ-060/WQ-061: trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', w.recording && !w.paused && !!w.trig && w.alarmActive && w.alarmReason === 'move', w);
+    await lift(); await wp.click('#gear'); await wwait(80); await wp.click('#doneBtn');
 
     // Again on the drill results, with the finger that ended the drill still on the frame.
     await wtouch('touchStart', [REST]);
@@ -2957,6 +3035,11 @@ const check = (name, cond, state) => {
     const turn = async up => { await rp.setViewportSize(up ? { width: H, height: W } : { width: W, height: H }); };
     const rotate = () => rp.$eval('#rotateOv', e => getComputedStyle(e).display !== 'none');
     const onTop = sel => rp.$eval(sel, e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    // Straight after a load, so that the 3 s hold cannot be what shows the page.
+    await rp.click('#startBtn'); await rp.waitForTimeout(300);
+    const up0 = await rp.evaluate(() => ({ s: window.__tdt(), ms: performance.now() }));
+    check('WQ-063: Start tapped upright right after the load: the rotate page shows at once, not after the 3 s hold', await rotate() && up0.s.running && up0.s.paused && up0.ms < 2900, up0);
+    await rp.reload();
     await rp.waitForTimeout(3300);
     check('WQ-063: 390x844: the start screen is not covered, however long it stays upright', !(await rotate()) && await onTop('#startBtn'));
     await rp.click('#startBtn'); await rp.waitForTimeout(200);
@@ -3051,7 +3134,8 @@ const check = (name, cond, state) => {
     await ep.click('#startBtn'); await ewait(300);
     await ep.mouse.move(REST[0], REST[1]); await ep.mouse.down(); await ewait(150); e1 = await est();
     const g = await (await ep.$('#gear')).boundingBox();
-    await ep.mouse.move(g.x + g.width / 2, g.y + g.height / 2, { steps: 5 }); await ep.mouse.up(); await ewait(150);
+    // One step: no point on the way that leaves the strip.
+    await ep.mouse.move(g.x + g.width / 2, g.y + g.height / 2, { steps: 1 }); await ep.mouse.up(); await ewait(150);
     const e2 = await est();
     check('WQ-065: laptop demo: a mouse button released over the gear leaves no finger on the frame', e1.onRest && !e2.onRest && !e2.restContact && !(await ep.$eval('#settingsOv', e => e.classList.contains('show'))), [e1.onRest, e2]);
     check('WQ-065: no page errors in this section', errors.filter(e => e.startsWith('clean-up page')).length === 0, errors);
