@@ -39,6 +39,8 @@ Page and project changes with no engine change (the engine version shown in Sett
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
 ### Fixed
+- Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
+  frame, or **Again** right after a drill.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
 

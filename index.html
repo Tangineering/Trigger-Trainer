@@ -140,6 +140,7 @@
   .ov p, .ov li { font-size: 14px; line-height: 1.45; color: #cfd4d9; }
   .ov p.tip { font-size: 12px; color: var(--muted); margin-top: 14px; }
   .ov p.tip a { color: inherit; text-decoration: underline; }
+  #startNote { color: var(--warn); font-weight: 600; margin: 0 0 12px; }
   .ov ol { padding-left: 20px; margin: 6px 0; }
   .btn { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
          background: #262a30; color: var(--ink); cursor: pointer; }
@@ -323,6 +324,7 @@
       <button class="btn primary" id="startBtn">Start</button>
       <button class="btn" id="startSettingsBtn">Settings</button>
     </div>
+    <p id="startNote" role="alert" hidden>Lift the other fingers, then tap <b>Start</b> with one finger.</p>
     <p class="tip">Free to use. If you want to support this work, <a href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">buy Ricky a coffee</a>. <a href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
     <p class="tip" id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
     <p class="tip" id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
@@ -504,6 +506,55 @@ const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent)
 const $ = id => document.getElementById(id);
 const stage = $('stage'), statusEl = $('status');
 const now = () => TDT.rt(performance.now());
+
+/* ======================= buttons (WQ-060) ======================= */
+// Every button of the page is bound with onTap(). A browser sends no click for a finger that taps while another finger
+// touches the screen (index finger on the frame, grip fingers on the glass), so such a tap is taken from its touchend.
+// A tap with one finger, the mouse, the keyboard and a screen reader keep the browser's own click: that is the event
+// Safari surely accepts for the motion permission and the sound. fn gets { multi }: true for a tap beside another finger.
+// Touch events and not pointer events: a touch stays with the button it started on, and Safari grants nothing on pointerup.
+const TAP_SLOP_PX = 15, TAP_CLICK_GUARD_MS = 500;
+const taps = new WeakMap(), presses = new Map();       // button -> its handler; touch id -> the press in progress
+function onTap(el, fn) {
+  const b = { fn, firedAt: 0 };
+  taps.set(el, b);
+  el.addEventListener('click', e => {                  // detail is 0 for the keyboard and el.click()
+    if (e.detail && Date.now() - b.firedAt < TAP_CLICK_GUARD_MS) return;   // this tap was taken at its touchend
+    fn({ multi: false });
+  });
+}
+const isUi = t => !!(t && t.closest && t.closest('.ui'));
+// Ids of the touches that started on a button or an overlay: they never reach the engine, wherever they move and also
+// when the button has left the page meanwhile (the drill list is rebuilt on each choice).
+const uiTouches = new Set();
+const isUiTouch = tc => uiTouches.has(tc.identifier) || isUi(tc.target);
+document.addEventListener('touchstart', e => {
+  if (e.touches.length === e.changedTouches.length) { uiTouches.clear(); presses.clear(); }   // no older finger is down
+  for (const tc of e.changedTouches) {
+    if (isUi(tc.target)) uiTouches.add(tc.identifier); else uiTouches.delete(tc.identifier);
+    const el = tc.target.closest && tc.target.closest('button');
+    if (el && taps.has(el)) presses.set(tc.identifier, { el, x: tc.clientX, y: tc.clientY, multi: false });
+  }
+  if (e.touches.length > 1) presses.forEach(p => { p.multi = true; });
+}, { capture: true, passive: true });
+document.addEventListener('touchmove', e => {          // a slide is a scroll or a change of mind, not a tap
+  for (const tc of e.changedTouches) {
+    const p = presses.get(tc.identifier);
+    if (p && Math.hypot(tc.clientX - p.x, tc.clientY - p.y) > TAP_SLOP_PX) presses.delete(tc.identifier);
+  }
+}, { capture: true, passive: true });
+document.addEventListener('touchcancel', e => { for (const tc of e.changedTouches) presses.delete(tc.identifier); }, { capture: true, passive: true });
+document.addEventListener('touchend', e => {
+  for (const tc of e.changedTouches) {
+    const p = presses.get(tc.identifier);
+    presses.delete(tc.identifier);
+    if (!p || !p.multi || p.el.disabled || !p.el.isConnected) continue;
+    if (e.cancelable) e.preventDefault();              // no click after it
+    const b = taps.get(p.el);
+    b.firedAt = Date.now();
+    b.fn({ multi: true });
+  }
+}, { capture: true, passive: false });
 
 /* ======================= audio ======================= */
 // The phone can take the sound away (a call, Siri, the lock screen): the context is then 'suspended' or 'interrupted'
@@ -816,7 +867,7 @@ function renderPicker() {
     const b = document.createElement('button');
     b.className = 'btn drillOpt' + (m.id === pickerHi ? ' sel' : ''); b.type = 'button'; b.dataset.id = m.id;
     b.innerHTML = `<b>${m.name}</b><br><small>${m.sub}</small>`;
-    b.addEventListener('click', () => { pickerHi = m.id; renderPicker(); });
+    onTap(b, () => { pickerHi = m.id; renderPicker(); });
     return b;
   }));
   const m = drillMode(pickerHi) || DRILL_MODES[0];
@@ -1081,7 +1132,6 @@ function onMotion(e) {
   engine.motion(m);
   logRow(TDT.packMotion(m));
 }
-const isUi = t => t && t.closest && t.closest('.ui');
 let curTouches = [], mousePt = null, mouseDown = false;
 function feedTouches() {
   const t = now();
@@ -1092,9 +1142,9 @@ function feedTouches() {
   logRow(TDT.packTouches(t, list, vw, vh));
 }
 function onTouch(e) {
-  if (isUi(e.target)) return;
+  if (isUi(e.target) || Array.from(e.changedTouches).every(isUiTouch)) return;
   e.preventDefault();
-  curTouches = Array.from(e.touches).filter(tc => !isUi(tc.target)).map(TDT.fromTouch);
+  curTouches = Array.from(e.touches).filter(tc => !isUiTouch(tc)).map(TDT.fromTouch);
   feedTouches();
 }
 // Mouse fallback so the page can be demonstrated on a laptop (no motion sensors there).
@@ -1425,20 +1475,21 @@ function bindSettings() {
   ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); renderStats(); }));
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
-  $('axisZero').addEventListener('click', () => { axisZero = { h: engine.state.aimH, v: engine.state.aimV }; });
-  $('resetStats').addEventListener('click', () => { engine.resetStats(); sessionT0 = running ? now() : 0; renderStats(); drawTarget(engine.state); });
-  $('resetDefaults').addEventListener('click', () => { S = Object.assign({}, DEFAULTS); clearSaved(); setShotFlash(true); newEngine(); if (running) beginDrillRun(now()); buildSettings(); Snd.setVolume(S.volume); layout(); });
+  onTap($('axisZero'), () => { axisZero = { h: engine.state.aimH, v: engine.state.aimV }; });
+  onTap($('resetStats'), () => { engine.resetStats(); sessionT0 = running ? now() : 0; renderStats(); drawTarget(engine.state); });
+  onTap($('resetDefaults'), () => { S = Object.assign({}, DEFAULTS); clearSaved(); setShotFlash(true); newEngine(); if (running) beginDrillRun(now()); buildSettings(); Snd.setVolume(S.volume); layout(); });
 
   $('recLabel').innerHTML = DRILLS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
   const showHint = () => { $('recHint').textContent = (DRILLS.find(d => d.id === $('recLabel').value) || {}).hint || ''; };
   $('recLabel').addEventListener('change', showHint); showHint();
-  $('recStart').addEventListener('click', async () => {
-    if (!running) await start();
+  onTap($('recStart'), async tap => {
+    if (!running) await start(tap);
+    if (!running) { closeSettings(); $('startOv').classList.add('show'); return; }   // Start asked for one finger
     startRecording();
     closeSettings();
   });
-  $('recSave').addEventListener('click', () => saveRecording(lastRec));
-  $('recPill').addEventListener('click', () => stopRecording(true));
+  onTap($('recSave'), () => saveRecording(lastRec));
+  onTap($('recPill'), () => stopRecording(true));
 }
 function renderLive() {
   const s = engine.state;
@@ -1488,10 +1539,15 @@ function registerOffline() {
 }
 function offlineReady() { try { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (e) { return false; } }
 function renderVersionLine() { $('versionLine').textContent = `Engine ${TDT.VERSION}` + (offlineReady() ? ' · offline ready' : ''); }
-async function start() {
+async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
+  $('startNote').hidden = true;
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+    try { await DeviceMotionEvent.requestPermission(); } catch (e) {
+      // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
+      // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
+      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; return; }
+    }
   }
   bindMotion();
   if (document.documentElement.requestFullscreen) {
@@ -1543,8 +1599,8 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('resize', layout);
 if (screen.orientation) screen.orientation.addEventListener('change', layout);
 
-$('startBtn').addEventListener('click', start);
-$('downrangeBtn').addEventListener('click', () => {
+onTap($('startBtn'), start);
+onTap($('downrangeBtn'), () => {
   Snd.init(); Snd.resume();
   const t = now();
   if (engine.setDownrange(t) === false) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data (#dirLine says so)
@@ -1755,18 +1811,18 @@ function renderTutorial() {
 function openTutorial() { tutStep = 1; renderTutorial(); $('tutorialOv').classList.add('show'); try { $('tutorialOv').focus({ preventScroll: true }); } catch (e) {} }
 function closeTutorial() { stopHearSound(); tutStep = 0; $('tutorialOv').classList.remove('show'); }
 function tutGo(d) { stopHearSound(); tutStep = Math.max(1, Math.min(TUT_N, tutStep + d)); renderTutorial(); }
-$('howBtn').addEventListener('click', openTutorial);
-$('tutSkip').addEventListener('click', closeTutorial);
-$('tutBack').addEventListener('click', () => tutGo(-1));
-$('tutNext').addEventListener('click', () => {
+onTap($('howBtn'), openTutorial);
+onTap($('tutSkip'), closeTutorial);
+onTap($('tutBack'), () => tutGo(-1));
+onTap($('tutNext'), tap => {
   if (tutStep < TUT_N) return tutGo(1);
-  start();                                          // same as #startBtn: audio unlock and motion permission in this tap
+  start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
   closeTutorial();
 });
 bindTestSound($('tutHear'));
-$('startSettingsBtn').addEventListener('click', openSettings);
-$('gear').addEventListener('click', openSettings);
-$('doneBtn').addEventListener('click', () => { closeSettings(); if (!running) { buildSettings(); $('startOv').classList.add('show'); } });
+onTap($('startSettingsBtn'), openSettings);
+onTap($('gear'), openSettings);
+onTap($('doneBtn'), () => { closeSettings(); if (!running) { buildSettings(); $('startOv').classList.add('show'); } });
 
 /* ======================= session summary ======================= */
 function showSummary() {
@@ -1802,30 +1858,30 @@ function showSummary() {
   const plotted = engine.state.shots.filter(x => x.motion).length;
   $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
 }
-$('finishBtn').addEventListener('click', () => {
+onTap($('finishBtn'), () => {
   closeSettings();                                  // opening settings already stopped any recording
   showSummary();
 });
-$('sumBack').addEventListener('click', () => {
+onTap($('sumBack'), () => {
   $('summaryOv').classList.remove('show');
   if (!running) $('startOv').classList.add('show');
 });
-$('sumNew').addEventListener('click', () => {
+onTap($('sumNew'), () => {
   engine.resetStats(); sessionT0 = 0; renderStats(); drawTarget(engine.state);
   $('summaryOv').classList.remove('show');
   classCode = '';                                 // D-139: a new session drops the class code (Change drill keeps it)
   leaveToStart();
 });
-$('drillBtn').addEventListener('click', openPicker);
-$('drillChoose').addEventListener('click', () => {
+onTap($('drillBtn'), openPicker);
+onTap($('drillChoose'), () => {
   if (drillMode(pickerHi)) drillSel = pickerHi;
   try { localStorage.setItem(DRILL_KEY, drillSel); } catch (e) {}
   if (pickerHi === 'lowready') classCode = cleanCode($('classCode').value);   // field shown only for Low Ready; in memory (D-139)
   renderDrillBtn(); closePicker();
 });
-$('drillCancelBtn').addEventListener('click', closePicker);
-$('drillAgain').addEventListener('click', () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
-$('drillChange').addEventListener('click', () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
+onTap($('drillCancelBtn'), closePicker);
+onTap($('drillAgain'), () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
+onTap($('drillChange'), () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
 
 renderVersionLine();
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', renderVersionLine); } catch (e) {}

@@ -2819,6 +2819,106 @@ const check = (name, cond, state) => {
     await qtouch('touchEnd', []); await qp.close(); await qctx.close();
   }
 
+  // WQ-060: a browser sends no click for a tap made while another finger touches the screen. Every button must still work
+  // then, once per tap, and the tapping finger must never reach the engine. Real multi-touch over CDP; F is the finger
+  // that stays down (on the frame, or on the grip), 7 the tapping one.
+  {
+    const wctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true });
+    const wp = await wctx.newPage();
+    wp.on('pageerror', e => errors.push('two-finger page: ' + e.message));
+    await wp.addInitScript(() => {
+      window.__perm = 'granted'; window.__clicks = 0;
+      DeviceMotionEvent.requestPermission = () => window.__perm === 'refuse' ? Promise.reject(new DOMException('gesture', 'NotAllowedError')) : Promise.resolve('granted');
+      addEventListener('click', e => { if (e.isTrusted) window.__clicks++; }, true);
+      setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: 0, beta: 0, gamma: 0 }, acceleration: { x: 0, y: 0, z: 0 }, interval: 16 })), 16);
+    });
+    await wp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+    await wp.evaluate(() => { try { localStorage.clear(); localStorage.setItem('tdt.drill', 'bill'); } catch (e) {} });
+    await wp.reload();
+    const wcdp = await wctx.newCDPSession(wp);
+    const wtouch = (type, pts) => wcdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 12, radiusY: 12 })) });
+    const wst = () => wp.evaluate(() => window.__tdt());
+    const wwait = ms => wp.waitForTimeout(ms);
+    const at = async sel => { await wp.$eval(sel, e => e.scrollIntoView({ block: 'center' })); const bb = await (await wp.$(sel)).boundingBox(); return [bb.x + bb.width / 2, bb.y + bb.height / 2]; };
+    let base = null;                                     // the finger that stays down
+    const hold2 = async pt => { base = pt; await wtouch('touchStart', [pt]); await wwait(150); };
+    const lift = async () => { base = null; await wtouch('touchEnd', []); await wwait(50); };
+    const tap2 = async (sel, slide = 0) => {
+      const [x, y] = await at(sel);
+      await wtouch('touchStart', [base, [x, y, 7]]); await wwait(40);
+      if (slide) await wtouch('touchMove', [base, [x, y + slide, 7]]);
+      await wtouch('touchEnd', [[x, y + slide, 7]]); await wwait(150);    // CDP: touchEnd names the point that lifts
+    };
+    const shown = id => wp.$eval(id, e => e.classList.contains('show'));
+    const GRIP = [60, H - 40, 1], EDGE = [6, H / 2, 1];
+    let w;
+
+    await hold2(EDGE);
+    await tap2('#howBtn'); await tap2('#tutNext'); w = await wst();
+    check('WQ-060: start screen, one finger resting on the glass: How it works opens and Next moves exactly one step', w.tutorialOpen && w.tutorialStep === 2, w.tutorialStep);
+    await tap2('#tutSkip');
+    await tap2('#drillBtn'); await tap2('#drillList .drillOpt[data-id="lowready"]'); await tap2('#drillList .drillOpt[data-id="bill"]');
+    check('WQ-060: the drill list works too', (await wst()).pickerOpen && await wp.$eval('#drillList .sel', e => e.dataset.id) === 'bill');
+    await tap2('#drillChoose'); check('WQ-060: ... and Choose', !(await wst()).pickerOpen);
+    await wp.evaluate(() => { window.__perm = 'refuse'; });
+    await tap2('#startBtn'); w = await wst();
+    check('WQ-060: Start beside another finger with the motion permission refused for lack of a tap: stays here and says so', !w.running && await wp.$eval('#startNote', e => !e.hidden && /one finger/.test(e.textContent)), w.running);
+    await wp.evaluate(() => { window.__perm = 'granted'; });
+    await tap2('#startBtn'); await wwait(300); w = await wst();
+    check('WQ-060: Start beside another finger starts the trainer, with sound and fullscreen (user activation kept)',
+      w.running && !w.soundOff && await wp.$eval('#startNote', e => e.hidden) && await wp.evaluate(() => !!document.fullscreenElement), w);
+    await lift();
+
+    for (const [name, pt] of [['frame', REST], ['grip', GRIP]]) {
+      await hold2(pt);
+      const c0 = await wp.evaluate(() => window.__clicks);
+      await tap2('#downrangeBtn'); w = await wst();
+      check(`WQ-060: finger on the ${name}, second finger taps Set downrange: set, with no browser click`, w.refSet && await wp.evaluate(() => window.__clicks) === c0, w.refSet);
+      check(`WQ-060: ... the tapping finger never reaches the engine; the ${name} finger is unchanged`, w.ignored === 0 && !w.trig && w.onRest === (name === 'frame'), w);
+      await tap2('#gear'); w = await wst();
+      check(`WQ-060: finger on the ${name}, second finger taps the gear: Settings opens and pauses`, await shown('#settingsOv') && w.paused, w.paused);
+      await tap2('#doneBtn');
+      check('WQ-060: ... and Resume closes it', !(await shown('#settingsOv')) && !(await wst()).paused);
+      await lift();
+    }
+    // A slide off the button is not a tap, and a normal tap still fires once.
+    await hold2(REST);
+    await tap2('#gear', 40); check('WQ-060: a second finger that slides 40 px does not press the button', !(await shown('#settingsOv')));
+    await lift();
+    { const [x, y] = await at('#gear'); await wp.touchscreen.tap(x, y); await wwait(150); check('WQ-060: one-finger tap on the gear works as before', await shown('#settingsOv')); }
+    await wp.focus('#doneBtn'); await wp.keyboard.press('Enter'); await wwait(100);
+    check('WQ-060: the keyboard still presses a button', !(await shown('#settingsOv')));
+
+    // REC and Finish / Keep training with a finger down.
+    await wp.evaluate(() => { navigator.canShare = undefined; });
+    await wp.click('#gear'); await wp.click('#recStart'); await wwait(150);
+    await hold2(REST);
+    const [wdl] = await Promise.all([wp.waitForEvent('download'), tap2('#recPill')]);
+    check('WQ-060: finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(wdl.suggestedFilename()) && !(await wst()).recording && await shown('#settingsOv'));
+    await tap2('#finishBtn'); check('WQ-060: Finish beside another finger', (await wst()).summaryOpen);
+    await tap2('#sumBack'); check('WQ-060: Keep training beside another finger', !(await wst()).summaryOpen);
+    await lift();
+
+    // Again on the drill results, with the finger that ended the drill still on the frame.
+    await wtouch('touchStart', [REST]);
+    for (let i = 0; i < 100 && (await wst()).drill.phase !== 'live'; i++) await wwait(50);
+    for (let i = 0; i < 6; i++) {
+      await wtouch('touchEnd', []); await wtouch('touchStart', [TRG]); await wwait(50);
+      for (const dx of [25, 50, 70]) { await wtouch('touchMove', [[TRG[0] - dx, TRG[1], 2]]); await wwait(20); }
+      await wwait(30);
+    }
+    await wtouch('touchEnd', []); await hold2(REST); await wwait(200); w = await wst();
+    check('WQ-060: a Bill Drill run ended with the finger on the frame', w.drillResOpen && w.drillRuns === 1, w.drill);
+    await tap2('#drillAgain'); w = await wst();
+    check('WQ-060: Again with the finger still on the frame starts one new run', !w.drillResOpen && !w.paused && w.drill.phase === 'standby' && w.drillRuns === 1, w);
+    check('WQ-060: every button of the page goes through the shared handler (hold-to-hear buttons excepted)', await wp.evaluate(async () => {
+      const src = [...document.scripts].map(x => x.textContent).join('\n');
+      return [...document.querySelectorAll('button[id]')].filter(b => !['testSoundStart', 'testSoundSettings', 'tutHear'].includes(b.id)).every(b => src.includes(`onTap($('${b.id}')`));
+    }));
+    check('WQ-060: no page errors in this section', errors.filter(e => e.startsWith('two-finger page')).length === 0, errors);
+    await lift(); await wp.close(); await wctx.close();
+  }
+
   check('no page errors', errors.length === 0, errors);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : '\nall passed');
