@@ -122,7 +122,8 @@ python scripts/wq.py check             # queue invariants; also: next, claim, un
   commit the result. The tests fail without it. Do not edit the file list in `sw.js` by hand.
 - Add lines under `[Unreleased]` in `CHANGELOG.md` in the same commit as a `VERSION` bump. Write them for users, in the
   words of `docs/CLASS_USE.md`, without WQ numbers.
-- Never push a tag. The owner tags `vX.Y.Z` on `main` after the merge.
+- Never push a tag, never move `release` and never start the workflow **release**. The owner starts it; it runs the
+  tests, moves `release` and sets the tag (`docs/RELEASE.md`).
 - Keep defaults conservative for beginners. Ricky tunes them in class through Settings.
 - Write short commit messages in the imperative. Put one logical change in each commit.
 
@@ -159,6 +160,6 @@ docs/PLAN_2026-12-22.md   the accepted restructure plan; docs/review-2026-12-22/
 docs/PROPOSAL_2026-10-20.md, docs/axis-estimate-2026-10-20.txt    rationale and output of the axis-order work
 docs/mockups/, docs/screenshots/    design mockups; screenshots for each item and for the README
 .claude/skills/           work-queue-add, work-queue-run, orchestrated-feature
-.github/                  test workflow, bug report template, funding link
+.github/                  test and release workflows, bug report template, funding link
 README.md, CHANGELOG.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, LICENSE
 ```

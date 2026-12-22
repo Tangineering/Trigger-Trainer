@@ -36,3 +36,14 @@ test('new files', () => {                                  // the page will be s
   check('the links get the number, in the style sheet too', read('index.html', root).includes('js/a.js?v=2.3.4') && read('css/a.css', root).includes('url("../img/a.svg?v=2.3.4")'));
   check('the script gets its last line', read('js/a.js', root).trimEnd().split('\n').pop().includes("['js/a.js'] = '2.3.4'"));
 });
+
+test('release workflow', () => {                           // the public page changes only after every suite has passed
+  const w = read('.github/workflows/release.yml'), tests = read('.github/workflows/test.yml');
+  const job = name => (w.split(new RegExp(`^  ${name}:\\n`, 'm'))[1] || '').split(/^  \w+:\n/m)[0];
+  check('it starts by hand only', /^on:\n  workflow_dispatch:\n/m.test(w) && !/^  (push|schedule|pull_request|workflow_run):/m.test(w));
+  check('the tests are the jobs of test.yml', /uses: \.\/\.github\/workflows\/test\.yml/.test(job('tests')) && /^  workflow_call:/m.test(tests));
+  check('publishing waits for the tests, and the tests for the check of the request', /needs: tests\n/.test(job('publish')) && /needs: ready\n/.test(job('tests')));
+  check('only the job that publishes may write, and nothing is forced', /contents: write/.test(job('publish')) && (w.match(/: write/g) || []).length === 2 && !/--force|push -f/.test(w));
+  const groups = [...tests.matchAll(/--group (\w+)/g)].map(m => m[1]).sort().join();
+  check('test.yml runs every group of the runner', groups === 'browser,node,realtime,webkit', groups);
+});

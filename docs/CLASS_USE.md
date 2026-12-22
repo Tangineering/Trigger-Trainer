@@ -10,7 +10,7 @@
 - A phone keeps only the settings that were changed on it; every other setting follows the current version of the page.
   **Restore defaults** (Settings) removes all changes on that phone; the shots and downrange stay.
 - WQ-046: the public page follows the `release` branch; `main` is the development branch. Work merged to `main` reaches
-  students only after the owner's phone check and `git push origin main:release`.
+  students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
 
 ## Student setup (about 1 minute)
 1. Open the link, tap **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note

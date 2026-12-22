@@ -1,0 +1,91 @@
+# Publishes a release: tests first, then the branch `release` and the tag (WQ-069, D-162). docs/RELEASE.md has the steps.
+# It starts only by hand: Actions > release > Run workflow, or `gh workflow run release.yml`.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: 'Release number, as on the start screen (for example 1.2.0)'
+        required: true
+        type: string
+      phone_check:
+        description: 'The phone check of docs/PHONE_CHECK.md is done for this commit, on an iPhone and an Android phone'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Fails in seconds, before the tests start, when something is missing.
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the request
+        env:
+          NUMBER: ${{ inputs.number }}
+          PHONE_CHECK: ${{ inputs.phone_check }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [ "$PHONE_CHECK" = true ] || stop "The phone check is not confirmed."
+          case "$GITHUB_REF" in refs/heads/main|refs/heads/return-*) ;; *) stop "Start the workflow from main, or from a return-* branch.";; esac
+          node scripts/stamp.js --check || stop "The files of the site do not agree."
+          have=$(node -p "require('./package.json').version")
+          [ "$NUMBER" = "$have" ] || stop "The files carry the number $have, not $NUMBER."
+          if git rev-parse -q --verify "refs/tags/v$NUMBER" >/dev/null; then stop "The number $NUMBER is already used."; fi
+          grep -qF "## [$NUMBER]" CHANGELOG.md || stop "CHANGELOG.md has no section [$NUMBER]."
+          git merge-base --is-ancestor origin/release HEAD || stop "The branch release holds commits that this commit does not have."
+
+  tests:
+    needs: ready
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # The tested commit, not the newest one. Both or neither; without force, so release only moves forward.
+      - name: Move the branch release and set the tag
+        env:
+          NUMBER: ${{ inputs.number }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a "v$NUMBER" -m "Release $NUMBER" "$GITHUB_SHA"
+          git push --atomic origin "$GITHUB_SHA:refs/heads/release" "refs/tags/v$NUMBER"
+      # A push with GITHUB_TOKEN does not start a Pages build, so ask for one (sources: docs/RELEASE.md).
+      - name: Start the Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Wait until the public page is the new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          for i in $(seq 60); do
+            if curl -fsS "${site%/}/sw.js?check=$GITHUB_RUN_ID-$i" -o /tmp/sw.js && cmp -s /tmp/sw.js sw.js; then echo "$site is the new release"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::release and the tag are set, but $site does not show the release yet. See 'If the page does not change' in docs/RELEASE.md."
+          exit 1
