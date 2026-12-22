@@ -7,21 +7,28 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the previous one.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The required check of the branch protection (WQ-047): keep this name. Everything that needs no browser.
   replay:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Replay every recording
-        run: node tests/replay.js
+      - name: Recordings and engine rules
+        run: node tests/run.js --group node
 
-  # Browser suites (WQ-049). Not yet a required check: branch protection (WQ-047)
-  # requires only `replay` until `browser` has a record of green runs.
+  # The page (WQ-049, WQ-066). Not yet required: branch protection waits for a record of green runs.
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,7 +39,34 @@ jobs:
         run: npm install
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Smoke suite
-        run: node tests/smoke.js
-      - name: Roundtrip suite
-        run: node tests/roundtrip.js
+      - name: Page tests in Chromium
+        run: node tests/run.js --group realtime --group browser
+      - name: Keep the pictures of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-browser-tests
+          path: test-results/
+          if-no-files-found: ignore
+
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Screens in WebKit
+        run: node tests/run.js --group webkit
+      - name: Keep the pictures of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-webkit-tests
+          path: test-results/
+          if-no-files-found: ignore

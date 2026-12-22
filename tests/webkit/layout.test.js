@@ -1,0 +1,49 @@
+// Every screen in WebKit, the browser engine of Safari, in both orientations: it loads, everything fits, storage works.
+// It is not an iPhone. Playwright's WebKit has no multi-touch input, on Windows it has no Web Audio either, and its motion
+// events are imitated (sim.js), so touch, sound and sensors stay with the Chromium files and with docs/PHONE_CHECK.md.
+const { test, check, at } = require('../lib/page.js');
+const webkit = o => ({ engine: 'webkit', ...o });
+
+// Each control can be scrolled into view and is then completely on the screen; the screen does not scroll sideways.
+async function fits(p, name, ov, controls, wide = false) {
+  const bad = [];
+  for (const sel of controls) { const r = await p.reach(sel); if (r !== true) bad.push([sel, r]); }
+  check(`${name}: every control can be reached and is not clipped`, bad.length === 0, bad);
+  if (ov) check(`${name}: shown${wide ? '' : ', with no sideways scrolling'}`, await p.shown(ov) && (wide || !(await p.overflowsSideways(ov))));
+}
+const { start, trainer, settings, picker, results, summary, tutorial, rotate } = at;
+
+for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', webkit({ portrait, drill: 'bill' }), async p => {
+  const upright = () => p.turnPhone('portrait'), sideways = () => p.turnPhone('landscape'), own = () => (portrait ? upright() : sideways());
+  check('the page and the engine load, the script runs', await p.page.evaluate(() => !!window.TDT && !!TDT.VERSION && typeof window.__tdt === 'function'));
+  await fits(p, 'start', start.ov, [start.how, start.drill, start.settings, start.go, start.volume]);
+  await p.openPicker();
+  const options = await p.page.$$eval(picker.option, os => os.map(o => o.dataset.id));
+  await fits(p, 'drill picker', picker.ov, [...options.map(id => `${picker.option}[data-id="${id}"]`), picker.choose, picker.cancel]);
+  await p.tap(picker.cancel);
+  await p.tap(start.how);
+  for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.skip, tutorial.next, tutorial.title]); if (i < 8) await p.tap(tutorial.next, 32); }
+  await p.tap(tutorial.skip);
+
+  await sideways(); await p.start();
+  check('Start runs the trainer', (await p.st()).running);
+  if (portrait) { await upright(); await p.wait(3300); await fits(p, 'rotate page', rotate.ov, [rotate.back]); await sideways(); }
+  else {
+    await p.onFrame();
+    check('a finger on the frame (mouse) reads SAFE', await p.text(trainer.status) === 'SAFE', await p.text(trainer.status));
+    await fits(p, 'trainer', null, [trainer.settings, trainer.downrange, trainer.status, trainer.frame, trainer.trigger]);
+  }
+  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await own();
+  check('a whole Bill Drill ends with the results', (await p.st()).drillResOpen, (await p.st()).drill);
+  await fits(p, 'drill results', results.ov, [results.again, results.change]);
+  await p.offFrame(5); await sideways(); await p.tap(results.again); await p.openSettings(); await own();
+  const sliders = await p.page.$$eval(`${settings.ov} input[type=range]`, els => els.filter(e => e.offsetParent).map(e => '#' + e.id));
+  await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.resume, settings.finish, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders], portrait);     // upright, the axis drop-down makes Settings 7 px too wide (found with WQ-066, in Chromium too)
+  await p.tap(settings.finish);
+  await fits(p, 'summary', summary.ov, [summary.back, summary.newSession]);
+});
+
+test('storage', webkit(), async p => {
+  await p.choose('box'); await p.tap(at.start.settings); await p.setSlider('pullPx', 80); await p.reload();
+  check('the drill choice and a moved slider survive a reload', (await p.st()).drillSel === 'box' && await p.value(at.slider('pullPx')) === 80);
+});

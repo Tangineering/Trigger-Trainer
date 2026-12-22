@@ -1,0 +1,84 @@
+// Bill Drill on the page: the drill line, the results, Again, Change drill and the cancel note. Rules: tests/engine/drills.test.js.
+const { test, check, at } = require('../lib/page.js');
+const secs = ms => (ms / 1000).toFixed(2) + ' s';
+const FRAME_MS = 17;                                      // a time that the page shows is one frame old at most
+
+test('a clean run', { drill: 'bill' }, async p => {
+  await p.start(); await p.observe();
+  let d = await p.st();
+  check('after Start the drill is in standby with no shots', d.drill && d.drill.id === 'bill' && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drillRuns === 0, d);
+  const wait = await p.drillLine();
+  check('the drill line names Bill Drill and the wait for the beep', /Bill Drill/.test(wait) && /beep/i.test(wait), wait);
+  await p.wait(1300); d = await p.st();
+  check('1.3 s with no finger on the frame: still standby, no beep, not armed (the delay has not started)', d.drill.phase === 'standby' && !d.armed && !d.drill.dueSet, d);
+  await p.onFrame(1); d = await p.live();
+  let o = await p.seen(); const gap = o.at('beep') - o.at('rest');
+  check('beep 1000-4000 ms (+ one frame) after THAT arming (first touch, after the 1.3 s wait), from page timestamps', d.drill.phase === 'live' && gap >= 1000 - FRAME_MS && gap <= 4000 + FRAME_MS, gap);
+  check('the drill line changed at the beep ("Go")', /go/i.test(await p.drillLine()), await p.drillLine());
+  for (let i = 1; i <= 6; i++) {
+    await p.press(); d = await p.st();
+    if (i < 6) check(`after press ${i} the drill has ${i} shot${i > 1 ? 's' : ''} and is live`, d.drill.phase === 'live' && d.drill.shots === i, d);
+  }
+  check('after the sixth shot the phase is finishing, no results yet', d.drill.phase === 'finishing' && d.drill.shots === 6 && !d.drillResOpen && !d.alarmActive, d);
+  check('the drill line asks for the finger back on the frame', /finger/i.test(await p.drillLine()), await p.drillLine());
+  await p.onFrame(4); d = await p.st();
+  check('finger back on the frame ends the run: results open, 1 run, engine paused', d.drillResOpen && d.drillRuns === 1 && d.paused && d.drill.phase === 'ended', d);
+  const rows = await p.rows(), res = d.drill.result;
+  check('results table has First shot, Splits and Total with 2-decimal seconds', /^\d+\.\d\d s$/.test(rows.of('First shot')) && /^\d*\.\d\d( · \d*\.\d\d){4} s$/.test(rows.of('Splits')) && /^\d+\.\d\d s$/.test(rows.of('Total')), rows);
+  check('results table has no Early or With alarm row after a clean run', !rows.some(r => /Early|With alarm/.test(r[0])), rows);
+  o = await p.seen(); const shots = o.all('shot').map(e => e.n), beep = o.at('beep');
+  check('first shot, splits and total are within one frame of the frames that showed them', shots.length === 6 && res.splits.length === 5 && res.shots.length === 6 &&
+    Math.abs(res.first - (shots[0] - beep)) <= FRAME_MS && Math.abs(res.total - (shots[5] - beep)) <= FRAME_MS && res.splits.every((x, i) => Math.abs(x - (shots[i + 1] - shots[i])) <= FRAME_MS), [res, shots, beep]);
+  check('the shown First shot / Total match the result in seconds', rows.of('First shot') === secs(res.first) && rows.of('Total') === secs(res.total), rows);
+  check('the clean run has no early shot and is not marked with an alarm', res.first > 0 && res.early === 0 && res.withAlarm === false && res.alarms === 0, res);
+  check('Best clean total this session equals this run (first clean run)', rows.of('Best clean total this session') === secs(res.total), rows);
+  await p.shoot('wq-027', 'results-landscape');
+  for (const to of ['landscape', 'portrait']) {
+    await p.turnPhone(to); const r = [await p.reach(at.results.again), await p.reach(at.results.change)];
+    check(`Again and Change drill are inside the viewport on the results, ${to}`, r.every(x => x === true), r);
+  }
+  await p.shoot('wq-027', 'results-portrait'); await p.turnPhone('landscape');
+
+  await p.again(); d = await p.st();
+  check('Again hides the results and starts a new run in standby; the run count stays 1; the engine is no longer paused', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drillRuns === 1 && d.running && !d.paused, d);
+});
+
+test('cancel and change drill', { drill: 'bill' }, async p => {
+  await p.start(); await p.openSettings(); await p.resume(); let d = await p.st();
+  check('gear before any touch: back in standby, and the drill line does NOT say Cancelled', d.drill.phase === 'standby' && !/cancel/i.test(await p.drillLine()) && /beep/i.test(await p.drillLine()), await p.drillLine());
+  await p.onFrame(3); await p.press(); d = await p.st();
+  check('a press before the beep counts as early, not as a run shot', d.drill.phase === 'standby' && d.drill.early === 1 && d.drill.shots === 0 && d.shots === 1, d);
+  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); d = await p.st(); const rows = await p.rows();
+  check('early shot: the run ends with an Early row of 1 in the results', d.drillResOpen && d.drill.result.early === 1 && d.drill.result.shots.length === 6 && rows.of(/Early/) === '1', rows);
+
+  await p.again(); await p.onFrame(6); await p.openSettings(); d = await p.st();
+  check('gear after the delay started: settings open, drill back in standby with no shots, engine paused', await p.shown(at.settings.ov) && d.drill.phase === 'standby' && d.drill.shots === 0 && d.paused, d);
+  await p.resume();
+  check('after Resume the drill line says Cancelled and to restart', /^Cancelled/.test(await p.drillLine()) && /restart/i.test(await p.drillLine()), await p.drillLine());
+  d = await p.live();
+  check('the beep clears the cancelled note ("Go")', d.drill.phase === 'live' && /go/i.test(await p.drillLine()) && !/cancel/i.test(await p.drillLine()), await p.drillLine());
+  await p.presses(2); d = await p.st();
+  check('live run with two shots fired before pausing', d.drill.shots === 2, d);
+  await p.onFrame(2); await p.openSettings(); d = await p.st();
+  check('gear mid-run cancels it: standby, 0 shots, early 0, no result, run count unchanged', d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.early === 0 && d.drill.result === null && d.drillRuns === 1, d);
+  await p.resume();
+  check('the drill line says Cancelled after Resume', /^Cancelled/.test(await p.drillLine()), await p.drillLine());
+  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); d = await p.st();
+  check('the next run ends with the results open', d.drillResOpen && d.drillRuns === 2, d);
+  await p.changeDrill(); d = await p.st();
+  check('Change drill: trainer stopped, start screen shown, results closed, drill is null', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov), d);
+  check('Change drill keeps the stored selection', await p.stored('tdt.drill') === 'bill');
+  await p.choose('freestyle'); await p.start(); await p.onFrame(); d = await p.st();
+  check('Freestyle after Bill: no drill, empty drill line, armed', await p.stored('tdt.drill') === 'freestyle' && d.drill === null && await p.drillLine() === '' && d.armed, d);
+});
+
+test('a run with an alarm', { drill: 'bill' }, async p => {
+  await p.start(); await p.onFrame(); await p.live(); await p.offFrame(30); await p.wobble(80); await p.presses(6); await p.onFrame();
+  const alarm = (await p.st()).drill.result; let rows = await p.rows();
+  check('the table has a With alarm row, and every shot fired in the alarm reads alarm', !!rows.of('With alarm') && rows.of('Shots') === Array(6).fill('alarm').join(' · '), rows);
+  check('Best clean total is a dash when the only run had an alarm', rows.of(/^Best clean/) === '—', rows);
+  await p.again(); await p.onFrame(); await p.live();
+  for (let i = 0; i < 6; i++) { await p.press(); await p.still(60); }                 // slower than the alarm run
+  await p.onFrame(); const d = await p.st(), clean = d.drill.result; rows = await p.rows();
+  check('Best clean total is this clean run, not the faster alarm run', d.drillRuns === 2 && !clean.withAlarm && alarm.total < clean.total && rows.of(/^Best clean/) === secs(clean.total), [rows, alarm.total, clean.total]);
+});

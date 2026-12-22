@@ -1,0 +1,69 @@
+// The upright phone: the rotate page (WQ-063) and the 3 s hold before the trainer pauses (D-60, D-68). tests/realtime/ repeats the hold in real time.
+const { test, check, at } = require('../lib/page.js');
+const { W, H, FRAME } = require('../lib/geometry.js');
+const page = p => p.shown(at.rotate.ov);
+
+test('brief and long portrait while training', async p => {
+  await p.start(); await p.onFrame(); await p.turnPhone('portrait');
+  await p.touch('touchMove', [[H / 2, W / 2, 1]]); await p.wait(1500); let s = await p.st();     // the finger is still down; portrait coordinates
+  check('portrait for 1.5 s: still running, armed and safe, engine not paused, no rotate page', s.running && s.armed && s.onRest && !s.paused && !s.portraitHeld && !(await page(p)), s);
+  await p.turnPhone('landscape'); await p.touch('touchMove', [FRAME]); await p.still(8); s = await p.st();
+  check('back to landscape after 1.5 s: still armed and safe', s.armed && s.onRest && !s.paused, s);
+  await p.turnPhone('portrait'); await p.wait(2850); s = await p.st();
+  check('portrait for 2.9 s: not paused yet', !s.paused, s);
+  await p.wait(200); s = await p.st();
+  check('portrait for 3.1 s: engine paused and disarmed, rotate page shown', s.paused && !s.armed && s.portraitHeld && await page(p), s);
+  await p.liftAll(); await p.turnPhone('landscape'); await p.still(8); s = await p.st();
+  check('back to landscape: unpaused but not armed until the finger is on the frame', !s.paused && !s.armed && !(await page(p)), s);
+  await p.onFrame(); s = await p.st();
+  check('finger back on the frame re-arms', s.armed && s.onRest, s);
+
+  // The finger never leaves the glass and moves a little while the phone is upright. The middle of the strip, in upright
+  // coordinates, lies in the trigger zone: it must not be read as the trigger on return.
+  const up = [H - FRAME[1], FRAME[0], 1];
+  await p.turnPhone('portrait'); await p.wait(3400); await p.touch('touchMove', [up]); await p.touch('touchMove', [[up[0] + 1, up[1], 1]]); await p.still(3); const held = await p.st();
+  await p.turnPhone('landscape'); await p.still(8); s = await p.st();
+  check('portrait for 3.4 s with a finger that never leaves the frame: back in landscape it is on the frame, no trigger, no alarm', held.paused && held.portraitHeld && s.armed && s.onRest && !s.trig && !s.alarmActive && s.violations === 0, [held.paused, s]);
+  await p.turnPhone('portrait'); await p.wait(3400); await p.liftAll(); await p.touch('touchStart', [up]);     // lifted and put down again upright, same touch id
+  await p.turnPhone('landscape'); await p.still(8); s = await p.st();
+  check('a finger put down upright is not taken for the old one on the frame', !s.paused && !s.armed && !s.trig && !s.alarmActive, s);
+  await p.onFrame(); s = await p.st();
+  check('... lifted and put on the frame it counts', s.armed && s.onRest, s);
+});
+
+test('Start while upright', { portrait: true }, async p => {
+  await p.wait(100); await p.start(300); let s = await p.st();
+  check('Start tapped upright right after the load: the rotate page shows at once, not after the 3 s hold; the engine is paused', await page(p) && s.running && s.paused, s);
+  const text = await p.text(at.rotate.ov), fit = await p.page.evaluate(([o, b]) => { o = document.querySelector(o); return { v: o.scrollHeight - o.clientHeight, h: o.scrollWidth - o.clientWidth, back: document.querySelector(b).getBoundingClientRect().height }; }, [at.rotate.ov, at.rotate.back]);
+  check('it has rotation-lock help for iPhone and Android, and a Back button; nothing to scroll', /rotation lock/.test(text) && /iPhone:/.test(text) && /Android:/.test(text) && await p.onTop(at.rotate.back) && fit.v <= 1 && fit.h <= 1 && fit.back >= 44, [text, fit]);
+  await p.shoot('wq-063', 'rotate-390x844');
+  await p.tap(at.rotate.back); s = await p.st();
+  check('Back returns to the start screen', !s.running && !(await page(p)) && await p.onTop(at.start.go), s);
+  await p.wait(3300);
+  check('the start screen is not covered, however long it stays upright', !(await page(p)) && await p.onTop(at.start.go));
+  await p.start();
+  check('Start again while still upright: at once again', await page(p));
+  await p.turnPhone('landscape'); await p.wait(300); s = await p.st();
+  check('turned sideways: the page goes and the trainer runs', !(await page(p)) && s.running && !s.paused, s);
+  await p.turnPhone('portrait'); await p.wait(1500); s = await p.st();
+  check('upright for 1.5 s after sideways: D-60 hold, no page, not paused', !(await page(p)) && !s.paused, s);
+  await p.wait(2000); s = await p.st();
+  check('upright for 3.5 s: page and pause', await page(p) && s.paused && s.portraitHeld, s);
+});
+
+test('it covers no other screen', async p => {
+  await p.start(); await p.openSettings(); await p.turnPhone('portrait'); await p.wait(3300);
+  check('Settings opened from the trainer stays visible upright', !(await page(p)) && await p.onTop(at.settings.resume));
+  await p.tap(at.settings.finish);
+  check('the summary stays visible upright', !(await page(p)) && await p.onTop(at.summary.newSession) && (await p.st()).summaryOpen);
+  await p.tap(at.summary.back);
+  check('Keep training while upright: the rotate page', await page(p));
+  await p.page.$eval(at.results.ov, e => e.classList.add('show')); await p.wait(100);       // shown by its class: the drill files cover real runs
+  check('the drill results stay visible upright', !(await page(p)) && await p.onTop(at.results.again) && await p.onTop(at.results.change));
+});
+
+test('Back ends a recording', async p => {
+  await p.start(); await p.openSettings(); await p.page.click(at.settings.record); await p.wait(300); await p.turnPhone('portrait'); await p.wait(3300); await p.tap(at.rotate.back);
+  const s = await p.st();
+  check('leaving by the rotate page ends the recording and keeps it', !s.recording && !s.running && /ended when you left/.test(await p.text(at.settings.recInfo)), s);
+});

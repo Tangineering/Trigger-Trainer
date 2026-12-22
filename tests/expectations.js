@@ -31,7 +31,7 @@ module.exports = {
   // D-34: a short jerk is graded, not alarmed by the rate/time rule. Since D-56 a jerk (or drift
   // over several follow-up shots) that moves the muzzle more than offFrameDeg from where it pointed
   // when the finger left the frame alarms, so this label no longer requires zero alarms; the
-  // under-the-limit case is covered by tests/smoke.js.
+  // under-the-limit case is covered by tests/engine/alarm.test.js.
   'jerked-press': r => [
     ['at least one shot', r.shots.length >= 1],
     ['at least one shot graded Moved or Jerked', r.shots.some(s => s.grade !== 'Clean')],
