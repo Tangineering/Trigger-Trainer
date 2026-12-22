@@ -50,25 +50,17 @@ updated: 2026-12-22
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
 | WQ-054 | Android Motion Setting Hint | No-motion banner: name the browser's Motion sensors setting on Android (D-123 c) | P2 | S | blocked:owner-machine | — | platform |
 | WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
-| WQ-059 | Sound Recovery | Resume suspended sound and show when it is off | P1 | M | queued | — | platform |
-| WQ-060 | Finger-Down Buttons | Make every button work while another finger touches the screen | P1 | M | queued | — | ui |
-| WQ-061 | Trigger Before Frame | Alarm when the trigger is touched before the frame | P1 | S | queued | — | alarm |
-| WQ-062 | Motion Health | Never show SAFE or a grade without rotation data | P1 | M | queued | — | platform |
-| WQ-063 | Rotate Page Escape | Give the rotate page help and a way back | P1 | S | queued | — | ui |
-| WQ-064 | Trigger Travel Migration | Remove the stored 35 px trigger travel once | P1 | S | queued | — | platform |
-| WQ-065 | Session Clean-Up | Clear what the next student must not inherit | P1 | S | queued | — | ui |
-| WQ-066 | Test Harness | Share one fast test harness and split the suites | P1 | L | queued | WQ-059, WQ-060, WQ-061, WQ-062, WQ-063, WQ-064, WQ-065 | hygiene |
+| WQ-066 | Test Harness | Share one fast test harness and split the suites | P1 | L | queued | — | hygiene |
 | WQ-067 | Engine Comparison Test | Compare engine changes with a frozen engine | P1 | M | queued | WQ-066 | hygiene |
 | WQ-085 | Grading Origin | Grade every shot from the start of the pull | P1 | S | queued | WQ-067 | alarm |
 | WQ-068 | Release Identity | Give the page one release number and complete file sets | P1 | L | queued | WQ-066 | platform |
 | WQ-069 | Gated Release | Test before the public page changes, and describe the return | P2 | S | queued | WQ-066, WQ-068 | hygiene |
-| WQ-070 | Document Trim | Shorten CLAUDE.md and correct stale documents | P2 | M | queued | — | docs |
 | WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-066, WQ-068 | hygiene |
 | WQ-072 | Engine Split | Split the engine and give drills one interface | P1 | L | queued | WQ-067, WQ-068 | hygiene |
 | WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | WQ-071, WQ-072 | ui |
 | WQ-074 | Pause and Drill List | Restart in 2 taps and change drill in 3 | P1 | L | queued | WQ-073 | ui |
 | WQ-075 | Home Screen | Fit the start screen on one screen | P1 | M | queued | WQ-071 | ui |
-| WQ-076 | Problem Pages | Tell the student how to repair motion access and rotation | P1 | M | queued | WQ-071, WQ-062, WQ-063 | platform |
+| WQ-076 | Problem Pages | Tell the student how to repair motion access and rotation | P1 | M | queued | WQ-071 | platform |
 | WQ-077 | Results Screens | Lead with one verdict and one tip | P2 | M | queued | WQ-073 | ui |
 | WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | WQ-074 | ui |
 | WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | WQ-071 | ui |
@@ -754,154 +746,11 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-059 Sound Recovery — Resume suspended sound and show when it is off
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066
-
-**Context.** Review P1 / U-10 (`docs/review-2026-12-22/page.md`, `verify-page-ux.md`): the page calls `Snd.resume()` only from Start, Settings, Set downrange and Test sound. With a suspended AudioContext the screen shows ALARM and the phone is silent.
-
-**Scope.**
-- Resume the context on `visibilitychange` to visible and on every `touchend` / `pointerup`; listen to `statechange`; handle a rejected `resume()`.
-- While training and the context is not `running`, show a notice (TAP FOR SOUND, D-147).
-- Schedule no tone while the context is not running: tones queued on a suspended context all play at once on resume (peak 3.72 against 0.39). Restart an alarm that is still active after a resume.
-- Out of scope: the visual redesign (WQ-073).
-
-**Acceptance.**
-- A smoke check suspends the context and shows the notice, recovery on a tap, and one restarted alarm with no burst.
-- *Owner-verifiable:* Both phones: receive a call or lock the phone in training, return, and hear the alarm.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-060 Finger-Down Buttons — Make every button work while another finger touches the screen
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066
-
-**Context.** Review U-01: buttons listen for `click`, which the browser does not send for a second finger. The gear, Set downrange and Again do not respond while a finger rests on the frame or grip.
-
-**Scope.**
-- One shared button handler for the page (pointer events with capture, movement tolerance, no double activation, keyboard click kept). Start must keep the user activation that motion permission, audio and fullscreen need.
-- A touch that starts on a button never reaches the engine.
-- Out of scope: changes to the one-finger rule of the engine (D-113, D-115).
-
-**Acceptance.**
-- CDP two-finger smoke checks for each trainer control and for Again, with the first finger still down.
-- *Owner-verifiable:* Both phones: one finger on the frame, tap the controls with another.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-061 Trigger Before Frame — Alarm when the trigger is touched before the frame
-
-- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** alarm · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066
-
-**Context.** Review E2 and D-149 (Ricky): all alarm logic sits behind `st.armed`, but a shot does not. After Start or a pause, a finger that goes straight to the trigger causes no alarm and the shot counts.
-
-**Scope.**
-- Trigger contact while not armed starts the `move` alarm at once; it stops when the finger is on the frame. A shot in this state does not count, is not graded and does not enter a drill.
-- Bump `VERSION`; changelog; a synthetic recording for the case.
-- Out of scope: other alarm rules.
-
-**Acceptance.**
-- Engine tests for the state after Start and after a pause. All earlier recordings replay to identical events.
-- *Owner-verifiable:* Both phones: start with the finger on the trigger.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-062 Motion Health — Never show SAFE or a grade without rotation data
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066, WQ-076
-
-**Context.** Review E1, E5, E4 and D-151: null rotation rates count as 0, so a phone with no gyroscope shows SAFE while the 180 rule and the drift limit are dead, and a press with no data is graded Clean.
-
-**Scope.**
-- Engine: track the time of the last non-null rotation rate; expose it in state; a shot without fresh rotation data is `Not measured` and is left out of the grade counts; Set downrange is refused.
-- Page: the no-motion check needs rotation data, not any sample. Demo state DEMO: NO ALARMS, never green SAFE (replaces D-124).
-- Show a notice when `axisEst` names another order with at least 8 windows and a margin of at least 10. Do not switch the mapping (D-52, D-57).
-- Out of scope: the new recovery pages (WQ-076).
-
-**Acceptance.**
-- Engine and smoke checks for null rates with live gravity, a single all-null event, a stalled stream, and recovery. Recordings replay unchanged.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-063 Rotate Page Escape — Give the rotate page help and a way back
-
-- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066, WQ-076
-
-**Context.** Review P2, U-02, U-03: with rotation lock on, the rotate page has no button and no hint, and it covers results, summary and Settings.
-
-**Scope.**
-- Show it only over the trainer. Add rotation-lock help for iPhone and Android and a Back button. When Start is tapped in portrait show it at once; keep the 3 s hold of D-60 once landscape has been seen.
-- Out of scope: a trainer that draws rotated in portrait.
-
-**Acceptance.**
-- Smoke checks at 390x844 for the button, for results and Settings that stay visible, and for the D-60 hold.
-- *Owner-verifiable:* iPhone with rotation lock on: follow the page.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-064 Trigger Travel Migration — Remove the stored 35 px trigger travel once
-
-- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** platform · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066
-
-**Context.** Review Q-33: the v1 settings migration drops only `jerkMs === 500`, so phones that saved settings before 2026-10-21 keep `pullPx` 35 instead of 60.
-
-**Scope.**
-- Drop `pullPx` 35 in the v1 migration and clear a stored v2 value of exactly 35 one time. A value of 35 chosen afterwards stays.
-- Out of scope: other settings.
-
-**Acceptance.**
-- Smoke checks for v1, for v2, and for a later choice of 35.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-065 Session Clean-Up — Clear what the next student must not inherit
-
-- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-066
-
-**Context.** Review U-06, P10, P11, P17: New session keeps downrange, Restore defaults drops the session, a recording continues after Change drill, and a mouse release over a button leaves a phantom finger.
-
-**Scope.**
-- New session makes a fresh engine after any recording has stopped. Restore defaults updates `S` in place and keeps the session. Leaving the trainer stops a recording and keeps it. Handle `mouseup` before the UI check.
-- Out of scope: Next student (WQ-078).
-
-**Acceptance.**
-- One smoke check for each point.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-066 Test Harness — Share one fast test harness and split the suites
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-059, WQ-060, WQ-061, WQ-062, WQ-063, WQ-064, WQ-065 · **Blocks:** WQ-067, WQ-068, WQ-069, WQ-071
+- **Depends on:** — · **Blocks:** WQ-067, WQ-068, WQ-069, WQ-071
 
 **Context.** Review R1 to R4: 82% of browser test time is drills in real time, one timing check fails at random, helpers are copied for each section, and Safari is not covered.
 
@@ -997,26 +846,6 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 **Acceptance.**
 - The workflow file is valid and its steps are documented. Whether a workflow push starts a Pages build is stated with its source.
 - *Owner-verifiable:* Run it for the first release.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-070 Document Trim — Shorten CLAUDE.md and correct stale documents
-
-- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** docs · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** —
-
-**Context.** Review R7, R8, R10: `CLAUDE.md` is 60 KB, its item blocks may not be corrected, and some contradict the code.
-
-**Scope.**
-- `CLAUDE.md` of about 150 lines: purpose, constraints, rules, commands, map of documents. Current facts go to `docs/spec/` and `docs/ARCHITECTURE.md` by subject. Replace the append-only rule in `BRIEF_RULES.md` and `PROJECT.md`.
-- Correct the statements that R8 and R10 list. This item rewrites `CLAUDE.md`.
-- Out of scope: `docs/CLASS_USE.md` (WQ-083); history documents.
-
-**Acceptance.**
-- No fact is lost without a stated reason. `wq.py check` passes. Links resolve.
 
 **Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
 
@@ -1127,7 +956,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071, WQ-062, WQ-063 · **Blocks:** WQ-084
+- **Depends on:** WQ-071 · **Blocks:** WQ-084
 
 **Context.** Review U-08; design images 10 to 13, 26, 34. Takes over the screens of WQ-045, WQ-050 and WQ-054.
 

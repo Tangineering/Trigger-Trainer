@@ -35,6 +35,150 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-070 Document Trim — Shorten CLAUDE.md and correct stale documents
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 5085ac2 (on `main`, not on `release`)
+
+**What was done.** `CLAUDE.md` went from 610 to 155 lines. Current facts are in `docs/spec/` and `docs/ARCHITECTURE.md`. The append-only rule was replaced.
+
+**Why.** Review R7, R8, R10: `CLAUDE.md` is 60 KB, its item blocks may not be corrected, and some contradict the code.
+
+**Deviations.** The axis-check sentence in `docs/CLASS_USE.md` stays for WQ-083.
+
+**Verification.** `node tests/replay.js` passed; links and identifiers compared by script.
+
+**Follow-ups.** none
+
+---
+
+### WQ-065 Session Clean-Up — Clear what the next student must not inherit
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 2cdf2c7, 7f51b77 (on `main`, not on `release`)
+
+**What was done.** New session makes a new engine, Restore defaults keeps the session, and leaving the trainer stops and keeps a recording.
+
+**Why.** Review U-06, P10, P11, P17: New session keeps downrange, Restore defaults drops the session, a recording continues after Change drill, and a mouse release over a button leaves a phantom finger.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-064 Trigger Travel Migration — Remove the stored 35 px trigger travel once
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 78c382a (on `main`, not on `release`)
+
+**What was done.** A stored `pullPx` of 35 is removed once (marker `tdt.pull35Cleared`).
+
+**Why.** Review Q-33: the v1 settings migration drops only `jerkMs === 500`, so phones that saved settings before 2026-10-21 keep `pullPx` 35 instead of 60.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-063 Rotate Page Escape — Give the rotate page help and a way back
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 8de22f0, 7f51b77 (on `main`, not on `release`)
+
+**What was done.** The rotate page has rotation-lock help and Back, and covers only the trainer.
+
+**Why.** Review P2, U-02, U-03: with rotation lock on, the rotate page has no button and no hint, and it covers results, summary and Settings.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-062 Motion Health — Never show SAFE or a grade without rotation data
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 6687b17, ed9137b (on `main`, not on `release`)
+
+**What was done.** `lastRotT` tracks rotation data. Without it the page shows DEMO: NO ALARMS, shots are Not measured, and Set downrange is refused. A 180 alarm ends when the stream has stopped for 1 s and the finger is on the frame. An axis notice was added.
+
+**Why.** Review E1, E5, E4 and D-151: null rotation rates count as 0, so a phone with no gyroscope shows SAFE while the 180 rule and the drift limit are dead, and a press with no data is graded Clean.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-061 Trigger Before Frame — Alarm when the trigger is touched before the frame
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** a0ef5d8, 7f51b77 (on `main`, not on `release`)
+
+**What was done.** Trigger contact while not armed starts the `move` alarm; the press emits no shot. Recording `synthetic/trigger-first.json`.
+
+**Why.** Review E2 and D-149 (Ricky): all alarm logic sits behind `st.armed`, but a shot does not. After Start or a pause, a finger that goes straight to the trigger causes no alarm and the shot counts.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-060 Finger-Down Buttons — Make every button work while another finger touches the screen
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 20eacdc, 7f51b77 (on `main`, not on `release`)
+
+**What was done.** `onTap()` binds every button and accepts a tap beside another finger (at most 700 ms and 15 px). Such a touch never reaches the engine.
+
+**Why.** Review U-01: buttons listen for `click`, which the browser does not send for a second finger. The gear, Set downrange and Again do not respond while a finger rests on the frame or grip.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-059 Sound Recovery — Resume suspended sound and show when it is off
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 1
+- **Commits / PR:** 41cdd87 (on `main`, not on `release`)
+
+**What was done.** Sound resumes when the page returns and on every touch end; a TAP FOR SOUND notice shows while it is off; no tone is scheduled while the context is not running, and an active alarm restarts.
+
+**Why.** Review P1 / U-10 (`docs/review-2026-12-22/page.md`, `verify-page-ux.md`): the page calls `Snd.resume()` only from Start, Settings, Set downrange and Test sound. With a suspended AudioContext the screen shows ALARM and the phone is silent.
+
+**Deviations.** The phone half is not done. It moves to WQ-084 Final Phone Pass and its list `docs/PHONE_CHECK.md`. Details: D-156, D-157, D-155.
+
+**Verification.** On the round branch: replay 367, smoke 679, roundtrip 94 checks passed; all 47 earlier recordings replay to identical events. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
 ### WQ-058 Pause Menu — Pause button beside the gear with a minimal pause menu (D-145)
 
 - **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-074
