@@ -12,15 +12,16 @@
 The tests prove the state machine and the page, not the sensors. A sensor or touch change also needs a real iPhone and a
 real Android phone.
 
-GitHub Actions runs the suites on every push and every pull request: `replay` and `differential` in the job `replay`, and
-`smoke` and `roundtrip` in the job `browser` (`.github/workflows/test.yml`).
+GitHub Actions runs the suites on every push and every pull request: `replay` and `differential` in the job `replay`,
+and `smoke` and `roundtrip` in the job `browser` (`.github/workflows/test.yml`).
 
 ## 1. Recordings
 
 `tests/recordings/` holds one folder for each phone, and `synthetic/` for the generated baseline. The recordings of real
 phones are the ground truth. `docs/RECORDINGS.md` describes the labels, the expectations and the file format.
 
-- A recording of an older `VERSION` checks only the expectation of its label.
+- A recording of an older `VERSION` checks only the expectation of its label here. The comparison of section 2 checks
+  its exact output.
 - A phone with both `axis-*` recordings also fails when the mapping of `axisMode: 'auto'` does not fit them. Synthetic
   recordings set `axisMode: 'spec'` and skip this check.
 - The replay prints a warning when `device.ios` contradicts the user agent. This is expected for the `pixel-11/` folder.
@@ -53,13 +54,13 @@ To change the output of the engine:
 1. Change `engine.js` and its `VERSION`.
 2. Run `node tests/differential.js --shots`. The report names each output that differs and shows the first case.
 3. If every difference is intended, state it in `tests/differential-intended.js`.
-4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and empties
-   the list. It refuses while the comparison fails.
+4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and
+   empties the list. It refuses while the comparison fails.
 
 `node tests/differential.js --faults` checks the suite itself. It inserts the 23 faults of
 `tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
-comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two minutes
-and is not part of `npm test`.
+comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
+minutes and is not part of `npm test`.
 
 ## 3. Test hooks in the page
 
@@ -70,8 +71,8 @@ and is not part of `npm test`.
 | Subject | Fields of `__tdt()` |
 |---|---|
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
-| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst` |
-| Missing motion | `motionSeen` (any sample since load), `motionBannerOpen`, `motionPaused` |
+| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
+| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
 | Drill | `drillSel`, `drillRuns`, `classCode`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, shared, slot, nextBeepIn, result}` |
 | Screens | `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 
@@ -89,4 +90,6 @@ and is not part of `npm test`.
   HTTP server. The page does not register a service worker for a `file://` address.
 - **Screenshots.** `smoke.js` writes screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.
+- **Computer load.** `smoke.js` sends its motion samples in real time. On a busy computer the gaps can exceed 250 ms.
+  Shots are then `Not measured`, and checks of times fail. Repeat such a run on an idle computer.
 - **Browser.** All browser suites use Chromium. Safari is not tested automatically.

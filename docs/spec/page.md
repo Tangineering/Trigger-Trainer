@@ -15,12 +15,11 @@ The trainer is `#stage`. Seven elements can cover it.
 | `#settingsOv` | Settings | The gear, **Settings** on the start screen, the end of a recording, missing motion data |
 | `#summaryOv` | Session summary | **Finish** in Settings |
 | `#drillResOv` | Drill results | The end of a drill run |
-| `#rotateOv` | "Rotate to landscape" | Portrait that persists while training |
+| `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
-The first six are dialogs: `role="dialog"`, `aria-modal="true"`, and a label from their `h1`. The class `show` makes
-them visible. `overlayOpen()` lists the same six ids; a new dialog must be added to that list. `#rotateOv` is not a
-dialog. Its classes `armed` and `portrait` make it visible. `#drillOv` and `#tutorialOv` lie over the start screen
-(z-index 11), and `#rotateOv` lies over everything (z-index 20).
+All of them are dialogs: `role="dialog"`, `aria-modal="true"`, and a label from their `h1`. The class `show` makes them
+visible. `overlayOpen()` lists the first six ids; a new dialog must be added to that list. `#drillOv` and `#tutorialOv`
+lie over the start screen (z-index 11), and `#rotateOv` lies over everything (z-index 20).
 
 **Frame loop.** `tick()` runs once in each animation frame. It does these steps in this order:
 
@@ -29,19 +28,28 @@ dialog. Its classes `armed` and `portrait` make it visible. `#drillOv` and `#tut
 3. It limits the length of a recording.
 4. It calls `updateMotionBanner(t)` and `render(t)`.
 
+Step 1 also shows or hides the rotate page.
+
 **Pause rule.** The engine is paused when one of these conditions is true:
 
 - the trainer is not running, which covers the start screen, the picker and the tutorial
 - Settings, the summary or the drill results are open
-- portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60)
+- portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60), or the phone has not been sideways since **Start**
 - the page is hidden; a `visibilitychange` listener applies this at once, because no animation frame follows
+
+**Rotate page** (WQ-063, D-157 c). `#rotateOv` opens when the engine is paused for portrait and no other dialog is open.
+Results, the summary and Settings can therefore be read upright. The page explains how to switch off the rotation lock
+on an iPhone and on Android. **Back** calls `leaveToStart()` and keeps the session.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
 requests fullscreen, the landscape lock and the wake lock, registers the offline worker, and starts the selected drill.
+If Safari refuses the permission for a tap beside another finger, the start screen stays and asks for a tap with one
+finger (`#startNote`).
 
-**Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at
-most 200). **Keep training** returns to the trainer. **New session** resets the figures and the class code and shows
-the start screen. `sessionT0` is the start of the summarized time.
+**Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
+200). **Keep training** returns to the trainer. **New session** ends a recording, drops the class code, shows the start
+screen and creates a new engine. The next student therefore starts without shots, without downrange and without an axis
+estimate (D-157 e). `sessionT0` is the start of the summarized time.
 
 ## 2. Trainer layout
 
@@ -63,8 +71,20 @@ The start screen carries the disclaimer, the privacy line, the Ko-fi link and th
 ## 3. Input
 
 `onMotion`, `onTouch` and `onMouse` convert browser events with `TDT.fromDeviceMotion` and `TDT.fromTouch`. They give
-the result to the engine and write the same row when a recording runs. Touches on an element inside `.ui` do not reach
-the engine. The mouse serves as one touch, so that the page can be demonstrated on a laptop.
+the result to the engine and write the same row when a recording runs. A touch that starts on an element inside `.ui`
+never reaches the engine, wherever it moves (`isUiTouch`). The mouse serves as one touch, so that the page can be
+demonstrated on a laptop.
+
+`feedTouches()` keeps the last list that the engine received in `fed`. `newEngine()` gives this list to the new engine,
+because a finger that stays down sends no event. A recording writes the same list as its first `t` row (D-155 c).
+
+**Buttons** (WQ-060, D-157 b). `onTap(el, fn)` connects every button. A browser sends no `click` for a tap beside
+another finger. The page therefore takes such a tap from its `touchend`:
+
+- The tap may move at most 15 px (`TAP_SLOP_PX`) and last at most 700 ms (`TAP_MAX_MS`, D-155 d). A support hand that
+  rests on a button is therefore not a tap.
+- A tap with one finger, the mouse, the keyboard and a screen reader use the `click` of the browser.
+- `fn` receives `{multi}`, which is true for a tap beside another finger.
 
 ## 4. Sound, vibration and flash
 
@@ -90,6 +110,15 @@ flash** is off or when the phone requests reduced motion. The trigger zone then 
 for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change. The warning box on the start screen names
 the flash.
 
+**Lost sound** (WQ-059, D-147, D-157 a). The phone can stop the audio context, for example for a call.
+
+- While the context is not running, the page schedules no sound. All sounds go through `Snd.bus`, which is replaced when
+  the context stops, so that no old sound remains.
+- `Snd.want` holds the active alarm. The alarm starts again when the context runs. Other sounds are lost.
+- `Snd.play(fn)` serves a sound that answers a tap. It keeps the last such sound for up to 3 s.
+- After 0.5 s without a running context (`SOUND_OFF_MS`), the trainer shows **TAP FOR SOUND** in `#soundNotice`. Every
+  tap and every return to the page try to start the context again.
+
 ## 5. Settings and storage
 
 `S` is always the complete settings object: `DEFAULTS` merged with the stored changes.
@@ -99,13 +128,18 @@ the flash.
 | `tdt.settings.v2` | Only the settings whose value differs from `DEFAULTS` (D-64) |
 | `tdt.drill` | The selected drill |
 | `tdt.shotFlash` | `'off'` while the shot flash is off; absent otherwise |
+| `tdt.pull35Cleared` | `'1'` after the check for the old trigger travel; set at the first load |
 
 - A changed default therefore reaches every phone on which the user never moved that setting. When a setting returns to
   its default, its key disappears.
 - A `tdt.settings.v1` save, which holds the whole object, is migrated once at load (D-66). Its `jerkMs` value of 500
-  is an old default and is dropped.
+  and its `pullPx` value of 35 are old defaults and are dropped.
+- A `pullPx` value of 35 in a `tdt.settings.v2` save is removed one time (WQ-064, D-157 d). A value of 35 that is chosen
+  later stays.
+- `S` is changed in place and never replaced, because the engine holds this object.
 - Use a new settings key when the schema changes incompatibly.
-- **Restore defaults** removes the stored settings, turns the shot flash on and creates a new engine.
+- **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots and downrange stay
+  (WQ-065). It also resets the shooting hand.
 - The page removes the obsolete key `tdt.classCode` at load.
 
 `SLIDERS` defines the sliders of Settings and of the start screen. `syncSliders(k)` keeps two sliders of the same
@@ -125,16 +159,23 @@ setting equal. Settings also shows live sensor values, the axis check `#axisCanv
 `trim: true` removes trailing zeros from the values. The slider order is `moveDps`, `moveAcc`, `offFrameDeg`, `graceMs`,
 `jerkMs`.
 
-## 6. Missing motion data
+## 6. Missing rotation data
 
-The page detects missing motion data with its own clock. This time is never an engine input (D-123).
+Without rotation data the alarms cannot work, so the trainer is then only a demonstration (D-151, D-156). The page
+detects this with its own clock, and this time is never an engine input (D-123).
 
-- **Sample.** `onMotion` stores `lastMotionT` for an event with at least one rotation-rate or gravity component.
-- **Condition.** The page must be running, visible and in landscape. No sample has arrived for `NO_MOTION_START_MS` (2
-  s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time starts again at
-  `watchT0`, when the page becomes running, visible and in landscape.
+- **Sample.** `onMotion` stores `lastRotT` for a sample with all three rotation rates. It stores `lastAccelOnlyT` for a
+  sample with acceleration but without rates.
+- **Condition.** The page must be running, visible and in landscape. No sample with rates has arrived for
+  `NO_MOTION_START_MS` (2 s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time
+  starts again at `watchT0`, when the page becomes running, visible and in landscape.
 - **Banner.** `updateMotionBanner(t)` opens `#motionBanner` in the rear part of the slide. The banner does not intercept
-  touches. While it is open, the status pill starts with "NO MOTION · " (D-124). The next sample closes the banner.
+  touches. The next sample with rates closes the banner. The heading is "No motion data." or, when acceleration still
+  arrives, "No rotation data."
+- **Status pill.** With the finger on the frame, the pill never reads SAFE without fresh rotation data. It reads
+  "WAITING FOR MOTION DATA" until the banner opens, and "DEMO: NO ALARMS" while the banner is open. Other texts then
+  start with "DEMO · ", except the alarm texts. The frame strip is amber instead of green.
+- **Downrange.** `#dirLine` reports that the direction is unknown. **Set downrange** gives a low tone and does nothing.
 - **Pause.** If no dialog is open, the page also stops a recording and opens Settings at the section **Motion data**. It
   pauses the engine in the same frame (D-134, D-141). An active drill run is cancelled, and an alarm stops. A recording
   that was stopped stays available under **Save last recording**.
@@ -145,11 +186,15 @@ The page detects missing motion data with its own clock. This time is never an e
 
 `motionFixText()` selects the help text. It checks these conditions in this order:
 
-1. The context is not secure: open the page over HTTPS.
-2. The user agent names Android (`isAndroidUA()`): allow **Motion sensors** for the site. On Vanadium, also check the
+1. Acceleration arrives without rates: the phone may have no gyroscope; use another phone.
+2. The context is not secure: open the page over HTTPS.
+3. The user agent names Android (`isAndroidUA()`): allow **Motion sensors** for the site. On Vanadium, also check the
    **Sensors** permission of the browser (D-142).
-3. `DeviceMotionEvent.requestPermission` exists: open the page again and tap **Allow**, or use the Safari settings.
-4. Otherwise: open the page over HTTPS on a phone.
+4. `DeviceMotionEvent.requestPermission` exists: open the page again and tap **Allow**, or use the Safari settings.
+5. Otherwise: open the page over HTTPS on a phone.
+
+**Axis notice.** When `TDT.axisMismatch` names another gyro axis order, `#warnLine` and `#axisNotice` in Settings say
+that the 180 rule may miss a turn. The mapping does not change (D-156 f).
 
 ## 7. Recorder
 
@@ -160,6 +205,8 @@ The page detects missing motion data with its own clock. This time is never an e
 - `saveRecording()` uses the share sheet when the phone accepts files, first as `.json` and then as `.txt`. Otherwise it
   downloads the file. `#warnLine` and Settings show the outcome.
 - `openSettings()` stops a recording without saving it. A recording also stops at 3 minutes.
+- A recording that ends because the trainer is left stays available under **Save last recording**, and no share sheet
+  opens (D-157 f).
 
 `docs/RECORDINGS.md` describes the drills, the labels and the file format.
 
@@ -213,7 +260,8 @@ Add every new served file to the lists in `sw.js`; otherwise the page fails with
 
 ## 10. Accessibility
 
-- `#status`, `#drillLine` and `#motionState` are polite live regions. `#motionBanner` has `role="status"`.
+- `#status`, `#drillLine` and `#motionState` are polite live regions. `#motionBanner` and `#soundNotice` have
+  `role="status"`, and `#startNote` has `role="alert"`.
 - The gear, the **REC** button and **Set downrange** have an `aria-label`.
 - White text on `.pill.bad` and `#recPill` (#d13438) and on `.pill.trig` (#2563eb) has a contrast of at least 4.5:1
   (D-130). The variables `--bad` and `--trig` keep their lighter values for other uses.

@@ -12,7 +12,8 @@ The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill D
 - **Start beep.** The beep sounds when the delay has passed and the finger has been on the frame for at least
   `K.DRILL_BEEP_HOLD_MS` (350 ms). It therefore never overlaps the OK tone (D-104). When the finger is off the frame at
   the due time, the beep waits for the finger.
-- **Early shot.** A shot in standby counts in the session and as `early` in the run. It is not timed (D-98 d).
+- **Early shot.** A shot in standby counts in the session and as `early` in the run. It is not timed (D-98 d). A shot
+  before the finger was on the frame does not count at all (D-149).
 - **Cancel.** A run is active when it is live, when it is finishing, or when the delay in standby has started (D-102).
   A pause cancels an active run, emits `drillCancel` and returns to a new standby. Reps that are complete are lost
   (D-107).
@@ -20,6 +21,8 @@ The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill D
   movement alarm that changes to a 180 alarm is one episode. An alarm that already sounds at the beep also counts.
 - **End.** The completion tone sounds and the results open. Results last for the session only.
 - **Shot marks.** A shot during an alarm shows "alarm" in the results in place of a grade (D-45, D-99).
+- **Grades.** Each shot is graded from the start of its pull ("Shot grading" in `behavior.md`, D-152). A shot without
+  rotation data shows "Not measured".
 
 ## 2. Bill Drill
 
@@ -141,7 +144,7 @@ move cue. It then marks the next rep or position, without a second count into th
 
 - `total` is the time from the first beep to the last shot. In Low Ready it runs to the end of the run.
 - `avgReaction` and `bestReaction` cover the reps without an alarm. They are `null` when no such rep exists.
-- A shot entry is `{grade, dev, unsafe}`.
+- A shot entry is `{grade, dev, unsafe}`. `dev` is `null` for a shot that was not measured.
 - A Low Ready rep is `{rep, beepT, reaction, split, shots, early, alarms, withAlarm}`.
 - A Box Drill position is `{rep, startT, beepT, time, splits, shots, early, alarms, withAlarm}`. `startT` is the beep
   or the previous cue. `time` runs from `startT` to the first shot, so it contains the walk and the settling. `beepT`
@@ -167,9 +170,9 @@ from `docs/mockups/drills/diagrams.js`.
 stores the selection, and **Cancel** discards it. The selection `drillSel` is stored under `tdt.drill`. It is not a
 setting (D-98 i).
 
-**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, the start of a recording,
-**Again**, and **Restore defaults** while training all call it. `leaveToStart()` serves **Change drill** and **New
-session**. It cancels the run, writes the `x` row when a drill existed, and shows the start screen.
+**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, the start of a recording
+and **Again** all call it. `leaveToStart()` serves **Change drill** and **New session**. It cancels the run, writes the
+`x` row when a drill existed, and shows the start screen.
 
 **Sounds.**
 
