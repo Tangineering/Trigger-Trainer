@@ -97,17 +97,27 @@ function diffRun(a, b, add) {
   }
   for (let i = 0; i < n; i++) diff(a.events[i], b.events[i], `events.${a.events[i].type}`, add, `t ${a.events[i].t}`);
   for (let i = 0; i < a.frames.length; i++) for (let k = 0; k < frameNames.length; k++) diff(a.frames[i][k], b.frames[i][k], `frames.${frameNames[k]}`, add, `frame ${i + 1}`);
-  for (const k of ['packed', 'state', 'summary']) diff(a[k], b[k], k, add);
-  if (a.replay) diff(a.replay, b.replay, 'packed', add);
+  // Packed events carry their type in the path, so that an entry can state 'packed.shot[]' and leave the others checked.
+  const packed = (x, y) => {
+    if (x.length !== y.length) add('packed.length', x.length, y.length);
+    for (let i = 0; i < Math.min(x.length, y.length); i++) diff(x[i], y[i], `packed.${x[i][1]}`, add, `#${i + 1}`);
+  };
+  packed(a.packed, b.packed);
+  if (a.replay) packed(a.replay, b.replay);
+  for (const k of ['state', 'summary']) diff(a[k], b[k], k, add);
 }
 const matches = (pattern, at) => (pattern.endsWith('*') ? at.startsWith(pattern.slice(0, -1)) : at === pattern);
-const shotText = s => `${s.grade} ${s.dev == null ? '-' : s.dev.toFixed(3)}${s.unsafe ? ' (alarm)' : ''}`;
+const n3 = v => (v == null ? '-' : v.toFixed(3));
+const shotText = s => `${s.grade} ${n3(s.dev)} (${n3(s.h)}, ${n3(s.v)})${s.dir ? ' ' + s.dir : ''}${s.unsafe ? ' (alarm)' : ''}`;
+const summaryText = s => `${s.clean}/${s.moved}/${s.jerked} of ${s.graded}, average ${n3(s.avgDev)}, best ${n3(s.bestDev)}, miss ${s.commonMiss ? `${s.commonMiss.dir} ${s.commonMiss.n}` : '-'}`;
 function shotChanges(a, b) {
   const sa = a.events.filter(e => e.type === 'shot').map(e => e.shot), sb = b.events.filter(e => e.type === 'shot').map(e => e.shot), out = [];
   for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
     const x = sa[i], y = sb[i];
-    if (!x || !y || x.grade !== y.grade || x.dev !== y.dev) out.push(`${i + 1}: ${x ? shotText(x) : 'none'} > ${y ? shotText(y) : 'none'}`);
+    if (!x || !y || ['grade', 'dev', 'h', 'v', 'dir'].some(k => x[k] !== y[k])) out.push(`${i + 1}: ${x ? shotText(x) : 'none'} > ${y ? shotText(y) : 'none'}`);
   }
+  const p = summaryText(a.summary), q = summaryText(b.summary);
+  if (p !== q) out.push(`summary: ${p} > ${q}`);
   return out;
 }
 
@@ -181,7 +191,7 @@ for (const c of changes) {
 }
 const stated = Object.assign({}, ...changes.map(c => c.shots || {}));
 const off = [...new Set([...Object.keys(stated), ...Object.keys(shots)])].filter(k => JSON.stringify(stated[k]) !== JSON.stringify(shots[k]));
-check(!off.length, `the changed shots of the recordings are the stated ones (${Object.values(shots).flat().length} shots in ${Object.keys(shots).length} recordings)`
+check(!off.length, `the changed shots of the recordings are the stated ones (${Object.values(shots).flat().filter(x => /^\d/.test(x)).length} shots in ${Object.keys(shots).length} recordings)`
   + (off.length ? `; not so in ${off.join(', ')}` : ''));
 if (has('--shots')) console.log(JSON.stringify(shots, null, 2));
 check(intended.frozen === F.VERSION, `tests/differential-intended.js is written for the frozen engine ${F.VERSION}`);

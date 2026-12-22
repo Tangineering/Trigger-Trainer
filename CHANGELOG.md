@@ -69,7 +69,8 @@ of the engine instead, which Settings shows beside the release number. Format fo
   while the finger rests on the trigger before the pull, or between two shots, no longer counts in the grade. Movement
   during the pull still does. The alarms are unchanged, so moving too far while the finger rests on the trigger still
   sounds the alarm.
-- The pull starts when the trigger has moved 15% of the trigger travel (9 px of 60).
+- The pull starts when the trigger has moved 15% of the trigger travel (9 px of 60). The last 0.15 seconds before that count
+  too, because the phone reports the finger late. A slapped trigger that moves the muzzle is therefore still **Moved**.
 - The line on the target now shows the movement from the start of the pull. The line of the last shot stays until the next
   pull starts.
 - A shot is **Not measured** only when rotation data was missing during the pull itself.

@@ -55,8 +55,9 @@
     REST_LOSS_DEBOUNCE_MS: 60,   // contact flicker tolerance on the frame strip
     RESET_FRACTION: 0.5,         // trigger re-arms after returning forward to this fraction of travel
     FOLLOW_THROUGH_MS: 350,      // keep tracing aim this long after the break
-    PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx; the grade starts
-                                 // there too, counted from the lowest pull since contact or reset (D-152)
+    PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx; the pull that is
+                                 // graded too, counted from the lowest pull since contact or reset (D-152)
+    PULL_LAG_MS: 150,            // the finger presses up to this long before the touch reports that much travel (D-163)
     PRESS_AFTER_BREAK_MS: 500,   // a press ends this long after the break
     ON_TRIGGER_CONFIRM_MS: 150,  // finger on trigger, not pulling: movement must last this long to alarm
                                  // (a slap moves the phone and the finger together; let the pull register)
@@ -514,7 +515,7 @@
           if (st.ignored.has(id)) continue;                            // D-115: an ignored touch never engages
           if (inZone(tc, zoneFor('trigger', vw))) {
             st.trig = { id, base: rearPx(tc), pull: 0, fired: false, breakT: 0, breakIdx: -1,
-                        oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0, minPull: 0,
+                        oh: st.aimH, ov: st.aimV, past: [], trace: [], moveMs: 0, minPull: 0,
                         blind: !rotationFresh(st.lastRotT, t) };   // blind: rotation data missing since the pull started
             emit({ type: 'trigOn', t });
             if (!st.armed && !st.alarmActive) startMoveAlarm(t);       // trigger before the frame (D-149)
@@ -528,14 +529,14 @@
       let pull = rearPx(tc) - tr.base;
       if (pull < 0 && !tr.fired) { tr.base = rearPx(tc); pull = 0; }   // slid forward: re-zero
       tr.pull = Math.max(0, pull);
-      if (tr.pull < tr.minPull) tr.minPull = tr.pull;                    // lowest pull of this press attempt
+      if (tr.pull <= tr.minPull) { tr.minPull = tr.pull; if (!tr.fired) tr.past = []; }   // lowest pull of this press attempt: no press before this moment
       retakeOrigin(tr, t);
-      if (pullStarted(tr) && !tr.trace.length && st.armed && !tr.blind) tr.trace.push([0, 0]);   // the trace starts at the origin
       if (!tr.fired && pull >= S.pullPx) fire(t);
       else if (tr.fired && pull <= S.pullPx * K.RESET_FRACTION) {      // trigger reset -> follow-up
         st.lastTrace = tr;
-        st.trig = Object.assign({}, tr, { fired: false, breakT: 0, breakIdx: -1, oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0,
-                                             minPull: tr.pull, blind: !rotationFresh(st.lastRotT, t) });
+        st.trig = Object.assign({}, tr, { fired: false, breakT: 0, breakIdx: -1, past: [], trace: [], moveMs: 0,
+                                             minPull: tr.pull });
+        retakeOrigin(st.trig, t);
         emit({ type: 'reset', t });
       }
     }
@@ -551,11 +552,20 @@
     // shots, an aborted press). Until then the finger only rests on the trigger: the origin follows the muzzle, and
     // there is no trace. From there to the break everything counts; only dropping back below starts again. Called on
     // every touch update and every tick, because a finger held still sends no touch events while the phone moves.
+    // A touch reports travel later than the finger presses, and a slap moves the muzzle in that time. The origin is
+    // therefore the aim PULL_LAG_MS ago, or at the last touch sample at the lowest point when that is later (D-163).
+    // tr.past holds the aim since then: [t, aimH, aimV, rotation data fresh]. It is empty once the pull has started.
     const pullStarted = tr => tr.fired || tr.pull >= tr.minPull + S.pullPx * K.PULL_START_FRACTION;
     function retakeOrigin(tr, t) {
-      if (pullStarted(tr)) return;
-      tr.oh = st.aimH; tr.ov = st.aimV; tr.trace = [];
-      tr.blind = !rotationFresh(st.lastRotT, t);
+      const started = pullStarted(tr), past = tr.past;
+      if (started && !past.length) return;
+      past.push([t, st.aimH, st.aimV, rotationFresh(st.lastRotT, t)]);
+      while (past.length > 1 && past[1][0] <= t - K.PULL_LAG_MS) past.shift();
+      tr.oh = past[0][1]; tr.ov = past[0][2]; tr.trace = [];
+      tr.blind = past.some(p => !p[3]);
+      if (!started) return;
+      if (st.armed && !tr.blind) tr.trace = past.map(p => [p[1] - tr.oh, p[2] - tr.ov]);   // the trace starts at the origin
+      tr.past = [];
     }
 
     function endTrigger(t) {

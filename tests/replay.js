@@ -1007,7 +1007,7 @@ for (const [ua, list] of Object.entries(byDevice)) {
   for (const drill of [null, 'bill', 'box', 'lowready', 'transitions']) {
     const c = onTrigger(drill), name = drill || 'Freestyle';
     turn(c); c.run(300); for (const dx of [20, 45, 70]) to(c, dx);
-    const s1 = last(c); to(c, 0); turn(c); to(c, 20); turn(c); to(c, 45); to(c, 70);
+    const s1 = last(c); to(c, 0); turn(c); c.run(150); to(c, 20); turn(c); to(c, 45); to(c, 70);     // still for longer than PULL_LAG_MS (D-163)
     t(`${name}: settle on the trigger, wait, pull: Clean (dev ${s1.dev.toFixed(2)}); movement during the next pull: Moved (dev ${last(c).dev.toFixed(2)}); no alarm`,
       c.st.shots.length === 2 && s1.grade === 'Clean' && s1.dev < 0.01 && last(c).grade === 'Moved' && last(c).dev > 1 && last(c).dev < 1.4 && !c.of('alarmStart').length);
   }
@@ -1078,7 +1078,7 @@ for (const [ua, list] of Object.entries(byDevice)) {
     t('the follow-up shot after the reset is measured again', c.st.shots.length === 2 && c.st.shots[1].grade === 'Clean');
   }
   {
-    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(200);     // PULL_LAG_MS before the pull is measured too (D-163)
     for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
     t('a stall while the finger rests on the trigger, over before the pull starts: the pull was measured and is graded (D-152)',
       c.st.shots.length === 1 && c.st.shots[0].grade === 'Clean');

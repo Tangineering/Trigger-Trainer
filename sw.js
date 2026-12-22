@@ -7,7 +7,7 @@
 'use strict';
 const RELEASE = '1.0.0';
 const FILES = {
-  'engine.js': '192090b2828390e2',
+  'engine.js': '23b626ff083a1afa',
   'icon-180.png': 'fe126dc2a26b5de9',
   'icon-192.png': '3902a63124e18918',
   'icon-512.png': 'acade26db53adda9',

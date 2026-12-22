@@ -148,11 +148,16 @@ degrees between the muzzle directions at these two moments is the movement `dev`
 the pull starts, `retakeOrigin()` moves the grading origin with the muzzle at every touch update and at every tick. A
 finger that is held still sends no touch events, so the tick is necessary.
 
-- Movement while the finger rests on the trigger is not graded. The same applies while a trigger reset is held between
-  two shots.
-- Movement from the start of the pull to the break is graded.
+**Grading origin.** A phone reports the travel of the finger later than the finger presses. In a slap, the muzzle moves
+in that time. The origin is therefore the aim `K.PULL_LAG_MS` (150 ms) before the start of the pull. When the last touch
+sample at the lowest point is later than that, the origin is the aim at that sample (D-163). The origin is never earlier
+than the trigger contact or the trigger reset.
+
+- Movement while the finger rests on the trigger is not graded, except in the last 150 ms before the pull. The same
+  applies while a trigger reset is held between two shots.
+- Movement from the grading origin to the break is graded.
 - When the finger relaxes below the starting point, the pull starts again. When it relaxes less, the origin stays.
-- Movement during the first 15% of the travel is not graded.
+- Movement during the first 15% of the travel is graded only in its last 150 ms.
 
 | Grade | Condition |
 |---|---|
@@ -163,13 +168,13 @@ finger that is held still sends no touch events, so the tick is necessary.
 A shot outside the Clean tolerance also has a direction such as "low-left". Each part of the direction is present when
 that component exceeds 40% of `dev`.
 
-The trace of the muzzle starts at the origin when the pull starts, and it continues for `K.FOLLOW_THROUGH_MS` (350 ms)
+When the pull starts, the trace of the muzzle appears from the origin on, and it continues for `K.FOLLOW_THROUGH_MS` (350 ms)
 after the break. While the finger rests on the trigger there is no new trace, and the target shows the trace of the last
 shot.
 
 **Not measured.** A shot has the grade `Not measured` when no fresh rotation data covered its pull (D-151, D-156,
 D-158). Rotation data is **fresh** for `K.STALE_MOTION_MS` (250 ms) after a sample with all three rates. A longer gap
-between the start of the pull and the break makes the shot `Not measured`. Its `h`, `v` and `dev` are `null`, and
+between the grading origin and the break makes the shot `Not measured`. Its `h`, `v` and `dev` are `null`, and
 `motion` is `false`.
 
 A shot during an alarm is counted, graded and plotted, and it carries `unsafe: true`. Session figures for grades and
