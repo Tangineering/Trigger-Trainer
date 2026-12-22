@@ -8,9 +8,10 @@ same time. No file depends on another file.
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills |
 | `node` | `tests/differential.js` | Node | The outputs of `engine.js` against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion |
+| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
-| `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works |
+| `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works. The way from one release to the next |
 
 The tests prove the state machine and the page, not the sensors. A sensor or touch change also needs a real iPhone and a
 real Android phone.
@@ -106,6 +107,7 @@ state to `test-results/`.
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
 | `observer.js` | Notes the frame in which each event was first shown |
 | `rig.js` | The engine in Node with the actions of `finger.js` |
+| `site.js` | The site under another release number, and the site at a git tag, in temporary folders |
 | `server.js`, `test.js`, `geometry.js` | The local HTTP server; `test` and `check`; the screen size and the touch points |
 
 - **Simulated clock.** The clock stands still until a test moves it, for example with `wait` or `onFrame`. One step is
@@ -113,6 +115,9 @@ state to `test-results/`.
   clock of Playwright (`page.clock`) is not used, because it needs about 0.6 s of real time for each simulated second.
 - **Real clock.** The option `{ real: true }` keeps the real clock. Use it only for a subject with a clock of its own:
   sound, service workers, or the shared clock of a class code. Web Audio always runs in real time.
+- **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. In a
+  clone without tags it fetches that tag from `origin`. The option `site` gives a test its own server, which can answer
+  with an error, stop answering or cut the connection.
 - **Random delays.** `Math.random` has a fixed seed, so the delay before a start beep is the same in each run.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule

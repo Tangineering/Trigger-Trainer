@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-release="1.0.0">
 <head>
 <meta charset="utf-8">
 <!-- WQ-044 (D-130): user-scalable=no stays. The screen is the side of the gun: the frame strip and the trigger must stay
@@ -9,9 +9,63 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#121417">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<script>
+// Load check and offline worker (WQ-068). This is the first script and it is part of the page, because it must also work
+// when another file does not load. The last script calls PageLoad.complete() before it starts and PageLoad.ready() at its end.
+window.PageLoad = (() => {
+'use strict';
+const RELEASE = document.documentElement.dataset.release, SLOW_MS = 10000, UPDATE_EVERY_MS = 10 * 60 * 1000;
+let done = false, failed = false, box = null;
+function show(title) {
+  if (!box) {                                      // its look does not depend on a style sheet, which may be the missing file
+    box = document.createElement('div'); box.id = 'loadOv'; box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;inset:0;z-index:100;background:#121417;color:#e8eaed;font:18px/1.4 system-ui,sans-serif;padding:max(24px,12vh) 32px;text-align:center';
+    box.innerHTML = '<h1 style="font-size:24px"></h1><p>Check the connection, then tap <b>Reload</b>.</p><button type="button" style="font:inherit;font-weight:700;padding:14px 40px;border:0;border-radius:10px;background:#2563eb;color:#fff">Reload</button>';
+    box.lastChild.addEventListener('click', () => location.reload());
+  }
+  box.firstChild.textContent = title;
+  (document.body || document.documentElement).appendChild(box);
+}
+function fail() { failed = true; show('The page did not load completely'); }
+addEventListener('error', e => {                   // a script or a style sheet that did not load
+  if (!done && e.target instanceof Element && e.target.matches('script, link[rel="stylesheet"]')) fail();
+}, true);
+/** True when every script ran to its end and is of the same release as the page (last line of each file, scripts/stamp.js). */
+function complete() {
+  const got = window.TDT_LOADED || {};
+  if ([...document.querySelectorAll('script[src]')].every(s => got[s.getAttribute('src').split('?')[0]] === RELEASE)) return true;
+  fail(); return false;
+}
+function ready() { if (failed) return; done = true; if (box) box.remove(); }
+
+// Registered at load, also when the page is not complete: a phone with the worker of an old release then gets the new one.
+// A file:// page or a browser without service workers does nothing.
+let reg = null, asked = false, updatedAt = 0;
+function update() { updatedAt = Date.now(); return reg.update(); }
+function register() {
+  if (asked) return; asked = true;
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; return update(); }).catch(() => {});
+  } catch (e) {}
+}
+const slow = setTimeout(() => { if (!done && !failed) show('The page is still loading'); register(); }, SLOW_MS);
+document.addEventListener('DOMContentLoaded', () => { clearTimeout(slow); if (!done) fail(); register(); });
+// A home-screen app can stay open for days without a load, so look for a new release when it is shown again.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && reg && Date.now() - updatedAt > UPDATE_EVERY_MS) update().catch(() => {});
+});
+try {
+  navigator.serviceWorker.addEventListener('message', e => {      // from a worker that has just taken over
+    if (e.data && e.data.release && e.data.release !== RELEASE) document.getElementById('updateNote').hidden = false;
+  });
+} catch (e) {}
+return { release: RELEASE, complete, ready };
+})();
+</script>
+<link rel="manifest" href="manifest.webmanifest?v=1.0.0">
+<link rel="icon" href="icon.svg?v=1.0.0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.0.0">
 <title>Trigger Discipline Trainer</title>
 <style>
   :root {
@@ -140,7 +194,8 @@
   .ov p, .ov li { font-size: 14px; line-height: 1.45; color: #cfd4d9; }
   .ov p.tip { font-size: 12px; color: var(--muted); margin-top: 14px; }
   .ov p.tip a { color: inherit; text-decoration: underline; }
-  #startNote { color: var(--warn); font-weight: 600; margin: 0 0 12px; }
+  .btn:disabled { opacity: .5; }
+  #startNote, #updateNote { color: var(--warn); font-weight: 600; margin: 0 0 12px; }
   .ov ol { padding-left: 20px; margin: 6px 0; }
   .btn { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
          background: #262a30; color: var(--ink); cursor: pointer; }
@@ -322,13 +377,15 @@
     <button class="btn how" id="howBtn" type="button">How it works</button>
     <button class="btn" id="drillBtn" type="button"></button>
     <div class="row">
-      <button class="btn primary" id="startBtn">Start</button>
+      <button class="btn primary" id="startBtn" disabled>Start</button>
       <button class="btn" id="startSettingsBtn">Settings</button>
     </div>
+    <p id="updateNote" role="status" hidden>A new version is ready. <button class="btn" id="updateBtn" type="button">Load it</button> This clears the shots of the session.</p>
     <p id="startNote" role="alert" hidden>Lift the other fingers, then tap <b>Start</b> with one finger.</p>
     <p class="tip">Free to use. If you want to support this work, <a href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">buy Ricky a coffee</a>. <a href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
     <p class="tip" id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
     <p class="tip" id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
+    <p class="tip" id="startVersion"></p>
   </div>
 </div>
 
@@ -478,10 +535,11 @@
   </div>
 </div>
 
-<script src="engine.js"></script>
+<script src="engine.js?v=1.0.0"></script>
 <script>
 (() => {
 'use strict';
+if (!PageLoad.complete()) return;                 // the message with Reload is on the screen
 const { DEFAULTS, ZONES } = TDT;
 
 /* ======================= settings ======================= */
@@ -1086,7 +1144,7 @@ function setEnginePaused(p, t) {
 function startRecording() {
   newEngine();                                   // fresh state: replays start from the same place
   rec = {
-    format: 'tdt-recording', version: 1, app: TDT.VERSION,
+    format: 'tdt-recording', version: 1, app: TDT.VERSION, release: PageLoad.release,
     label: $('recLabel').value, notes: $('recNotes').value.trim(), recordedAt: new Date().toISOString(),
     device: { ua: navigator.userAgent, ios: isIOS, dpr: window.devicePixelRatio || 1, w: innerWidth, h: innerHeight },
     settings: Object.assign({}, S), t0: now(), log: [], observed: [],
@@ -1585,18 +1643,12 @@ async function requestWakeLock() {
 }
 let motionBound = false;
 function bindMotion() { if (!motionBound) { window.addEventListener('devicemotion', onMotion); motionBound = true; } }
-// Offline cache (WQ-043, D-121, D-128): after Start, register sw.js with the engine version in its URL. A file:// page,
-// a browser without service workers or a failed registration changes nothing.
-let swAsked = false;
-function registerOffline() {
-  if (swAsked) return; swAsked = true;
-  try {
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
-      navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(TDT.VERSION), { updateViaCache: 'none' }).catch(() => {});
-  } catch (e) {}
+// True when the worker of WQ-068 controls the page; the worker of an older release has "?v=" in its address.
+function offlineReady() { try { return navigator.serviceWorker.controller.scriptURL.endsWith('/sw.js'); } catch (e) { return false; } }
+function renderVersionLine() {
+  $('startVersion').textContent = `Version ${PageLoad.release}`;
+  $('versionLine').textContent = `Version ${PageLoad.release} · engine ${TDT.VERSION}` + (offlineReady() ? ' · offline ready' : '');
 }
-function offlineReady() { try { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (e) { return false; } }
-function renderVersionLine() { $('versionLine').textContent = `Engine ${TDT.VERSION}` + (offlineReady() ? ' · offline ready' : ''); }
 async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
   $('startNote').hidden = true;
@@ -1613,7 +1665,6 @@ async function start(tap) {
     try { await screen.orientation.lock('landscape'); } catch (e) {}
   }
   requestWakeLock();
-  registerOffline();
   running = true; startedAt = now(); landSeen = !isPortrait();
   beginDrillRun(startedAt);
   if (!sessionT0) sessionT0 = startedAt;
@@ -1657,6 +1708,7 @@ addEventListener('resize', layout);
 if (screen.orientation) screen.orientation.addEventListener('change', layout);
 
 onTap($('startBtn'), start);
+onTap($('updateBtn'), () => location.reload());
 onTap($('downrangeBtn'), () => {
   Snd.init(); Snd.resume();
   const t = now();
@@ -1967,6 +2019,8 @@ window.__tdt = () => {
     pickerOpen: $('drillOv').classList.contains('show'), shotFlash, classCode,
     tutorialOpen: $('tutorialOv').classList.contains('show'), tutorialStep: tutStep || null };
 };
+$('startBtn').disabled = false;
+PageLoad.ready();
 })();
 </script>
 </body>

@@ -1,14 +1,17 @@
 # Changelog
 
-All notable changes to the Trigger Discipline Trainer, newest first. The version is the `Engine x.y.z` line in
-Settings. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are tagged `vX.Y.Z` on
-`main` by the owner after the merge.
+All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
+the `Version x.y.z` line on the start screen and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
+of the engine instead, which Settings shows beside the release number. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Page and project changes with no engine change (the engine version shown in Settings is unchanged).
-
 ### Added
+- The start screen and Settings show one version number for the whole page. A recording holds it too.
+- When a part of the page does not load, a message with a **Reload** button appears. **Start** is off until the page is
+  complete.
+- The start screen says when a new version is ready on the phone.
 - Start screen: a one-line disclaimer, a privacy line and a **Source on GitHub** link.
 - A **No motion data** banner when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
   HTTP), with the fix for the platform; the status pill is prefixed NO MOTION meanwhile.
@@ -28,6 +31,8 @@ Page and project changes with no engine change (the engine version shown in Sett
   the trainer. It never opens by itself.
 
 ### Changed
+- The offline copy is saved when the page opens, not only after **Start**. On a weak connection the page opens from this
+  copy after about 2.5 seconds, and also when the server reports an error.
 - When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
   Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
   with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has

@@ -1,0 +1,3 @@
+# The release list in sw.js holds a checksum of each served file, so the bytes must be the same on every computer.
+* text=auto eol=lf
+*.png binary

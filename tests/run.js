@@ -21,7 +21,7 @@ function stop(text) { console.error(text); process.exit(2); }
 // The slow groups start first, and the largest files first within a group.
 const inDir = (dir, group) => fs.readdirSync(path.join(DIR, dir)).filter(f => f.endsWith('.test.js')).map(f => ({ group, name: `${dir}/${f}` }));
 const alone = ['replay.js', 'differential.js'].filter(f => fs.existsSync(path.join(DIR, f))).map(name => ({ group: 'node', name }));
-const ALL = [...inDir('realtime', 'realtime'), ...inDir('webkit', 'webkit'), ...inDir('browser', 'browser'), ...inDir('engine', 'node'), ...alone];
+const ALL = [...inDir('realtime', 'realtime'), ...inDir('webkit', 'webkit'), ...inDir('browser', 'browser'), ...inDir('engine', 'node'), ...inDir('site', 'node'), ...alone];
 for (const g of groups) if (!ALL.some(f => f.group === g)) stop(`No group "${g}". Groups: ${[...new Set(ALL.map(f => f.group))].join(', ')}`);
 const order = ['realtime', 'webkit', 'browser', 'node'], size = f => fs.statSync(path.join(DIR, f.name)).size;
 let files = ALL.filter(f => !groups.length || groups.includes(f.group)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || size(b) - size(a));

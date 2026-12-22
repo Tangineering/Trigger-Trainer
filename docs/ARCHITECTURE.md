@@ -28,8 +28,10 @@ fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by 
 `icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). Nothing else is fetched; no data
 leaves the phone.
 
-`sw.js` is the offline cache (D-121). It lists every served file, so a new file must be added to it. "Offline use" in
-`docs/spec/page.md` describes its behavior.
+`sw.js` keeps an offline copy of the site (D-121). `scripts/stamp.js` writes its file list from the links in `index.html`
+and puts the release number of the page into every link. Run `npm run stamp` after each change to a served file. It is not
+a build step: the files in the repository are the files that are served. "Release number, load check and offline use" in
+`docs/spec/page.md` describes the behavior, and `docs/RELEASE.md` describes a release.
 
 ## The engine's contract
 

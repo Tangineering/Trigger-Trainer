@@ -9,7 +9,7 @@ assignees: ''
 **Phone model:** (e.g. iPhone 15, Pixel 11)
 **OS version:** (e.g. iOS 18.7, Android 16)
 **Browser and version:** (e.g. Safari, Chrome 155)
-**Engine version:** (the `Engine x.y.z` line at the bottom of Settings)
+**Version:** (the `Version …` line at the bottom of Settings)
 **Hand and grip:** (right or left handed; how you held the phone)
 
 **What happened:**

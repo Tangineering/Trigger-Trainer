@@ -1,6 +1,6 @@
-// The site as files on a server: icons and manifest (WQ-037), the offline copy (WQ-043).
+// The site as files on a server: icons and manifest (WQ-037), the offline copy (WQ-043, WQ-068).
+// How a phone moves from one release to the next: release.test.js.
 const { test, check, at } = require('../lib/page.js');
-const { serve } = require('../lib/server.js');
 
 test('icons', async p => {
   const r = await p.page.evaluate(async () => {
@@ -14,26 +14,25 @@ test('icons', async p => {
   const has = (sz, purpose) => r.icons.some(i => i.type === 'image/png' && i.sizes === `${sz}x${sz}` && i.purpose === purpose && i.got.w === sz && i.got.h === sz);
   check('manifest lists 192 and 512 px PNG icons of their stated size', has(192, 'any') && has(512, 'any'), r.icons);
   check('manifest lists a 512 px maskable PNG', has(512, 'maskable'), r.icons);
-  check('apple-touch-icon is icon-180.png, a 180 px PNG served with 200', r.apple.src === 'icon-180.png' && r.apple.status === 200 && r.apple.type === 'image/png' && r.apple.w === 180 && r.apple.h === 180, r.apple);
+  check('apple-touch-icon is icon-180.png, a 180 px PNG served with 200', r.apple.src.startsWith('icon-180.png?v=') && r.apple.status === 200 && r.apple.type === 'image/png' && r.apple.w === 180 && r.apple.h === 180, r.apple);
 });
 
-test('offline', { serviceWorkers: 'allow', real: true }, async p => {      // the worker is not on the simulated clock
+test('offline', { site: () => ({}), serviceWorkers: 'allow', real: true }, async p => {      // the worker is not on the simulated clock
   const { page, ctx, base } = p, line = () => p.text(at.start.version);
-  const v0 = await page.evaluate(() => TDT.VERSION);
-  const before = await page.evaluate(async () => ({ ctl: !!navigator.serviceWorker.controller, regs: (await navigator.serviceWorker.getRegistrations()).length }));
-  check('no worker is registered before Start', !before.ctl && before.regs === 0 && !/offline/.test(await line()), before);
-  await page.click(at.start.go);
-  const got = await page.evaluate(async () => {
+  const v0 = await page.evaluate(() => TDT.VERSION), number = await page.evaluate(() => PageLoad.release);
+  const got = await page.evaluate(async () => {           // Start is not tapped: a student who only opens the page gets the copy too
     const reg = await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
-    const keys = await caches.keys(), c = await caches.open(keys.find(k => k.startsWith('tdt-')) || 'none');
-    return { script: reg.active && reg.active.scriptURL, ctl: !!navigator.serviceWorker.controller, keys, cached: (await c.keys()).map(q => new URL(q.url).pathname).sort() };
+    const keys = await caches.keys(), c = await caches.open(keys[0] || 'none');
+    return { script: reg.active && reg.active.scriptURL, regs: (await navigator.serviceWorker.getRegistrations()).length, keys, cached: (await c.keys()).map(q => new URL(q.url)).map(u => u.pathname + u.search).sort() };
   });
-  check('Start registers sw.js?v=<VERSION> and it controls the page', got.ctl && got.script === base + 'sw.js?v=' + encodeURIComponent(v0), got);
-  check('the cache is named after the engine version', got.keys.length === 1 && got.keys[0] === 'tdt-' + v0, got.keys);
-  const want = ['/', '/engine.js', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/icon.svg', '/index.html', '/manifest.webmanifest'];
-  check('the cache holds the page, the engine, the manifest and every icon', JSON.stringify(got.cached) === JSON.stringify(want), got.cached);
-  check('the version line says offline ready once the worker controls the page', /offline ready/.test(await line()), await line());
+  check('the page registers sw.js at its fixed address at load, and it controls the page', got.regs === 1 && got.script === base + 'sw.js', got);
+  check('one cache, named after the release', got.keys.length === 1 && got.keys[0].startsWith(`tdt-${number}-`), got.keys);
+  const want = ['/', ...['engine.js', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon.svg', 'manifest.webmanifest'].map(f => `/${f}?v=${number}`)];
+  check('the cache holds the page, the engine, the manifest and every icon', want.every(f => got.cached.includes(f)), got.cached);
+  await page.waitForFunction(() => /offline ready/.test(document.getElementById('versionLine').textContent), null, { polling: 50 }).catch(() => {});
+  check('the version line has the release, the engine and offline ready', await line() === `Version ${number} · engine ${v0} · offline ready`, await line());
+  check('the start screen shows the release', await p.text(at.start.release) === `Version ${number}`);
 
   const asked = []; ctx.on('request', q => asked.push(q.url()));
   await ctx.setOffline(true); p.server.close();
@@ -41,15 +40,6 @@ test('offline', { serviceWorkers: 'allow', real: true }, async p => {      // th
   const off = reloaded && await page.evaluate(() => ({ v: window.TDT && TDT.VERSION, ctl: !!navigator.serviceWorker.controller }));
   check('offline reload renders the start screen with the same engine version', !!off && await p.shown(at.start.ov) && off.v === v0 && off.ctl, off);
   check('offline reload shows offline ready', !!off && /offline ready/.test(await line()));
+  await p.start(); check('Start works offline', (await p.st()).running);
   check('no request leaves the local origin', asked.length > 0 && asked.every(u => u.startsWith(base)), asked);
-  const old = await page.evaluate(() => caches.keys());
-  await ctx.setOffline(false); const again = await serve(p.server.port);
-  const next = await page.evaluate(async () => {           // a new version string installs a new worker, which deletes the old cache
-    const swap = new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
-    await navigator.serviceWorker.register('sw.js?v=wq043-next', { updateViaCache: 'none' }); await swap;
-    for (let i = 0; i < 50 && (await caches.keys()).length !== 1; i++) await new Promise(r => setTimeout(r, 50));
-    return { keys: await caches.keys(), script: navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL };
-  });
-  check('a changed version string makes a new cache and deletes the old one', old.includes('tdt-' + v0) && next.keys.join() === 'tdt-wq043-next' && /sw\.js\?v=wq043-next$/.test(next.script || ''), { old, next });
-  await page.goto('about:blank'); again.close();
 });

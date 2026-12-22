@@ -1,56 +1,80 @@
-// Offline cache for the trainer (WQ-043, D-121, D-128). Caches only this site's own files; it makes no request to any
-// other origin and sends nothing anywhere. The page registers it as `sw.js?v=<TDT.VERSION>` after Start, so an engine
-// version bump installs a new worker with a new cache, and the old cache is deleted when the new worker activates.
+// The offline copy of the trainer (WQ-043, WQ-068, D-121, D-160). It caches only this site's own files, makes no request
+// to any other origin and sends nothing anywhere.
+//
+// The address of this file never changes, and it holds the release number and the file list itself. A new release changes
+// its bytes, so the browser installs it. A page from the cache can therefore not keep a phone on an old release.
+// The two constants are written by scripts/stamp.js.
 'use strict';
-const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
+const RELEASE = '1.0.0';
+const FILES = {
+  'engine.js': '192090b2828390e2',
+  'icon-180.png': 'fe126dc2a26b5de9',
+  'icon-192.png': '3902a63124e18918',
+  'icon-512.png': 'acade26db53adda9',
+  'icon-maskable-512.png': '3a94d33bf71ecddd',
+  'icon.svg': 'c261fe988dcb27e2',
+  'index.html': '7e05d9a20f9af7e2',
+  'manifest.webmanifest': '53310e5a9bb94df3',
+};
+const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache
 const PREFIX = 'tdt-';
-const CACHE = PREFIX + VERSION;
-const PAGES = ['./', 'index.html', 'engine.js', 'manifest.webmanifest'];        // network first, cache fallback
-const ICONS = ['icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];  // cache first
+const CACHE = `${PREFIX}${RELEASE}-${[...JSON.stringify(FILES)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 0x01000193), 0x811c9dc5) >>> 0}`;
 
-self.addEventListener('install', ev => {
-  ev.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll([...PAGES, ...ICONS].map(f => new Request(f, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
-});
+const urlOf = f => new URL(f === 'index.html' ? './' : `${f}?v=${RELEASE}`, self.registration.scope).href;
+const fileOf = url => { const base = new URL(self.registration.scope).pathname, p = url.pathname; return p === base ? 'index.html' : p.startsWith(base) ? decodeURIComponent(p.slice(base.length)) : ''; };
+const mine = f => caches.match(urlOf(f), { cacheName: CACHE });
+const sum = async body => [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+const copy = (body, res) => new Response(body, { headers: { 'Content-Type': res.headers.get('Content-Type') || '' } });
 
-self.addEventListener('activate', ev => {
-  ev.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
-
-const pathOf = f => new URL(f, self.registration.scope).pathname;
-const pagePaths = new Set(PAGES.map(pathOf)), iconPaths = new Set(ICONS.map(pathOf));
-
-async function networkFirst(req) {
+// The whole set or nothing. A file of another release (for example from a server that is just being updated) has another
+// checksum: the installation then fails, the old worker stays, and the browser tries again at the next load.
+async function installSet() {
+  const names = Object.keys(FILES);
+  if ((await Promise.all(names.map(mine))).every(Boolean)) return;
+  const set = await Promise.all(names.map(async f => {
+    const res = await fetch(urlOf(f), { cache: 'no-cache' }), body = await res.arrayBuffer();
+    if (!res.ok || await sum(body) !== FILES[f]) throw new Error(`${f} is not the file of release ${RELEASE}`);
+    return [urlOf(f), copy(body, res)];
+  }));
   const cache = await caches.open(CACHE);
-  try {
-    const res = await fetch(req);
-    if (res.ok) await cache.put(req, res.clone());
-    return res;
-  } catch (e) {
-    const hit = await cache.match(req, { ignoreSearch: true })
-      || (req.mode === 'navigate' ? (await cache.match('./')) || (await cache.match('index.html')) : undefined);
-    if (hit) return hit;
+  await Promise.all(set.map(([url, res]) => cache.put(url, res)));
+}
+self.addEventListener('install', ev => { ev.waitUntil(installSet().then(() => self.skipWaiting())); });
+
+// The set before this one stays: a page of that release may be loading at this moment, and it must get its own files.
+self.addEventListener('activate', ev => {
+  ev.waitUntil((async () => {
+    const sets = (await caches.keys()).filter(k => k.startsWith(PREFIX)), i = sets.indexOf(CACHE);
+    await Promise.all(sets.filter((k, n) => n !== i && n !== i - 1).map(k => caches.delete(k)));
+    await self.clients.claim();
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ release: RELEASE });
+  })());
+});
+
+// The page: from the network when it answers in time and without an error, else from the set. The answer is not stored,
+// because a new page without its scripts is of no use later.
+async function page(ev, req) {
+  const cached = await mine('index.html'), net = fetch(req.url, { cache: 'no-cache' });
+  if (!cached) { ev.waitUntil(installSet().catch(() => {})); return net; }       // the browser has cleared the cache
+  const whole = net.then(async res => (res.ok && !res.redirected ? copy(await res.blob(), res) : null)).catch(() => null);
+  return await Promise.race([whole, new Promise(ok => setTimeout(ok, PAGE_WAIT_MS, null))]) || cached;
+}
+
+// Every other file: only by its exact address, which holds the release number, so that two releases never mix.
+async function asset(req, file) {
+  const hit = await caches.match(req.url, { cacheName: CACHE }) || await caches.match(req.url);
+  if (hit) return hit;
+  try { return await fetch(req); } catch (e) {
+    const icon = !/\.(js|css)$/.test(file) && FILES[file] && await mine(file);      // an icon asked for by the manifest
+    if (icon) return icon;
     throw e;
   }
 }
 
-async function cacheFirst(req) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(req, { ignoreSearch: true });
-  if (hit) return hit;
-  const res = await fetch(req);
-  if (res.ok) await cache.put(req, res.clone());
-  return res;
-}
-
 self.addEventListener('fetch', ev => {
-  const req = ev.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;                             // never handle another origin
-  if (iconPaths.has(url.pathname)) ev.respondWith(cacheFirst(req));
-  else if (pagePaths.has(url.pathname)) ev.respondWith(networkFirst(req));                // only the listed files
+  const req = ev.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const file = fileOf(url);
+  if (req.mode === 'navigate') { if (file === 'index.html') ev.respondWith(page(ev, req)); }
+  else if (file !== 'index.html' && (file in FILES || url.searchParams.has('v'))) ev.respondWith(asset(req, file));
 });

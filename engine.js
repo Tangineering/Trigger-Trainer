@@ -1004,3 +1004,4 @@
     rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion, packTouches, unpackTouchList, packEvent, replay,
   };
 });
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine.js'] = '1.0.0';   // written by scripts/stamp.js

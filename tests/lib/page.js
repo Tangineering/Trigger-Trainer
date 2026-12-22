@@ -3,6 +3,7 @@
 //   const { test, check } = require('../lib/page.js');
 //   test('title', { drill: 'bill' }, async p => { await p.start(); ... });
 // Every test gets a fresh browser context with empty storage and the simulated clock of sim.js, unless it asks for { real: true }.
+// { site: () => ({ root, ... }) } gives it a server of its own (server.js).
 const fs = require('fs'), path = require('path'), playwright = require('playwright');
 const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js');
 const { serve, ROOT } = require('./server.js');
@@ -16,22 +17,22 @@ class PageBase {
   constructor(page, ctx, opts) { Object.assign(this, { page, ctx, opts, errors: [], fingers: new Set() }); }
 
   static async open(opts = {}) {
-    server = server || await serve();
+    const own = opts.site ? await serve(0, opts.site()) : null, srv = own || (server = server || await serve());
     browser = browser || await playwright[opts.engine || 'chromium'].launch();
     const [width, height] = opts.portrait ? [H, W] : opts.size || [W, H];
     const storage = Object.assign({}, opts.drill && { 'tdt.drill': opts.drill }, opts.settings && { 'tdt.settings.v2': JSON.stringify(opts.settings) }, opts.storage);
     const ctx = await browser.newContext({
       viewport: { width, height }, hasTouch: true, isMobile: true, acceptDownloads: true,
       serviceWorkers: opts.serviceWorkers || 'block', ...(opts.userAgent && { userAgent: opts.userAgent }),
-      storageState: { cookies: [], origins: [{ origin: server.base.slice(0, -1), localStorage: Object.entries(storage).map(([name, value]) => ({ name, value })) }] } });
+      storageState: { cookies: [], origins: [{ origin: srv.base.slice(0, -1), localStorage: Object.entries(storage).map(([name, value]) => ({ name, value })) }] } });
     ctx.setDefaultTimeout(15000);
     if (opts.sim !== false) await ctx.addInitScript(sim, { stepMs: STEP_MS, real: !!opts.real, seed: opts.seed || 1, wall: opts.wall || WALL,
       motion: opts.motion || 'ok', gravity: !!opts.gravity, fullscreen: !!opts.fullscreen });
     if (opts.init) await ctx.addInitScript(opts.init);
     const p = new Page(await ctx.newPage(), ctx, opts);
-    p.base = server.base; p.server = server;
+    p.base = srv.base; p.server = srv; p.own = own; p.site = srv.site;
     p.page.on('pageerror', e => p.errors.push(e.message));
-    await p.page.goto(server.base);
+    await p.page.goto(srv.base);
     return p;
   }
   get atScreen() { return at; }
@@ -174,7 +175,7 @@ function test(title, opts, fn) {
     try { await fn(p); T.check('no page errors', p.errors.length === 0, p.errors); }
     catch (e) { T.check('ran to its end', false, String(e && e.stack || e)); }
     if (T.failed() > before) await saveFailure(p, title);
-    await p.ctx.close();
+    await p.ctx.close(); if (p.own) p.own.close();
   });
 }
 T.atEnd(async () => { if (browser) await browser.close(); if (server) server.close(); });

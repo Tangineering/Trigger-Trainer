@@ -22,6 +22,8 @@ derive it from CLAUDE.md / README / CI and propose text for it here. -->
 
 - **Fast checks** (implementer may run): `node -e "require('./engine.js')"`
   (engine loads in Node); `npm run test:fast`.
+- **After an edit of a served file**: `npm run stamp`, and commit the result
+  (`docs/RELEASE.md`). `tests/site/files.test.js` fails without it.
 - **Test suite**: `npm test` — `tests/replay.js` (every recording against
   `tests/expectations.js`, live == replay, axis diagnosis), `tests/engine/`
   (engine rules in Node), `tests/browser/` and `tests/realtime/` (the page in

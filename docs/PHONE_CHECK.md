@@ -3,6 +3,14 @@
 This list holds the checks that only a real phone can make. Do each step on the iPhone and on the Android phone unless
 the step names one of them.
 
+## First release after 0.18.1 (release 1.0.0)
+
+Do these steps after the release, on a phone that has used the trainer before.
+
+1. Open the page as usual: from the home-screen icon on one phone, from the browser on the other. Close it and open it
+   again. The start screen shows `Version 1.0.0` at the first or the second load.
+2. Turn on airplane mode, close the page and open it again. The page opens, and **Start** works.
+
 ## Grading (engine 0.20.0)
 
 1. Put the finger on the trigger and let the muzzle settle slowly for two seconds. Hold still, then press straight. The

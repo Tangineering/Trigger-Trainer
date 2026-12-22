@@ -1,6 +1,6 @@
 {
   "name": "trigger-discipline-trainer",
-  "version": "0.17.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Phone-only trigger discipline drill aid (static page + engine).",
   "scripts": {
@@ -8,6 +8,7 @@
     "test:fast": "node tests/run.js --group node",
     "test:replay": "node tests/replay.js",
     "test:diff": "node tests/differential.js",
+    "stamp": "node scripts/stamp.js",
     "axis-estimate": "node tests/axis-estimate.js",
     "synthetic": "node tests/make-synthetic.js"
   },

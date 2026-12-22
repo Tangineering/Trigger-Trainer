@@ -1,0 +1,38 @@
+// The release number, the links, the file list and the checksums agree (WQ-068), and the release workflow is complete (WQ-069).
+const fs = require('fs'), path = require('path');
+const { test, check } = require('../lib/test.js');
+const { compute } = require('../../scripts/stamp.js');
+const { release, put } = require('../lib/site.js');
+const { ROOT } = require('../lib/server.js');
+const read = (f, root = ROOT) => fs.readFileSync(path.join(root, f), 'utf8');
+
+test('this repository', () => {
+  const r = compute(ROOT);
+  check('every linked file exists and every script and style sheet is linked', r.problems.length === 0, r.problems);
+  check('links, file list, checksums and numbers agree (else: npm run stamp)', r.changed && r.changed.length === 0, r.changed);
+  const page = [...read('index.html').matchAll(/<(?:script|link)\b[^>]*\s(?:src|href)="(?!https?:)([^"]+)"/g)].map(m => m[1]);
+  check('every link of the page carries the release number', page.length >= 4 && page.every(u => u.endsWith(`?v=${r.release}`)), page);
+  check('package.json has the same number', JSON.parse(read('package.json')).version === r.release);
+  check('the worker file is not in its own list', !r.files.includes('sw.js'));
+});
+
+test('the check finds', () => {
+  const at = (edits = {}) => release('1.0.0', edits), found = root => { const r = compute(root); return [...r.problems, ...(r.changed || [])].join(); };
+  check('nothing in a fresh copy', found(at()) === '', found(at()));
+  let root = at(); fs.appendFileSync(path.join(root, 'engine.js'), '// edit\n'); check('a changed script', /engine\.js/.test(found(root)), found(root));
+  root = at(); fs.appendFileSync(path.join(root, 'icon-192.png'), 'x'); check('a changed icon', /sw\.js/.test(found(root)), found(root));
+  root = at(); fs.rmSync(path.join(root, 'icon-512.png')); check('a missing file', /icon-512\.png, which does not exist/.test(found(root)), found(root));
+  root = at(); put(root, 'js/new.js', '1;\n'); check('a script that no page links', /js\/new\.js is not linked/.test(found(root)), found(root));
+  root = at(); put(root, 'index.html', read('index.html', root).replace('engine.js?v=1.0.0', 'engine.js?v=0.9.0')); check('a link with another number', /index\.html/.test(found(root)), found(root));
+  root = at(); put(root, 'sw.js', read('sw.js', root).replace("RELEASE = '1.0.0'", "RELEASE = '0.9.0'")); check('a worker with another number', /sw\.js/.test(found(root)), found(root));
+  root = at(); put(root, 'index.html', read('index.html', root).replace(/data-release="[^"]*"/, 'data-release="soon"')); check('a number that is not a number', /not a release number/.test(found(root)), found(root));
+});
+
+test('new files', () => {                                  // the page will be split into about 20 files
+  const root = release('2.3.4', { 'js/a.js': () => 'window.a = 1;\n', 'css/a.css': () => 'body { background: url("../img/a.svg"); }\n', 'img/a.svg': () => '<svg xmlns="http://www.w3.org/2000/svg"/>\n',
+    'index.html': s => s.replace('<script src="engine.js', '<link rel="stylesheet" href="css/a.css">\n<script src="js/a.js"></script>\n<script src="engine.js') });
+  const sw = read('sw.js', root);
+  check('a new script, style sheet and its picture join the list by their links alone', ['js/a.js', 'css/a.css', 'img/a.svg'].every(f => sw.includes(`'${f}': '`)), sw.slice(0, 1500));
+  check('the links get the number, in the style sheet too', read('index.html', root).includes('js/a.js?v=2.3.4') && read('css/a.css', root).includes('url("../img/a.svg?v=2.3.4")'));
+  check('the script gets its last line', read('js/a.js', root).trimEnd().split('\n').pop().includes("['js/a.js'] = '2.3.4'"));
+});

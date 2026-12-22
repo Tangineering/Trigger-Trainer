@@ -89,6 +89,7 @@ A recording is edited only on a logged Ricky decision, and then its `notes` fiel
 {
   "format": "tdt-recording", "version": 1,
   "app": "0.2.0",                       // engine VERSION at record time
+  "release": "1.0.0",                   // release number of the page; absent before release 1.0.0
   "label": "clean-press", "notes": "", "recordedAt": "2026-10-14T11:02:03.000Z",
   "device": { "ua": "...", "ios": true, "dpr": 3, "w": 844, "h": 390 },   // ios: platform check at record
                                         // time; diagnostic only, replay ignores it

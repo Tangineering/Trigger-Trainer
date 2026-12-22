@@ -20,7 +20,7 @@ behavior are in `docs/spec/`, and the structure of the code is in `docs/ARCHITEC
 | Change or run a test, or judge a recording | `docs/spec/tests.md`, `docs/RECORDINGS.md` |
 | Understand the engine calls, events and state | `docs/ARCHITECTURE.md` |
 | Change text for students or instructors | `docs/CLASS_USE.md` |
-| Release or deploy | "Deploy" in `README.md`, `CHANGELOG.md` |
+| Release or deploy | `docs/RELEASE.md`, `CHANGELOG.md` |
 | Find out why something is the way it is | `docs/DECISIONS.md`, then `docs/WORK_COMPLETED.md` |
 
 ## Scope and decisions
@@ -101,6 +101,7 @@ npm test -- settings                   # only the files, or else the tests, with
 npm run test:fast                      # Node only: recordings and engine rules, about 2 s
 npm run test:replay                    # every recording, about 1 s
 npm run test:diff                      # engine.js against the frozen engine; every difference must be stated
+npm run stamp                          # after each change to a served file: links, file list, checksums (docs/RELEASE.md)
 npm run axis-estimate                  # gyro axis-order estimators over the recordings
 npm run synthetic                      # regenerate tests/recordings/synthetic/
 node scripts/render-icons.js           # render the PNG icons from icon.svg
@@ -117,8 +118,10 @@ python scripts/wq.py check             # queue invariants; also: next, claim, un
 - Run `npm test` after every change to the engine or to the input wiring.
 - Bump `VERSION` in `engine.js` when outputs change for the same inputs (D-20). Do not bump it for a refactor that
   keeps replays identical.
-- Add a section to `CHANGELOG.md` in the same commit as a `VERSION` bump. Write it for users, in the words of
-  `docs/CLASS_USE.md`, without WQ numbers.
+- Run `npm run stamp` after every change to a served file (`index.html`, its scripts, styles and icons, the manifest), and
+  commit the result. The tests fail without it. Do not edit the file list in `sw.js` by hand.
+- Add lines under `[Unreleased]` in `CHANGELOG.md` in the same commit as a `VERSION` bump. Write them for users, in the
+  words of `docs/CLASS_USE.md`, without WQ numbers.
 - Never push a tag. The owner tags `vX.Y.Z` on `main` after the merge.
 - Keep defaults conservative for beginners. Ricky tunes them in class through Settings.
 - Write short commit messages in the imperative. Put one logical change in each commit.
@@ -140,9 +143,9 @@ python scripts/wq.py check             # queue invariants; also: next, claim, un
 index.html, engine.js     the page and the engine
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
-scripts/                  wq.py (queue tool), render-icons.js
+scripts/                  wq.py (queue tool), stamp.js (release number, file list), render-icons.js
 tests/                    run.js (the runner), replay.js, differential*.js, expectations.js, make-synthetic.js, axis-estimate.js
-tests/engine/             engine rules, in Node
+tests/engine/, tests/site/    engine rules; release number and file list; both in Node
 tests/browser/            the page in Chromium on a simulated clock, one file for each subject
 tests/realtime/, tests/webkit/    checks on the real clock; every screen in WebKit
 tests/lib/                helpers: page, fingers, simulated clock, screens, server
@@ -150,6 +153,7 @@ tests/recordings/         one folder for each phone, and synthetic/
 docs/spec/                current behavior, by subject
 docs/ARCHITECTURE.md      structure of the code, engine contract, adding a drill
 docs/RECORDINGS.md        how to record a drill; the file format
+docs/RELEASE.md           how to release and how to return to an earlier release
 docs/CLASS_USE.md         how to run the trainer in a class
 docs/PLAN_2026-12-22.md   the accepted restructure plan; docs/review-2026-12-22/ holds its evidence
 docs/PROPOSAL_2026-10-20.md, docs/axis-estimate-2026-10-20.txt    rationale and output of the axis-order work

@@ -42,7 +42,7 @@ Results, the summary and Settings can therefore be read upright. The page explai
 on an iPhone and on Android. **Back** calls `leaveToStart()` and keeps the session.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
-requests fullscreen, the landscape lock and the wake lock, registers the offline worker, and starts the selected drill.
+requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.
 If Safari refuses the permission for a tap beside another finger, the start screen stays and asks for a tap with one
 finger (`#startNote`).
 
@@ -240,23 +240,49 @@ false. The flash in step 4 is absent when the shot flash is off.
 The picker also fits its five entries, the diagram and the buttons at 844 × 390 without scrolling. In portrait its
 diagram is at the top.
 
-## 9. Offline use
+## 9. Release number, load check and offline use
 
-`sw.js` caches the files of the site, so that the page opens without a connection after the first load (D-121, D-128).
+**Release number** (D-160). The page has one release number, separate from the engine `VERSION`. Its source is
+`data-release` on the `html` element. `scripts/stamp.js` copies it to every asset link (`?v=1.0.0`), to `sw.js`, to
+`package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on the start screen
+and `Version 1.0.0 · engine 0.20.0` in Settings, with " · offline ready" when the worker controls the page. A recording
+holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
-- **Registration.** `registerOffline()` runs at the end of `start()`. It registers `sw.js?v=<TDT.VERSION>` with
-  `updateViaCache: 'none'`. It does nothing for a `file://` page or in a browser without service workers, and a
-  failure has no effect.
-- **Cache.** The worker takes the version from its own URL and uses the cache `tdt-<version>`.
-- **Network first.** The page, `engine.js` and `manifest.webmanifest` come from the network, with the cache as
-  fallback. A navigation falls back to the cached page.
-- **Cache first.** `icon.svg` and the four PNG icons come from the cache.
-- **Update.** A new worker calls `skipWaiting()` at install. At activation it deletes the other `tdt-` caches and calls
-  `clients.claim()`. A `VERSION` bump therefore reaches a phone at its next load with a connection.
-- **Scope.** The worker handles only GET requests for the listed files of the same origin.
+**File list.** The links in `index.html`, in the style sheets and in the manifest decide which files belong to the site.
+Run `npm run stamp` after each change to a served file. It writes the list and a checksum of each file into `sw.js`.
+`tests/site/files.test.js` fails when the list, a link, a checksum or the number does not agree.
 
-`renderVersionLine()` writes `Engine <VERSION>` in Settings and adds " · offline ready" when a worker controls the page.
-Add every new served file to the lists in `sw.js`; otherwise the page fails without a connection.
+**Load check** (D-161). `PageLoad` is an inline script at the top of `index.html`, so it works when another file is
+missing. **Start** is off until the last script has run.
+
+| Case | Result |
+|---|---|
+| A script or a style sheet does not load | "The page did not load completely" with **Reload** (`#loadOv`) |
+| A script stops before its last line, or is of another release | The same; the page does not start |
+| The page is not ready after 10 s | "The page is still loading" with **Reload**; it goes away when the page is ready |
+
+`complete()` checks the last line of each script (`TDT_LOADED`) before the last script starts. A new script needs only
+its link and `npm run stamp`; keep the script that calls `complete()` and `ready()` last.
+
+**Worker.** `sw.js` keeps an offline copy of the site (D-121, D-160).
+
+- **Registration.** `PageLoad` registers `sw.js` at load, always at this address. The release number is inside the file.
+  A page from the cache can therefore not keep a phone on an old release. A `file://` page does nothing.
+- **Set.** The worker installs all files of the release or none. It compares each file with its checksum. The cache is
+  `tdt-<release>-<number derived from the list>`.
+- **Page request.** The page comes from the network. After 2.5 s without an answer, or after an error, it comes from the
+  set. A page from the network is not stored.
+- **Other files.** A file is found only by its exact address, which holds the release number. A file that is not in a set
+  comes from the network. An icon that the manifest asks for falls back to the set.
+- **Update.** A new worker takes over when its set is complete. The set before it stays until the next release, because a
+  page of that release may still be loading. The worker then tells the page its number. If the page is older, the start
+  screen shows "A new version is ready" with **Load it** (`#updateNote`).
+- **Check for a new release.** The page checks at load, and when it is shown again after more than 10 minutes. A
+  home-screen app can stay open for days without a load.
+
+Releases up to 0.18.1 registered `sw.js?v=<engine version>`. The new registration replaces that worker, because both have
+the same scope. The old worker can add its old engine to the new page when the connection fails; the load check refuses
+that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 release.
 
 ## 10. Accessibility
 

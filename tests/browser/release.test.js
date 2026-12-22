@@ -1,0 +1,123 @@
+// From one release to the next (WQ-068): the update of a phone that has the worker of the real 0.18.1 release, whole sets,
+// a slow or broken server, and pages whose files do not belong together. Service workers need the real clock.
+// tests/webkit/release.test.js runs the first five tests in WebKit as well.
+const fs = require('fs'), path = require('path');
+const { test, check, at } = require('../lib/page.js');
+const { release, past, put } = require('../lib/site.js');
+
+const engine = v => ({ 'engine.js': s => s.replace(/const VERSION = '[^']*'/, `const VERSION = '${v}'`) });
+const WEBKIT = process.env.TDT_ENGINE === 'webkit';
+const opts = root => ({ engine: WEBKIT ? 'webkit' : undefined, real: true, serviceWorkers: 'allow', site: () => ({ root: root(), maxAge: 0 }) });
+const OLD = 'v0.18.1';
+
+// What the phone runs, and which sets it holds.
+const now = p => p.page.evaluate(async () => {
+  const c = navigator.serviceWorker.controller;
+  return { page: window.PageLoad ? PageLoad.release : 'old', engine: window.TDT ? TDT.VERSION : null, works: typeof window.__tdt === 'function',
+    worker: c && c.scriptURL.split('/').pop(), sets: (await caches.keys()).map(k => k.replace(/-\d+$/, '')) };
+});
+// Wait until the worker holds the set of this release and controls the page.
+const installed = (p, number) => p.page.evaluate(async number => {
+  for (let i = 0; i < 200; i++) {
+    const c = navigator.serviceWorker.controller, reg = await navigator.serviceWorker.getRegistration();
+    if (c && c.scriptURL.endsWith('/sw.js') && c.state === 'activated' && reg && !reg.installing && !reg.waiting && (await caches.keys()).some(k => k.startsWith(`tdt-${number}-`))) return true;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  return false;
+}, number);
+// Open the page again as the home-screen icon does: no page of the site is open, then a new load of the start address.
+async function launch(p, how = {}) { await p.page.close(); p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); await p.page.goto(p.base, how); }
+const refused = async p => ({ message: await p.page.locator(at.load.ov).count() === 1, start: await p.page.isEnabled(at.start.go), works: await p.page.evaluate(() => typeof window.__tdt === 'function') });
+
+async function onOldRelease(p) {
+  await p.start();
+  await p.page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 200 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 50)); });
+  const s = await now(p);
+  check('the phone runs the real 0.18.1 release with its worker', s.page === 'old' && s.engine === '0.18.1' && s.worker === 'sw.js?v=0.18.1' && s.sets.join() === 'tdt-0.18.1', s);
+}
+
+test('from 0.18.1', opts(() => past(OLD)), async p => {
+  await onOldRelease(p);
+  p.site.root = release('1.0.0', engine('9.0.0'));
+  await launch(p); let s = await now(p);
+  check('the first load gives the new page with the new engine', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  check('the new worker takes over without a tap on Start', await installed(p, '1.0.0'));
+  check('no message that a new version is ready: the page has it already', !(await p.shown(at.start.update)));
+  await p.ctx.setOffline(true); await launch(p); s = await now(p);
+  check('the second load, offline, gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && s.worker === 'sw.js', s);
+  await p.start(); check('it trains offline', (await p.st()).running);
+
+  await p.ctx.setOffline(false); p.site.root = release('1.0.1', engine('9.0.1'));
+  await launch(p); s = await now(p);
+  check('the release after it arrives at the first load too', s.page === '1.0.1' && s.engine === '9.0.1' && s.works, s);
+  check('its set is installed', await installed(p, '1.0.1')); s = await now(p);
+  check('only this set and the one before it stay', s.sets.join() === 'tdt-1.0.0,tdt-1.0.1', s.sets);
+
+  p.site.root = past(OLD); await launch(p); s = await now(p);
+  check('a return to 0.18.1 gives the old page with the old engine', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
+  await p.start(); p.site.root = release('1.0.2', engine('9.0.2')); await launch(p); s = await now(p);
+  check('and the next release arrives after it', s.page === '1.0.2' && s.engine === '9.0.2' && s.works && await installed(p, '1.0.2'), s);
+});
+
+test('0.18.1 worker and a failed request', opts(() => past(OLD)), async p => {
+  await onOldRelease(p);
+  p.site.root = release('1.0.0', engine('9.0.0')); p.site.fault = f => (f === 'engine.js' ? 'drop' : 0);
+  await launch(p); let s = await refused(p);
+  check('the old worker adds its old engine: the page refuses it and offers Reload', s.message && !s.start && !s.works, s);
+  p.site.fault = null; await Promise.all([p.page.waitForNavigation(), p.page.click(at.load.reload)]); s = await now(p);
+  check('Reload gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
+});
+
+test('bad connection', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
+  check('installed', await installed(p, '1.0.0'));
+  const timed = async () => { const t = Date.now(); await launch(p); return { ms: WEBKIT ? Date.now() - t : await p.page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].responseStart)), ...await now(p) }; };      // ms until the page came (WebKit reports no wait in a worker)
+  p.site.fault = () => 'stall'; let s = await timed();
+  check('a server that does not answer: the page comes from the phone after about 2.5 s', s.works && s.page === '1.0.0' && s.ms > 2300 && s.ms < (WEBKIT ? 9000 : 5000), s);
+  p.own.cutStalled(); p.site.fault = () => 503; s = await timed();
+  check('a server error: the page comes from the phone', s.works && s.page === '1.0.0' && (WEBKIT || s.ms < 2000), s);
+
+  // The page itself stays too slow, the rest works: the phone must still leave the old release.
+  p.site.root = release('1.1.0', engine('9.1.0')); p.site.fault = f => (f === 'index.html' ? new Promise(ok => setTimeout(ok, 3500)) : 0);
+  s = await timed(); check('a slow page request gives the old release, whole', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  check('the new set is installed meanwhile', await installed(p, '1.1.0'));
+  await p.page.waitForSelector(at.start.update, { timeout: 5000 }).catch(() => {});
+  check('the start screen says that a new version is ready', await p.shown(at.start.update));
+  await Promise.all([p.page.waitForNavigation(), p.click(at.start.updateNow)]); s = await now(p);
+  check('Load it gives the new release, from the phone', s.page === '1.1.0' && s.engine === '9.1.0' && s.works, s);
+});
+
+test('incomplete set', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
+  check('installed', await installed(p, '1.0.0'));
+  // The server is in the middle of an update: a new list, but still an old icon.
+  const next = release('1.1.0', engine('9.1.0')); fs.appendFileSync(path.join(next, 'icon-192.png'), 'x'); p.site.root = next;
+  await launch(p); await p.wait(1500); let s = await now(p);
+  check('a set with a wrong file is not installed; the set before it stays', s.page === '1.1.0' && s.sets.join() === 'tdt-1.0.0', s);
+  await p.ctx.setOffline(true); await launch(p); s = await now(p);
+  check('offline the phone runs the last whole set', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  await p.ctx.setOffline(false); p.site.root = release('1.1.0', engine('9.1.0'));
+  await launch(p); check('the next load installs the set when the server is right', await installed(p, '1.1.0'), await now(p));
+});
+
+test('mixed files', opts(() => { const a = release('1.0.0'), b = release('0.9.0'); put(a, 'engine.js', fs.readFileSync(path.join(b, 'engine.js'))); return a; }), async p => {
+  const s = await refused(p);
+  check('a page with a script of another release does not start', s.message && !s.start && !s.works, s);
+  check('it says what to do', /did not load completely/.test(await p.text(at.load.title)) && await p.onTop(at.load.reload));
+  await p.shoot('wq-068', 'load-message');
+});
+
+if (!WEBKIT) test('missing file', { site: () => ({}) }, async p => {
+  p.site.fault = f => (f === 'engine.js' ? 404 : 0); await p.page.goto(p.base); let s = await refused(p);
+  check('a script that does not load: the message, and Start stays off', s.message && !s.start && !s.works, s);
+  let answer; p.site.fault = f => (f === 'engine.js' ? new Promise(ok => { answer = ok; }) : 0);
+  await p.page.goto(p.base, { waitUntil: 'commit' }); await p.page.waitForSelector(at.start.go, { state: 'attached' });
+  s = await refused(p); check('while a script is still loading Start is off', !s.message && !s.start, s);
+  await p.wait(10100); s = await refused(p);
+  check('after 10 s the page says that it is still loading', s.message && /still loading/.test(await p.text(at.load.title)), s);
+  answer(0); await p.page.waitForLoadState('load'); s = await refused(p);
+  check('the message goes away when the script arrives', !s.message && s.start && s.works, s);
+});
+
+if (!WEBKIT) test('from the disk', { site: () => ({}) }, async p => {
+  await p.page.goto('file://' + path.join(__dirname, '..', '..', 'index.html').replace(/\\/g, '/').replace(/^(?!\/)/, '/'));
+  const s = await refused(p); check('the page also starts from a file, for a laptop demo', !s.message && s.start && s.works, s);
+});

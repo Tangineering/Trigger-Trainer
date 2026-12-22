@@ -17,6 +17,7 @@ test('record, save, share', opts, async p => {
   await p.liftAll(); await p.still(5); await p.onFrame(10);
   const live = await p.st(), { name, json: rec } = await p.download(() => p.page.click(at.trainer.rec));
   check('saved file is a tdt recording with the chosen label', rec.format === 'tdt-recording' && rec.label === 'off-frame-move' && rec.notes === 'roundtrip test');
+  check('the recording names the release of the page and the engine', rec.release === require('../../package.json').version && rec.app === TDT.VERSION, [rec.release, rec.app]);
   check('file name carries the label', /^tdt-off-frame-move-.*\.json$/.test(name), name);
   check('log has motion, touch, pause, frame and downrange rows', ['m', 't', 'p', 'f', 'd'].every(k => rec.log.some(r => r[0] === k)));
   check('live run recorded the downrange event', of(rec, 'downrange').length === 1);
