@@ -50,7 +50,7 @@ How the queue and the other documents fit together:
    are served as-is. No framework, no bundler, no runtime dependencies, no CDN scripts. Other companions:
    `manifest.webmanifest`, `icon.svg`, and the PNG icons rendered from it (`icon-180.png`, `icon-192.png`,
    `icon-512.png`, `icon-maskable-512.png`; WQ-037, D-127), and the offline service worker `sw.js` (WQ-043, D-121).
-   (Was "one file"; relaxed by D-17, ratified 2026-10-20.)
+   (Was "one file"; relaxed by D-17, ratified 2026-10-20.) D-148 (2026-12-22) allows a split into several plain static files; still no build step.
 2. **Free static hosting** (GitHub Pages, served from the `release` branch; `main` is development, D-131). It must work by opening a URL. HTTPS is required for motion
    sensors on iOS.
 3. **No data leaves the phone.** No analytics, no network calls, no cookies. Settings live in
