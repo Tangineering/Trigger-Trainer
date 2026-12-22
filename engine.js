@@ -12,7 +12,7 @@
 
   // Bump when a change alters engine outputs for the same inputs. Recordings store this;
   // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.18.1';
+  const VERSION = '0.19.0';
 
   const DEFAULTS = Object.freeze({
     hand: 'right',       // 'right' => muzzle at screen right, rear at left
@@ -90,6 +90,13 @@
   const r4 = x => rnd(x, 1e4);    // sensor values
   const r2 = x => rnd(x, 100);    // touch coordinates
 
+  /* ---------- rotation data (WQ-062, D-151) ---------- */
+  /** Does the motion input carry all three rotation rates? A phone with no gyroscope reports null rates. */
+  const hasRotation = m => m.a != null && m.b != null && m.g != null;
+  /** Is the last sample with rotation rates (time lastRotT, null = none yet) recent enough at time t? */
+  const rotationFresh = (lastRotT, t) => lastRotT != null && t - lastRotT <= K.STALE_MOTION_MS;
+  const NOT_MEASURED = 'Not measured';   // grade of a shot pressed without fresh rotation data
+
   function gradeShot(h, v, tol) {
     const dev = Math.hypot(h, v);
     const grade = dev <= tol ? 'Clean' : dev <= 2.5 * tol ? 'Moved' : 'Jerked';
@@ -160,32 +167,32 @@
 
   /* ---------- session totals (never trimmed, unlike st.shots) ---------- */
   // D-45: shots fired during an alarm count in `shots`, `unsafe` and `dirs` only; the grade counts
-  // and the movement stats (devSum, devN, best) cover shots fired with no alarm.
-  const newTally = () => ({ shots: 0, Clean: 0, Moved: 0, Jerked: 0, unsafe: 0, devSum: 0, devN: 0, best: null, dirs: {} });
+  // and the movement stats (devSum, devN, best) cover shots fired with no alarm. Of those, shots without rotation
+  // data (WQ-062) count in `unmeasured` only.
+  const newTally = () => ({ shots: 0, Clean: 0, Moved: 0, Jerked: 0, unsafe: 0, unmeasured: 0, devSum: 0, devN: 0, best: null, dirs: {} });
   function addToTally(ty, shot) {
     ty.shots++;
     if (shot.dir) ty.dirs[shot.dir] = (ty.dirs[shot.dir] || 0) + 1;
     if (shot.unsafe) { ty.unsafe++; return; }
+    if (!shot.motion) { ty.unmeasured++; return; }
     ty[shot.grade]++;
-    if (shot.motion) {
-      ty.devSum += shot.dev; ty.devN++;
-      if (ty.best === null || shot.dev < ty.best) ty.best = shot.dev;
-    }
+    ty.devSum += shot.dev; ty.devN++;
+    if (ty.best === null || shot.dev < ty.best) ty.best = shot.dev;
   }
 
   /**
    * Session summary from engine state. Pure; reads only st.tally / counters.
-   * `shots` and `unsafeShots` count every shot; `graded` (shots with no alarm, D-45) is the base for
-   * clean/moved/jerked, cleanPct, avgDev and bestDev. cleanPct is null when `graded` is 0.
+   * `shots` and `unsafeShots` count every shot; `graded` (shots with no alarm, D-45, and with rotation data,
+   * WQ-062) is the base for clean/moved/jerked, cleanPct, avgDev and bestDev; `unmeasured` counts the shots without data. cleanPct is null when `graded` is 0.
    */
   function summarize(st) {
     const ty = st.tally;
-    const graded = ty.shots - ty.unsafe;
+    const graded = ty.shots - ty.unsafe - ty.unmeasured;
     const dirs = Object.entries(ty.dirs).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     return {
       shots: ty.shots, graded, clean: ty.Clean, moved: ty.Moved, jerked: ty.Jerked,
       cleanPct: graded ? Math.round(100 * ty.Clean / graded) : null,
-      unsafeShots: ty.unsafe,
+      unsafeShots: ty.unsafe, unmeasured: ty.unmeasured,
       avgDev: ty.devN ? ty.devSum / ty.devN : null, bestDev: ty.best,
       commonMiss: dirs.length ? { dir: dirs[0][0], n: dirs[0][1] } : null,
       moveAlarms: st.violations, breaks180: st.breaks180,
@@ -199,7 +206,8 @@
   // (accelerationIncludingGravity - acceleration) and compare it with the measured one at the window end.
   // The candidate with the smallest residual sum is the estimate. It reads raw alpha/beta/gamma only,
   // never axisMode, and emits no events: it changes no engine output.
-  const AXIS_EST = Object.freeze({ WIN_S: 0.5, STEP_S: 0.25, GAP_S: 0.1, MIN_ROT_DEG: 5, MOVING_DPS: 10 });
+  const AXIS_EST = Object.freeze({ WIN_S: 0.5, STEP_S: 0.25, GAP_S: 0.1, MIN_ROT_DEG: 5, MOVING_DPS: 10,
+                                   NOTICE_WINDOWS: 8, NOTICE_MARGIN: 10 });
   const AXIS_CANDS = (() => {
     const RAW = ['a', 'b', 'g'], out = [];
     for (const perm of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (let s = 0; s < 8; s++) {
@@ -211,6 +219,13 @@
     }
     return out;
   })();
+
+  /** The axis order the estimate names when it clearly contradicts the mapping in use, else null. For a notice only:
+   *  the mapping is never switched (D-52, D-57). */
+  function axisMismatch(est, axisMode) {
+    const used = axisMode === 'spec' ? 'spec' : 'xyz';
+    return est && est.windows >= AXIS_EST.NOTICE_WINDOWS && est.margin >= AXIS_EST.NOTICE_MARGIN && est.cand !== used ? est.cand : null;
+  }
 
   /** Streaming E-2 estimator. add(m) takes an engine motion input; result is null until a window counts. */
   function createAxisEstimator() {
@@ -307,6 +322,7 @@
     const st = {
       rotEMA: 0, linEMA: 0, rotNow: 0, linNow: 0, aimH: 0, aimV: 0,
       lastMotionT: 0, motionEvents: 0,
+      lastRotT: null,                              // time of the last sample with rotation rates (hasRotation); null = none yet
       restContact: false,
       paused: true, armed: false, onRest: false, wasOnRest: false, restLostAt: null, offSince: 0,
       restSinceT: null,                            // when the finger last came onto the frame (drill beep hold, D-104)
@@ -331,27 +347,16 @@
     // 'auto' = x/y/z rotationRate order on every platform (the only order real recordings fit; D-52).
     const axisMode = () => (S.axisMode === 'auto' ? 'ios' : S.axisMode);
 
+    const emaGain = dt => (dt > 0 ? 1 - Math.exp(-dt / K.EMA_TAU_S) : 1);
+
     /** m = {t, a, b, g, ax, ay, az, gx, gy, gz, angle}; a/b/g = rotationRate alpha/beta/gamma (deg/s) */
     function motion(m) {
-      if (st.refSet && st.lastMotionT && m.t - st.lastMotionT > K.ORIENT_GAP_MS) {
-        st.refSet = false; st.dev180 = 0; st.prevW = null;   // orientation since downrange is unknown; must set it again
-        emit({ type: 'downrangeLost', t: m.t });
-      }
-      // A long gap restarts the advisory axis estimate too (D-57); it never feeds back into the engine.
-      if (st.lastMotionT && m.t - st.lastMotionT > K.ORIENT_GAP_MS) axisEstimator.reset();
-      st.axisEst = axisEstimator.add(m);
-      // Rotation during a long gap is unknown: restart the off-frame drift reference after this step (D-56).
-      const reOff = !!st.qOff && st.lastMotionT > 0 && m.t - st.lastMotionT > K.ORIENT_GAP_MS;
-      const gapS = st.lastMotionT ? Math.max(0, (m.t - st.lastMotionT) / 1000) : 0;
-      const dt = Math.min(gapS, K.MAX_DT_S);           // rate EMA and aim trace
+      // A sample without rotation rates (no gyroscope, sensor blocked) says nothing about rotation: it is not a rate of
+      // 0. Everything integrated from the rates uses the time since the last sample that had them (WQ-062).
+      const rot = hasRotation(m), rotGap = st.lastRotT == null ? 0 : m.t - st.lastRotT;
+      checkDownrange(m.t);
+      const linDt = st.lastMotionT ? Math.min(Math.max(0, (m.t - st.lastMotionT) / 1000), K.MAX_DT_S) : 0;
       st.lastMotionT = m.t; st.motionEvents++;
-
-      const a = m.a || 0, b = m.b || 0, g = m.g || 0;
-      // Device axes: x = short edge (portrait right), y = long edge (portrait up), z = out of screen.
-      // Spec: alpha about z, beta about x, gamma about y. Some iOS builds report x, y, z order instead.
-      let wx, wy, wz;
-      if (axisMode() === 'ios') { wx = a; wy = b; wz = g; } else { wx = b; wy = g; wz = a; }
-      st.rotNow = Math.hypot(wx, wy, wz);
 
       let lin = 0;
       if (m.ax != null) {
@@ -362,9 +367,39 @@
         lin = Math.hypot(m.gx - grav.x, m.gy - grav.y, m.gz - grav.z);
       }
       st.linNow = lin;
-      const k = dt > 0 ? 1 - Math.exp(-dt / K.EMA_TAU_S) : 1;
-      st.rotEMA += (st.rotNow - st.rotEMA) * k;
-      st.linEMA += (lin - st.linEMA) * k;
+      st.linEMA += (lin - st.linEMA) * emaGain(linDt);
+      if (rot) rotation(m, rotGap);
+    }
+
+    /** No rotation data for ORIENT_GAP_MS: the orientation since downrange is unknown, so it must be set again. Checked at
+     *  every sample and every tick: when the stream stops completely no sample comes to notice it, and a 180 alarm could
+     *  not end, because setDownrange() needs fresh data too. */
+    function checkDownrange(t) {
+      if (!st.refSet || t - st.lastRotT <= K.ORIENT_GAP_MS) return;
+      st.refSet = false; st.dev180 = 0; st.prevW = null;
+      emit({ type: 'downrangeLost', t });
+    }
+
+    /** The rotation half of motion(): m has rates; rotGap = ms since the previous sample that had them (0 = first). */
+    function rotation(m, rotGap) {
+      // A long gap restarts the advisory axis estimate too (D-57); it never feeds back into the engine.
+      if (rotGap > K.ORIENT_GAP_MS) axisEstimator.reset();
+      st.axisEst = axisEstimator.add(m);
+      // Rotation during a long gap is unknown: restart the off-frame drift reference after this step (D-56).
+      const reOff = !!st.qOff && rotGap > K.ORIENT_GAP_MS;
+      if (st.trig && !rotationFresh(st.lastRotT, m.t)) st.trig.blind = true;   // data stopped during this press
+      const gapS = Math.max(0, rotGap / 1000);
+      const dt = Math.min(gapS, K.MAX_DT_S);           // rate EMA and aim trace
+      st.lastRotT = m.t;
+
+      const { a, b, g } = m;
+      // Device axes: x = short edge (portrait right), y = long edge (portrait up), z = out of screen.
+      // Spec: alpha about z, beta about x, gamma about y. Some iOS builds report x, y, z order instead.
+      let wx, wy, wz;
+      if (axisMode() === 'ios') { wx = a; wy = b; wz = g; } else { wx = b; wy = g; wz = a; }
+      st.rotNow = Math.hypot(wx, wy, wz);
+
+      st.rotEMA += (st.rotNow - st.rotEMA) * emaGain(dt);
 
       // Muzzle = screen-right (RH) or screen-left (LH); screen normal points to the shooter's side.
       // Screen-up is device +x at orientation angle 90 and device -x at 270.
@@ -478,8 +513,10 @@
           if (st.ignored.has(id)) continue;                            // D-115: an ignored touch never engages
           if (inZone(tc, zoneFor('trigger', vw))) {
             st.trig = { id, base: rearPx(tc), pull: 0, fired: false, breakT: 0, breakIdx: -1,
-                        oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0, minPull: 0 };
+                        oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0, minPull: 0,
+                        blind: !rotationFresh(st.lastRotT, t) };   // blind: rotation data missing during this press
             emit({ type: 'trigOn', t });
+            if (!st.armed && !st.alarmActive) startMoveAlarm(t);       // trigger before the frame (D-149)
             break;
           }
         }
@@ -497,20 +534,27 @@
       // has, they freeze; dropping back below resumes the re-take. The swing to the target is not graded. Re-taken
       // on every touch update and every tick (a finger held still on the trigger sends no touch events while the
       // phone swings).
-      retakeOrigin(tr);
+      retakeOrigin(tr, t);
       if (!tr.fired && pull >= S.pullPx) fire(t);
       else if (tr.fired && pull <= S.pullPx * K.RESET_FRACTION) {      // trigger reset -> follow-up
         st.lastTrace = tr;
         st.trig = Object.assign({}, tr, { fired: false, breakT: 0, breakIdx: -1, oh: st.aimH, ov: st.aimV, trace: [], moveMs: 0,
-                                             minPull: tr.pull });
+                                             minPull: tr.pull, blind: !rotationFresh(st.lastRotT, t) });
         emit({ type: 'reset', t });
       }
     }
 
-    function retakeOrigin(tr) {
+    function startMoveAlarm(t) {
+      st.alarmActive = true; st.alarmReason = 'move'; st.violations++;
+      drillAlarm();
+      emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
+    }
+
+    function retakeOrigin(tr, t) {
       if (!tr.fired && st.drill && DRILL_DEFS[st.drill.id].onTriggerFree && st.drill.phase === 'live'
           && tr.pull < tr.minPull + S.pullPx * K.PULL_START_FRACTION) {
         tr.oh = st.aimH; tr.ov = st.aimV; tr.trace = [];
+        tr.blind = !rotationFresh(st.lastRotT, t);
       }
     }
 
@@ -527,9 +571,18 @@
 
     function fire(t) {
       const tr = st.trig;
-      const h = st.aimH - tr.oh, v = st.aimV - tr.ov;
-      const g = gradeShot(h, v, S.steadyDeg);
-      const shot = { t, h, v, dev: g.dev, grade: g.grade, dir: g.dir, unsafe: st.alarmActive, motion: st.motionEvents > 0 };
+      // Trigger before the frame (D-149): the trigger moves and resets, but there is no shot: no event, count or grade.
+      if (!st.armed) { tr.fired = true; tr.breakT = t; tr.breakIdx = 0; return; }
+      // Rotation data must have been fresh from trigger contact to the break, else nothing measured the press (WQ-062).
+      if (!rotationFresh(st.lastRotT, t)) tr.blind = true;
+      let shot;
+      if (tr.blind) {
+        tr.trace = [];
+        shot = { t, h: null, v: null, dev: null, grade: NOT_MEASURED, dir: '', unsafe: st.alarmActive, motion: false };
+      } else {
+        const h = st.aimH - tr.oh, v = st.aimV - tr.ov, g = gradeShot(h, v, S.steadyDeg);
+        shot = { t, h, v, dev: g.dev, grade: g.grade, dir: g.dir, unsafe: st.alarmActive, motion: true };
+      }
       st.shots.push(shot);
       if (st.shots.length > 200) st.shots.shift();       // drawing only; totals live in st.tally
       addToTally(st.tally, shot);
@@ -773,7 +826,9 @@
 
     function tick(t) {
       if (st.paused) return;
-      if (st.lastMotionT && t - st.lastMotionT > K.STALE_MOTION_MS) { st.rotEMA = 0; st.linEMA = 0; }
+      if (st.lastMotionT && t - st.lastMotionT > K.STALE_MOTION_MS) st.linEMA = 0;
+      if (!rotationFresh(st.lastRotT, t)) st.rotEMA = 0;
+      checkDownrange(t);
 
       const rest = restTouch();
       st.restContact = !!rest;
@@ -802,7 +857,12 @@
       st.dev180 = st.refSet ? deviation180() : 0;     // live readout even before arming
       st.devOff = st.qOff ? deviationFrom(st.qOff) : 0;
       if (!st.armed) {
-        if (st.onRest) { st.armed = true; emit({ type: 'armed', t }); }
+        // The only alarm before arming is the one for a trigger touched before the frame (D-149); the frame ends it.
+        // `armed` plays the OK tone, so no separate `ok` follows.
+        if (st.onRest) {
+          if (st.alarmActive) { st.alarmActive = false; st.alarmReason = null; emit({ type: 'alarmStop', t }); }
+          st.armed = true; emit({ type: 'armed', t });
+        }
       } else {
         if (S.rule180 && st.refSet && st.dev180 > S.limit180Deg && st.alarmReason !== '180') {
           const wasActive = st.alarmActive;
@@ -832,19 +892,15 @@
           else alarm = moving && t - st.offSince > S.graceMs && t - st.pressEndAt > S.graceMs && t - st.trigOffAt > S.graceMs
                        && (!st.trig || t - st.movingSince > K.ON_TRIGGER_CONFIRM_MS);
           if (!alarm && st.qOff && st.devOff > S.offFrameDeg && t - st.offSince > S.graceMs) alarm = true;
-          if (alarm) {
-            st.alarmActive = true; st.alarmReason = 'move'; st.violations++;
-            drillAlarm();
-            emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
-          }
+          if (alarm) startMoveAlarm(t);
         }
       }
       st.wasOnRest = st.onRest;
       if (st.drill) tickDrill(t);
 
       const tr = st.trig;
-      if (tr) retakeOrigin(tr);                       // Transitions grading origin (D-112 i); no-op otherwise
-      if (tr && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
+      if (tr) retakeOrigin(tr, t);                       // Transitions grading origin (D-112 i); no-op otherwise
+      if (tr && st.armed && !tr.blind && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
         tr.trace.push([st.aimH - tr.oh, st.aimV - tr.ov]);
       }
     }
@@ -870,11 +926,14 @@
       }
     }
 
-    /** The user pressed Set downrange: wherever the muzzle points now is downrange. */
+    /** The user pressed Set downrange: wherever the muzzle points now is downrange. Returns false and changes nothing
+     *  without fresh rotation data: the muzzle could not be followed from here (WQ-062). */
     function setDownrange(t) {
+      if (!rotationFresh(st.lastRotT, t)) return false;
       st.q = [1, 0, 0, 0]; st.refSet = true; st.dev180 = 0; st.prevW = null;
       if (st.qOff) st.qOff = st.q.slice();           // st.q restarted: restart the off-frame drift reference too
       emit({ type: 'downrange', t });
+      return true;
     }
 
     function resetStats() { st.shots = []; st.violations = 0; st.breaks180 = 0; st.lastTrace = null; st.tally = newTally();
@@ -941,7 +1000,7 @@
   }
 
   return {
-    VERSION, DEFAULTS, ZONES, K, zoneFor, inZone, gradeShot, createEngine, summarize, DRILL_DEFS, mulberry32, slotAt, nextSlotAfter,
+    VERSION, DEFAULTS, ZONES, K, zoneFor, inZone, hasRotation, rotationFresh, axisMismatch, gradeShot, createEngine, summarize, DRILL_DEFS, mulberry32, slotAt, nextSlotAfter,
     rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion, packTouches, unpackTouchList, packEvent, replay,
   };
 });

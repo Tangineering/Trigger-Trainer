@@ -38,6 +38,44 @@ Page and project changes with no engine change (the engine version shown in Sett
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
+### Fixed
+- **New session** also clears downrange, so the next student does not start with the direction of the last one.
+- **Restore defaults** changes the settings only. The shots, the results and downrange stay.
+- A recording ends when you leave the trainer (**Change drill**, or **Back** on the page that asks to turn the phone) and is
+  kept for **Save last recording**.
+- Laptop demo: a mouse button released over a page button no longer leaves a finger on the frame.
+- Phones that had saved settings before 2026-10-21 could keep the old trigger travel of 35 px. It is set back to the
+  default of 60 px one time. If you chose 35 px yourself, choose it again; it then stays.
+- The page that asks to turn the phone now explains how to switch off rotation lock and has a **Back** button. It shows at
+  once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
+- A finger that stays on the frame while the phone is held upright for more than 3 s is no longer read as a finger on the
+  trigger when the phone turns back.
+- After **New session** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
+- Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
+  frame, or **Again** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
+  does not press it.
+- Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
+  **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
+
+## [0.19.0] - 2026-12-22
+
+### Changed
+- Touching the trigger before the finger has been on the frame now sounds the alarm at once, even with the phone still.
+  This applies after **Start** and after every pause. The alarm stops when the finger is flat on the frame. A shot
+  fired before that does not count, has no grade and is not part of a drill.
+- The trainer shows **SAFE** only while the phone sends rotation data. A phone without a gyroscope, a phone with blocked
+  sensors and a laptop show **DEMO: NO ALARMS** in amber instead.
+- A shot fired without rotation data is **Not measured** instead of Clean. It counts as a shot and is left out of the
+  grades. The summary shows how many there were.
+- **Set downrange** does nothing without rotation data, and the line above it says why.
+- When the rotation data stops for more than 1 s, downrange is cleared, also when the phone sends nothing at all. A 180
+  alarm then ends with the finger on the frame. Tap **Set downrange** again when the data is back.
+
+### Added
+- A phone that sends motion but no rotation is told that it may have no gyroscope.
+- A notice under the muzzle and in Settings when a phone seems to report its turns in another axis order, because the
+  180 rule may then miss a turn. The setting is not changed by itself.
+
 ## [0.18.1] - 2026-10-28
 
 ### Changed

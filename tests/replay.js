@@ -798,6 +798,8 @@ if (trFile) {
     t('three-quarters through a pair swing: window open', c.eng.state.drillFree === true && c.d().shots.length === 2);
     c.eng.setPaused(true, c.T + 1);
     t('pause: one drillCancel (transitions), fresh standby with no shots', c.of('drillCancel').length === 1 && c.of('drillCancel')[0].drill === 'transitions' && c.d().phase === 'standby' && c.d().shots.length === 0 && c.d().dueAt === null);
+    // The finger comes off the trigger during the pause: held across the resume it alarms (D-149, WQ-061 block below).
+    c.eng.touches(c.T + 1, [], W, H);
     c.eng.setPaused(false, c.T + 2); c.eng.touches(c.T + 2, REST, W, H); c.run(100);
     t('resumed: window closed (drillFree false) and no alarm', c.eng.state.drillFree === false && c.alarms().length === 0);
     t('and a new beep comes (rep 1) with the old shots gone', c.until(() => c.of('drillBeep').length === 2, 7000) && c.d().shots.length === 0 && c.d().early === 0);
@@ -915,6 +917,174 @@ for (const [ua, list] of Object.entries(byDevice)) {
     const pass = chosen !== null && common.has(chosen);
     console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${x.label}: auto → ${chosen || 'unresolved'}; fits: ${[...common].join(', ') || 'none'}  (${x.rel})`);
     if (!pass) failures++;
+  }
+}
+
+// WQ-061 (D-149) and WQ-062 (D-151), engine level: a trigger touched before the frame, and missing rotation data.
+{
+  const t = (desc, pass) => { console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${desc}`); if (!pass) failures++; };
+  const W = 844, H = 390, mid = z => [(z.x + z.w / 2) * W, (z.y + z.h / 2) * H];
+  const at = (id, [cx, cy], dx = 0) => ({ id, cx: cx - dx, cy, rx: 0, ry: 0 });
+  const RP = mid(TDT.ZONES.rest), TP = mid(TDT.zoneFor('trigger', W));
+  // rates: what each motion sample carries: 'ok' (rates), 'null' (null rates, live gravity), 'allnull', 'none' (no sample)
+  const mk = (settings = {}) => {
+    const evs = [], eng = TDT.createEngine(Object.assign({}, TDT.DEFAULTS, settings), { onEvent: e => evs.push(e) });
+    const c = { evs, eng, st: eng.state, T: 1000, rates: 'ok', a: 0 };
+    c.step = () => {
+      c.T += 1000 / 60;
+      const none = { t: c.T, a: null, b: null, g: null, ax: null, ay: null, az: null, gx: null, gy: null, gz: null, angle: 90 };
+      if (c.rates === 'ok') eng.motion({ ...none, a: c.a, b: 0, g: 0, ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 9.8 });
+      else if (c.rates === 'null') eng.motion({ ...none, ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 9.8 });
+      else if (c.rates === 'allnull') eng.motion(none);
+      eng.tick(c.T);
+    };
+    c.run = ms => { const e = c.T + ms; while (c.T < e) c.step(); };
+    c.touch = list => eng.touches(c.T, list, W, H);
+    c.frame = () => { c.touch([at(1, RP)]); c.run(400); };
+    c.off = () => { c.touch([]); c.run(100); };
+    c.pull = (id = 2) => { for (const dx of [0, 20, 45, 70]) { c.touch([at(id, TP, dx)]); c.run(50); } };
+    c.press = (id = 2) => { c.pull(id); c.off(); };
+    c.names = () => evs.map(e => e.type);
+    c.of = k => evs.filter(e => e.type === k);
+    eng.setPaused(false, c.T);
+    return c;
+  };
+
+  console.log('\nTrigger before the frame (WQ-061, D-149; in memory)');
+  {
+    const c = mk(); c.run(200); c.touch([at(2, TP)]);
+    t('after Start: trigger contact starts the move alarm in the same call, phone still',
+      c.names().join() === 'trigOn,alarmStart' && c.of('alarmStart')[0].reason === 'move' && c.of('alarmStart')[0].t === c.T && c.st.violations === 1);
+    c.pull();
+    t('the pull gives no shot event, count, grade or trace', !c.of('shot').length && c.st.shots.length === 0 && c.st.tally.shots === 0 && c.st.lastTrace === null && c.st.trig.fired && c.st.trig.trace.length === 0);
+    c.touch([at(2, TP, 5)]); c.run(50); c.touch([at(2, TP, 75)]); c.run(50);
+    t('a reset and second pull gives none either', !c.of('shot').length && c.st.tally.shots === 0);
+    c.off(); c.run(1000);
+    t('lifting the finger does not end the alarm', c.st.alarmActive && !c.st.armed);
+    c.touch([at(3, TP)]); c.run(100);
+    t('a second trigger contact does not start a second alarm', c.of('alarmStart').length === 1 && c.st.violations === 1);
+    c.off(); const n = c.evs.length; c.frame();
+    t('the finger on the frame ends it: alarmStop, then armed (one OK tone)', c.evs.slice(n).map(e => e.type).join() === 'alarmStop,armed' && !c.st.alarmActive && c.st.armed);
+    c.off(); c.press();
+    t('the next press, after the frame, is an ordinary Clean shot with no alarm', c.st.tally.shots === 1 && c.st.tally.Clean === 1 && c.of('alarmStart').length === 1);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.eng.setPaused(true, c.T); c.run(500); c.eng.setPaused(false, c.T); c.run(100); c.press();
+    t('after a pause: trigger first alarms and the shot does not count', c.of('alarmStart').length === 1 && c.st.tally.shots === 0 && c.st.alarmActive);
+    c.eng.setPaused(true, c.T);
+    t('a pause silences it', !c.st.alarmActive && c.of('alarmStop').length === 1);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.eng.setPaused(true, c.T); c.run(300);
+    const quiet = !c.of('alarmStart').length; c.eng.setPaused(false, c.T);
+    t('a finger still on the trigger at the resume alarms at once', quiet && c.st.alarmActive && c.of('alarmStart')[0].t === c.T);
+  }
+  {
+    const c = mk(); c.touch([at(2, TP)]); c.eng.touches(c.T, [at(2, RP)], W, H); c.run(200);
+    t('the trigger finger slid onto the strip does not end it (D-75)', c.st.alarmActive && !c.st.armed);
+  }
+  {
+    const c = mk(); c.eng.startDrill(c.T, 'bill', 5); c.press(); c.run(6000);
+    t('a drill in standby: the shot is not even an early shot, the delay has not started', c.st.drill.phase === 'standby' && c.st.drill.early === 0 && c.st.drill.dueAt === null);
+    c.touch([at(1, RP)]); c.run(5000);
+    t('then the finger on the frame gives a normal run with no alarm counted', c.of('drillBeep').length === 1 && c.st.drill.alarms === 0 && c.st.drill.early === 0);
+  }
+
+  console.log('\nMotion health (WQ-062, D-151; in memory)');
+  const summary = c => TDT.summarize(c.st);
+  const notMeasured = c => { const s = c.st.shots[c.st.shots.length - 1]; return !!s && s.grade === 'Not measured' && s.dev === null && s.motion === false; };
+  {
+    const c = mk(); c.rates = 'null'; c.run(500);
+    t('null rates with live gravity: no rotation time in state, Set downrange refused', c.st.lastRotT === null && c.eng.setDownrange(c.T) === false && !c.st.refSet && !c.of('downrange').length);
+    c.frame(); c.off(); c.press();
+    const s = summary(c);
+    t('null rates: the shot counts, is Not measured and is in no grade', notMeasured(c) && s.shots === 1 && s.unmeasured === 1 && s.graded === 0 && s.clean === 0 && s.cleanPct === null && s.avgDev === null && s.bestDev === null);
+    t('null rates: packed as [t, shot, Not measured, null]', JSON.stringify(TDT.packEvent(c.of('shot')[0]).slice(1)) === '["shot","Not measured",null]');
+    t('null rates: no axis estimate', c.st.axisEst === null);
+    c.rates = 'ok'; c.frame(); c.off(); c.press();
+    t('recovery: the next press is graded and Set downrange works', summary(c).clean === 1 && summary(c).graded === 1 && c.eng.setDownrange(c.T) === true && c.st.refSet);
+  }
+  {
+    const c = mk(); c.rates = 'allnull'; c.step(); c.rates = 'none'; c.frame(); c.off(); c.press();
+    t('a single all-null event: Not measured, Set downrange refused', notMeasured(c) && c.eng.setDownrange(c.T) === false);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.pull(); c.off(); const clean = summary(c).clean;
+    c.rates = 'none'; c.run(300); c.press();
+    t('a stalled stream: the press before it is Clean, the one after it is Not measured', clean === 1 && notMeasured(c) && summary(c).clean === 1 && summary(c).unmeasured === 1);
+    t('a stalled stream: Set downrange refused', c.eng.setDownrange(c.T) === false && !c.st.refSet);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400); c.rates = 'ok'; c.run(100);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a stall inside a press that recovers before the break: Not measured', notMeasured(c));
+    c.touch([at(2, TP, 10)]); c.run(50); c.touch([at(2, TP, 80)]); c.run(50);
+    t('the follow-up shot after the reset is measured again', c.st.shots.length === 2 && c.st.shots[1].grade === 'Clean');
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(120); c.rates = 'ok'; c.run(50);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('a 120 ms gap (iPhone portrait flip) does not cost the grade', c.st.shots.length === 1 && c.st.shots[0].grade === 'Clean');
+  }
+  {
+    const c = mk(); c.frame(); c.eng.setDownrange(c.T); c.a = -120; while (c.st.dev180 < 100 && c.T < 9000) c.step(); c.a = 0; c.run(50);
+    const on = c.st.alarmReason === '180'; c.rates = 'null'; c.run(1100);
+    t('rates turn null during a 180 alarm: downrange is lost after 1 s and the alarm clears with the finger on the frame', on && !c.st.refSet && c.of('downrangeLost').length === 1 && !c.st.alarmActive);
+  }
+  for (const held of [false, true]) {
+    const c = mk(); c.frame(); c.eng.setDownrange(c.T); c.a = -120; while (c.st.dev180 < 100 && c.T < 9000) c.step(); c.a = 0; c.run(50);
+    const on = c.st.alarmReason === '180'; c.rates = 'none'; c.run(900);
+    const still = c.st.refSet && c.st.alarmActive && c.eng.setDownrange(c.T) === false;
+    if (held) { c.eng.setPaused(true, c.T); c.run(4000); c.eng.setPaused(false, c.T); c.step(); } else c.run(200);
+    t(`the stream stops completely during a 180 alarm${held ? ', then a pause and a resume' : ''}: downrange is lost after 1 s by the tick alone, the alarm ends`,
+      on && still && !c.st.refSet && c.st.dev180 === 0 && c.of('downrangeLost').length === 1 && (c.run(400), !c.st.alarmActive));
+    c.rates = 'ok'; c.run(100);
+    t('... and it is reported once; Set downrange works again when data is back', c.of('downrangeLost').length === 1 && c.eng.setDownrange(c.T) === true);
+  }
+  {
+    const c = mk(); c.frame(); c.off(); c.touch([at(2, TP)]); c.run(100); c.rates = 'none'; c.run(400);
+    for (const dx of [20, 45, 70]) { c.touch([at(2, TP, dx)]); c.run(50); }
+    t('data at trigger contact, none from there through the break: Not measured', c.st.shots.length === 1 && notMeasured(c));
+  }
+  {
+    const c = mk(); c.eng.startDrill(c.T, 'transitions', 5); c.touch([at(1, RP)]);
+    while (c.st.drill.phase !== 'live' && c.T < 9000) c.step();
+    c.off();
+    const shot = () => { for (const dx of [0, 20, 45, 70, 0]) { c.touch([at(2, TP, dx)]); c.run(50); } };
+    shot(); shot(); c.rates = 'none'; c.run(400); const blind = c.st.trig.blind; c.rates = 'ok'; c.run(100); shot();
+    t('Transitions: a stall between two targets that is over before the next pull does not cost the grade',
+      blind && c.st.shots.length === 3 && c.st.shots.every(s => s.grade === 'Clean'));
+  }
+  {
+    const s = { a: 1, b: 1, g: 1 };
+    t('rotation data means all three rates: a sample with one or two null rates has none',
+      TDT.hasRotation(s) && ['a', 'b', 'g'].every(k => !TDT.hasRotation({ ...s, [k]: null }) && !TDT.hasRotation({ a: null, b: null, g: null, [k]: 1 })));
+  }
+  {
+    // A phone in spec order: a real x/y/z recording with its columns put in spec order (alpha about z, beta about x, gamma about y).
+    const f = files.find(x => /pixel-11/.test(x) && /drift|free/.test(x)) || files.find(x => /pixel-11/.test(x));
+    if (f) {
+      const rec = JSON.parse(fs.readFileSync(f, 'utf8'));
+      const notice = (swap, axisMode) => {
+        const e = TDT.createEngine(Object.assign({}, TDT.DEFAULTS)); let hit = null;
+        for (const r of rec.log) if (r[0] === 'm') {
+          const m = TDT.unpackMotion(r); e.motion(swap ? { ...m, a: m.g, b: m.a, g: m.b } : m);
+          hit = TDT.axisMismatch(e.state.axisEst, axisMode) || hit;
+        }
+        return hit;
+      };
+      t(`axis notice: a spec-order phone is named 'spec' under auto, not under spec (${path.basename(f)})`, notice(true, 'auto') === 'spec' && notice(true, 'spec') === null);
+      t('axis notice: the same phone in x/y/z order gives none under auto, xyz under spec', notice(false, 'auto') === null && notice(false, 'spec') === 'xyz');
+    }
+    const e = (cand, windows, margin) => TDT.axisMismatch({ cand, windows, margin, motionS: 9 }, 'auto');
+    t('axis notice: needs 8 windows and a margin of 10', e('spec', 8, 10) === 'spec' && e('spec', 7, 50) === null && e('spec', 50, 9.9) === null && TDT.axisMismatch(null, 'auto') === null);
+    const hits = files.filter(x => {
+      let r; try { r = JSON.parse(fs.readFileSync(x, 'utf8')); } catch (err) { return false; }
+      if (r.format !== 'tdt-recording' || r.synthetic) return false;
+      const eng = TDT.createEngine(Object.assign({}, TDT.DEFAULTS, r.settings));
+      return r.log.some(q => { if (q[0] !== 'm') return false; eng.motion(TDT.unpackMotion(q)); return TDT.axisMismatch(eng.state.axisEst, 'auto'); });
+    });
+    t('axis notice: never shown during any real recording', hits.length === 0);
   }
 }
 

@@ -48,6 +48,9 @@
           display: flex; align-items: center; justify-content: center; transition: background .1s, border-color .1s; }
   .rest.on { background: rgba(47,191,113,.24); border: 2px solid var(--safe); }
   .rest.on .label { color: #c9f3dc; }
+  /* No rotation data: the touch still shows, but green would say safe (WQ-062). */
+  .rest.on.nodata { background: rgba(240,160,32,.16); border-color: var(--warn); }
+  .rest.on.nodata .label { color: #ffe2b0; }
   .trigger { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
   /* Blade height is set in layout() so its tip sits halfway between the D-71 tip (64% of the zone) and the guard
      bar's inner edge (D-78, D-79); 87% is the fallback. The label stands vertically on the muzzle side of the
@@ -95,13 +98,17 @@
   .pill.trig { background: #2563eb; }
   #stats { font-size: 12px; color: #d5dade; white-space: nowrap; }
   #warnLine { font-size: 11px; line-height: 1.35; color: var(--warn); }
-  /* WQ-045 (D-123): no devicemotion sample after Start (2 s) or for 5 s while running. Non-modal: it sits in the
+  /* WQ-045 (D-123), WQ-062: no rotation data after Start (2 s) or for 5 s while running. Non-modal: it sits in the
      slide's rear part beside the status box and lets every touch through to what lies under it. */
   #motionBanner { display: none; flex: 0 1 46%; min-width: 0; align-self: stretch; box-sizing: border-box;
                   padding: 4px 8px; border: 2px solid var(--warn); border-radius: 8px; background: rgba(42,26,0,.88);
                   color: #ffe2b0; font-size: 11px; line-height: 1.25; overflow: hidden; pointer-events: none; }
   #motionBanner.show { display: flex; flex-direction: column; justify-content: center; }
   #motionBanner b { color: #fff; }
+  /* WQ-059: training with the sound stopped by the phone. Touches pass through; any tap brings the sound back. */
+  #soundNotice { display: none; flex: none; padding: 8px 12px; border-radius: 8px; background: var(--warn); color: #2a1a00;
+                 font-size: 16px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+  #soundNotice.show { display: block; }
   #recPill { pointer-events: auto; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #d13438;   /* 4.93:1, D-130 */
              border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   #recPill[hidden] { display: none; }
@@ -133,6 +140,7 @@
   .ov p, .ov li { font-size: 14px; line-height: 1.45; color: #cfd4d9; }
   .ov p.tip { font-size: 12px; color: var(--muted); margin-top: 14px; }
   .ov p.tip a { color: inherit; text-decoration: underline; }
+  #startNote { color: var(--warn); font-weight: 600; margin: 0 0 12px; }
   .ov ol { padding-left: 20px; margin: 6px 0; }
   .btn { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
          background: #262a30; color: var(--ink); cursor: pointer; }
@@ -253,9 +261,10 @@
   .tu-blink { animation: tu-blink .7s steps(2) infinite; }
   .tu-pulse { animation: tu-pulse 1.6s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .tu-sway, .tu-pull, .tu-bang, .tu-blink, .tu-pulse { animation: none; } }
-  #rotateOv { z-index: 20; text-align: center; }
-  #rotateOv .inner { padding-top: 30vh; }
-  #rotateOv.armed.portrait { display: block; }   /* .portrait is set by tick() once portrait has lasted PORTRAIT_HOLD_MS (D-60) */
+  #rotateOv { z-index: 20; }                     /* shown by tick(), only over the trainer (WQ-063) */
+  #rotateOv .inner { padding-top: max(24px, 12vh); }
+  #rotateOv p.big { font-size: 18px; }
+  #rotateOv .lock { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; margin: 18px 0; }
 </style>
 </head>
 <body>
@@ -269,7 +278,8 @@
     <div class="z trigger" data-z="trigger" id="trigZone"><div id="blade"></div><span class="label">TRIGGER<br>press &amp; pull back</span></div>
   </div>
   <div id="readout" data-z="slide">
-    <div id="motionBanner" role="status"><b>No motion data. The alarms cannot work.</b><span id="motionFix"></span></div>
+    <div id="motionBanner" role="status"><b id="motionHead">No motion data. The alarms cannot work.</b><span id="motionFix"></span></div>
+    <div id="soundNotice" role="status"></div>
     <div id="statusBox">
       <div id="status" class="pill" aria-live="polite">TAP START</div>
       <div id="drillLine" aria-live="polite"></div>
@@ -315,6 +325,7 @@
       <button class="btn primary" id="startBtn">Start</button>
       <button class="btn" id="startSettingsBtn">Settings</button>
     </div>
+    <p id="startNote" role="alert" hidden>Lift the other fingers, then tap <b>Start</b> with one finger.</p>
     <p class="tip">Free to use. If you want to support this work, <a href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">buy Ricky a coffee</a>. <a href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
     <p class="tip" id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
     <p class="tip" id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
@@ -359,6 +370,7 @@
     <div class="chk"><label for="axisMode">Gyro axis mapping</label>
       <select id="axisMode"><option value="auto">Auto</option><option value="spec">Spec order (x = beta, y = gamma, z = alpha)</option><option value="ios">x/y/z order (Chrome, iOS)</option></select>
     </div>
+    <p class="help" id="axisNotice" hidden></p>
 
     <h2>180 rule</h2>
     <div class="chk"><input type="checkbox" id="rule180"><label for="rule180">Alarm when the muzzle points past the limit from downrange (even with the finger on the frame)</label></div>
@@ -453,7 +465,18 @@
   </div>
 </div>
 
-<div id="rotateOv" class="ov ui"><div class="inner"><h1>Rotate to landscape</h1><p>Turn the phone sideways to continue.</p></div></div>
+<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+  <div class="inner">
+    <h1 id="rotateTitle">Turn the phone sideways</h1>
+    <p class="big">Training is paused while the phone is upright.</p>
+    <div class="lock">
+      <h2>Screen does not turn? Switch off rotation lock</h2>
+      <p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (iPhone with a Home button: swipe up from the bottom.)</p>
+      <p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
+    </div>
+    <div class="row"><button class="btn" id="rotateBack" type="button">Back</button></div>
+  </div>
+</div>
 
 <script src="engine.js"></script>
 <script>
@@ -473,12 +496,25 @@ const changedFrom = (o, skip) => {            // keys of DEFAULTS whose value in
 try {                                         // one-time migration of a whole-object v1 save (D-66)
   const v1 = localStorage.getItem(KEY_V1);
   if (v1 && localStorage.getItem(KEY) === null) {
-    const d = changedFrom(JSON.parse(v1), (k, v) => k === 'jerkMs' && v === 500);   // 500 was the pre-D-47 default
+    const d = changedFrom(JSON.parse(v1), (k, v) => (k === 'jerkMs' && v === 500) || (k === 'pullPx' && v === 35));   // old defaults: 500 before D-47, 35 before D-71
     if (Object.keys(d).length) localStorage.setItem(KEY, JSON.stringify(d));
   }
   if (v1) localStorage.removeItem(KEY_V1);
 } catch (e) {}
-let S = Object.assign({}, DEFAULTS);
+// The v1 migration kept a stored trigger travel of 35 px, the old default, until 2026-12-22 (WQ-064). Clear it from a v2 save
+// one time; the marker is set on every phone at its first load, so a 35 chosen after that stays.
+const KEY_PULL = 'tdt.pull35Cleared';
+try {
+  if (localStorage.getItem(KEY_PULL) === null) {
+    localStorage.setItem(KEY_PULL, '1');
+    const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if (d && d.pullPx === 35) {
+      delete d.pullPx;
+      if (Object.keys(d).length) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY);
+    }
+  }
+} catch (e) {}
+const S = Object.assign({}, DEFAULTS);        // changed in place, never replaced: the engine holds this object
 try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(S, changedFrom(JSON.parse(raw))); } catch (e) {}
 const save = () => {
   try {
@@ -496,9 +532,69 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), statusEl = $('status');
 const now = () => TDT.rt(performance.now());
 
+/* ======================= buttons (WQ-060) ======================= */
+// Every button of the page is bound with onTap(). A browser sends no click for a finger that taps while another finger
+// touches the screen (index finger on the frame, grip fingers on the glass), so such a tap is taken from its touchend.
+// A tap with one finger, the mouse, the keyboard and a screen reader keep the browser's own click: that is the event
+// Safari surely accepts for the motion permission and the sound. fn gets { multi }: true for a tap beside another finger.
+// Touch events and not pointer events: a touch stays with the button it started on, and Safari grants nothing on pointerup.
+// A finger that only rests on a button beside another finger and is lifted later is not a tap (TAP_MAX_MS): a support hand
+// can lie on Set downrange.
+const TAP_SLOP_PX = 15, TAP_CLICK_GUARD_MS = 500, TAP_MAX_MS = 700;
+const taps = new WeakMap(), presses = new Map();       // button -> its handler; touch id -> the press in progress
+function onTap(el, fn) {
+  const b = { fn, firedAt: 0 };
+  taps.set(el, b);
+  el.addEventListener('click', e => {                  // detail is 0 for the keyboard and el.click()
+    if (e.detail && Date.now() - b.firedAt < TAP_CLICK_GUARD_MS) return;   // this tap was taken at its touchend
+    fn({ multi: false });
+  });
+}
+const isUi = t => !!(t && t.closest && t.closest('.ui'));
+// Ids of the touches that started on a button or an overlay: they never reach the engine, wherever they move and also
+// when the button has left the page meanwhile (the drill list is rebuilt on each choice).
+const uiTouches = new Set();
+const isUiTouch = tc => uiTouches.has(tc.identifier) || isUi(tc.target);
+document.addEventListener('touchstart', e => {
+  if (e.touches.length === e.changedTouches.length) { uiTouches.clear(); presses.clear(); }   // no older finger is down
+  for (const tc of e.changedTouches) {
+    if (isUi(tc.target)) uiTouches.add(tc.identifier); else uiTouches.delete(tc.identifier);
+    const el = tc.target.closest && tc.target.closest('button');
+    if (el && taps.has(el)) {
+      presses.set(tc.identifier, { el, x: tc.clientX, y: tc.clientY, t: Date.now(), multi: false });
+      taps.get(el).firedAt = 0;                        // a new tap: its click is not the late click of the tap before it
+    }
+  }
+  if (e.touches.length > 1) presses.forEach(p => { p.multi = true; });
+}, { capture: true, passive: true });
+document.addEventListener('touchmove', e => {          // a slide is a scroll or a change of mind, not a tap
+  for (const tc of e.changedTouches) {
+    const p = presses.get(tc.identifier);
+    if (p && Math.hypot(tc.clientX - p.x, tc.clientY - p.y) > TAP_SLOP_PX) presses.delete(tc.identifier);
+  }
+}, { capture: true, passive: true });
+document.addEventListener('touchcancel', e => { for (const tc of e.changedTouches) presses.delete(tc.identifier); }, { capture: true, passive: true });
+document.addEventListener('touchend', e => {
+  for (const tc of e.changedTouches) {
+    const p = presses.get(tc.identifier);
+    presses.delete(tc.identifier);
+    if (!p || !p.multi || p.el.disabled || !p.el.isConnected) continue;
+    if (e.cancelable) e.preventDefault();              // no click after it
+    if (Date.now() - p.t > TAP_MAX_MS) continue;
+    const b = taps.get(p.el);
+    b.firedAt = Date.now();
+    b.fn({ multi: true });
+  }
+}, { capture: true, passive: false });
+
 /* ======================= audio ======================= */
+// The phone can take the sound away (a call, Siri, the lock screen): the context is then 'suspended' or 'interrupted'
+// (WQ-059). Nothing is scheduled while it is not running, because everything scheduled on a stopped clock plays at once on
+// resume. An alarm is remembered (`want`) and starts fresh when the context runs again; other sounds are dropped, except
+// the last one asked for by a button (`play`), which may wait a moment for the context that the same tap started.
+// All sounds go through `bus`; it is replaced when the context stops, so no old sound is left over.
 const Snd = {
-  ctx: null, master: null, alarm: null,
+  ctx: null, master: null, bus: null, alarm: null, want: null, pending: null,
   init() {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -508,20 +604,39 @@ const Snd = {
     this.master = this.ctx.createGain();
     this.master.gain.value = S.volume;
     this.master.connect(this.ctx.destination);
+    this.newBus();
+    this.ctx.addEventListener('statechange', () => this.onState());
     const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();  // iOS unlock
     s.buffer = b; s.connect(this.ctx.destination); s.start(0);
   },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
+  on() { return !!this.ctx && this.ctx.state === 'running'; },
+  resume() {                                        // may be refused outside a tap; every later tap tries again
+    if (!this.ctx || this.on()) return;
+    try { const p = this.ctx.resume(); if (p && p.then) p.then(() => this.onState(), () => {}); } catch (e) {}
+  },
+  newBus() {
+    if (this.bus) this.bus.disconnect();
+    this.bus = this.ctx.createGain(); this.bus.connect(this.master);
+    this.alarm = null;
+  },
+  onState() {
+    if (!this.on()) { this.newBus(); return; }
+    const p = this.pending; this.pending = null;
+    if (p && Date.now() < p.until) p.fn();
+    if (this.want) this.startAlarm(this.want);
+  },
+  /** A sound that answers a tap: now, or as soon as the context runs (within 3 s; only the last one is kept). */
+  play(fn) { if (this.on()) fn(); else this.pending = { fn, until: Date.now() + 3000 }; },
   setVolume(v) { if (this.master) this.master.gain.value = v; },
   tone(freq, delay, dur, type = 'sine', peak = 0.5) {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.bus);
     o.start(t); o.stop(t + dur + 0.05);
   },
   ok() { this.tone(660, 0, 0.12); this.tone(990, 0.11, 0.22); },
@@ -530,7 +645,7 @@ const Snd = {
   // shot timer; tone()'s decaying envelope is not used for it. Completion: a rising C5-E5-G5-C6 arpeggio, about 0.9 s.
   // Cue (Low Ready: back to low ready; Box Drill: move to the next spot): three 70 ms beeps at 1.76 kHz, 120 ms apart.
   timerBeep(delay = 0) {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const t = this.ctx.currentTime + delay, dur = Math.max(0.05, S.beepMs / 1000), peak = 0.6;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = 'square'; o.frequency.value = S.beepHz;
@@ -538,26 +653,27 @@ const Snd = {
     g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
     g.gain.setValueAtTime(peak, t + dur - 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.bus);
     o.start(t); o.stop(t + dur + 0.05);
   },
   cue3(delay = 0) { [0, 0.12, 0.24].forEach(o => this.tone(1760, delay + o, 0.07, 'square', 0.6)); },
   complete(delay = 0) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, delay + i * 0.18, 0.32)); },
   shot() {
-    if (!this.ctx) return;
+    if (!this.on()) return;
     const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * 0.06);
     const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
     src.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8; g.gain.value = 1.2;
-    src.connect(bp); bp.connect(g); g.connect(this.master); src.start(t);
+    src.connect(bp); bp.connect(g); g.connect(this.bus); src.start(t);
     this.tone(110, 0, 0.08, 'square', 0.4);
   },
   // kind 'move': fast high beeps. kind '180': slow low wail, so the instructor can tell them apart.
   startAlarm(kind) {
-    if (!this.ctx) return;
+    this.want = kind;                               // not running: onState() starts it
+    if (!this.on()) return;
     if (this.alarm && this.alarm.kind === kind) return;
-    this.stopAlarm();
+    this.stopAlarm(); this.want = kind;
     const c = this.ctx, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
     if (kind === '180') {
       o.type = 'sawtooth'; o.frequency.value = 560;
@@ -567,11 +683,12 @@ const Snd = {
       lfo.type = 'square'; lfo.frequency.value = 4; lg.gain.value = 250;
     }
     lfo.connect(lg); lg.connect(o.frequency);
-    g.gain.value = 0.35; o.connect(g); g.connect(this.master);
+    g.gain.value = 0.35; o.connect(g); g.connect(this.bus);
     o.start(); lfo.start();
     this.alarm = { o, lfo, g, kind };
   },
   stopAlarm() {
+    this.want = null;
     if (!this.alarm) return;
     const { o, lfo, g } = this.alarm, t = this.ctx.currentTime;
     g.gain.setTargetAtTime(0, t, 0.015);
@@ -685,7 +802,9 @@ const REC_MAX_MS = 180000;
 // D-60: a phone swung hard can report portrait for 1.5-4 s. Pause only once portrait has lasted this long;
 // until then the engine keeps running on the last landscape screen angle and touch list (D-68).
 const PORTRAIT_HOLD_MS = 3000;
+// The hold is for a phone that was sideways: with no landscape frame since Start, portrait counts at once (WQ-063).
 let portraitT0 = null, portraitHeld = false;          // first portrait frame time; true once the hold expired
+let landSeen = false;                                 // a landscape frame has been seen since Start
 let landAngle = null, landTouches = { list: [], vw: 0, vh: 0 };   // last landscape inputs
 const portraitPending = () => isPortrait() && !portraitHeld;
 const DRILLS = [
@@ -781,7 +900,7 @@ function renderPicker() {
     const b = document.createElement('button');
     b.className = 'btn drillOpt' + (m.id === pickerHi ? ' sel' : ''); b.type = 'button'; b.dataset.id = m.id;
     b.innerHTML = `<b>${m.name}</b><br><small>${m.sub}</small>`;
-    b.addEventListener('click', () => { pickerHi = m.id; renderPicker(); });
+    onTap(b, () => { pickerHi = m.id; renderPicker(); });
     return b;
   }));
   const m = drillMode(pickerHi) || DRILL_MODES[0];
@@ -804,12 +923,13 @@ function beginDrillRun(t) {
   }
   drillCancelled = false;                        // after startDrill: its drillCancel (a run in progress) sets it
 }
-/** Leaving the trainer for the start screen: the run is dropped ('x' row) and the trainer stops. */
+/** Leaving the trainer for the start screen: the run is dropped ('x' row), a recording ends and is kept, the trainer stops. */
 function leaveToStart() {
   const t = now();
   if (engine.state.drill) { engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
+  endRecording('It ended when you left the trainer. Tap Save last recording.');
   running = false;
-  $('rotateOv').classList.remove('armed');
+  $('rotateOv').classList.remove('show');
   buildSettings(); renderDrillBtn(); $('startOv').classList.add('show');
 }
 const secs2 = ms => (ms / 1000).toFixed(2);
@@ -925,6 +1045,7 @@ function newEngine() {
   enginePaused = true;
   stage.classList.remove('alarm'); Snd.stopAlarm();
   renderStats();
+  applyTouches(fed);                               // a finger that stays down sends nothing until it moves
 }
 function onEvent(e) {
   if (rec) rec.observed.push(TDT.packEvent(e));
@@ -934,7 +1055,7 @@ function onEvent(e) {
     case 'alarmStop': Snd.stopAlarm(); stage.classList.remove('alarm'); break;
     case 'shot': Snd.shot(); buzz(45); flash(); renderStats(); break;
     case 'downrange': {
-      Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); buzz(30);
+      Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30);
       const b = $('downrangeBtn'); b.classList.add('ack'); setTimeout(() => b.classList.remove('ack'), 400);
       break;
     }
@@ -971,16 +1092,22 @@ function startRecording() {
     settings: Object.assign({}, S), t0: now(), log: [], observed: [],
   };
   beginDrillRun(now());                          // the fresh engine has no run: start it, 'r' row first in the log
+  logRow(TDT.packTouches(now(), fed.list, fed.vw, fed.vh));   // the fingers already down, given to it by newEngine()
   lastRec = null;
   $('recPill').hidden = false;
   updateRecUi();
 }
-function stopRecording(share) {
+/** End the recording and keep it for Save last recording. */
+function endRecording(note = '') {
   if (!rec) return;
   rec.t1 = now();
-  lastRec = rec; rec = null; saveMsg = '';
+  lastRec = rec; rec = null; saveMsg = note;
   $('recPill').hidden = true;
   updateRecUi();
+}
+function stopRecording(share) {
+  if (!rec) return;
+  endRecording();
   if (share) saveRecording(lastRec);                // first: sharing needs the tap's user activation
   openSettings('recorder');                         // land on the recorder, not back in the trainer
 }
@@ -1017,11 +1144,10 @@ function download(name, json) {
     saveNote(`Couldn't save the recording (${e.name || e}).`);
   }
 }
-let saveMsg = '';
+let saveMsg = '', warnMsg = '';                     // warnMsg: shown in #warnLine by render() for 10 s
 function saveNote(msg) {
-  saveMsg = msg;
-  $('warnLine').textContent = msg;
-  setTimeout(() => { if ($('warnLine').textContent === msg) $('warnLine').textContent = ''; }, 10000);
+  saveMsg = warnMsg = msg;
+  setTimeout(() => { if (warnMsg === msg) warnMsg = ''; }, 10000);
   updateRecUi();
 }
 function updateRecUi() {
@@ -1039,35 +1165,45 @@ function onMotion(e) {
   if (!isPortrait()) landAngle = angle;
   else if (portraitPending() && landAngle !== null) angle = landAngle;
   const t = now();
-  // Page state for the no-motion banner (WQ-045, D-123 e); not an engine input. Chrome with no sensor sends one event whose
-  // fields are all null: that is not a sample.
-  const rr = e.rotationRate, ag = e.accelerationIncludingGravity;
-  if ((rr && (rr.alpha != null || rr.beta != null || rr.gamma != null)) || (ag && (ag.x != null || ag.y != null || ag.z != null))) { lastMotionT = t; motionPauseArmed = true; }   // WQ-050: re-arm
   const m = TDT.fromDeviceMotion(e, t, angle);
+  // Page state for the no-motion check (WQ-045, D-123 e; WQ-062), not an engine input. Only a sample with rotation rates
+  // counts: Chrome with no sensor sends one all-null event, and a phone with no gyroscope sends null rates for ever.
+  if (TDT.hasRotation(m)) { lastRotT = t; motionPauseArmed = true; }   // WQ-050: re-arm
+  else if (m.gx != null || m.ax != null) lastAccelOnlyT = t;
   engine.motion(m);
   logRow(TDT.packMotion(m));
 }
-const isUi = t => t && t.closest && t.closest('.ui');
 let curTouches = [], mousePt = null, mouseDown = false;
+let fed = { list: [], vw: innerWidth, vh: innerHeight };   // what the engine was given last: never portrait coordinates
 function feedTouches() {
+  const list = mousePt ? curTouches.concat([mousePt]) : curTouches;
+  if (!isPortrait()) fed = landTouches = { list, vw: innerWidth, vh: innerHeight };
+  else if (portraitPending() && list.length) fed = landTouches;   // hold while a finger stays down (D-68)
+  // Upright for longer (paused): only lifts count. A place on the upright screen means nothing for the zones, and the
+  // engine resumes on this list when the phone turns back, before any new touch event (the frame strip would read as the
+  // trigger). A finger put down upright lands on the rotate page and never counts (isUiTouch).
+  else fed = { ...fed, list: fed.list.filter(p => list.some(q => q.id === p.id)) };
+  applyTouches(fed);
+}
+function applyTouches({ list, vw, vh }) {
   const t = now();
-  let list = mousePt ? curTouches.concat([mousePt]) : curTouches, vw = innerWidth, vh = innerHeight;
-  if (!isPortrait()) landTouches = { list, vw, vh };
-  else if (portraitPending() && list.length) ({ list, vw, vh } = landTouches);   // hold while a finger stays down (D-68)
   engine.touches(t, list, vw, vh);
   logRow(TDT.packTouches(t, list, vw, vh));
 }
 function onTouch(e) {
-  if (isUi(e.target)) return;
+  if (isUi(e.target) || Array.from(e.changedTouches).every(isUiTouch)) return;
   e.preventDefault();
-  curTouches = Array.from(e.touches).filter(tc => !isUi(tc.target)).map(TDT.fromTouch);
+  curTouches = Array.from(e.touches).filter(tc => !isUiTouch(tc)).map(TDT.fromTouch);
   feedTouches();
 }
 // Mouse fallback so the page can be demonstrated on a laptop (no motion sensors there).
 function onMouse(e) {
+  if (e.type === 'mouseup') {                       // before the UI check: a release over a button also lifts the finger (WQ-065)
+    if (mouseDown) { mouseDown = false; mousePt = null; feedTouches(); }
+    return;
+  }
   if (isUi(e.target)) return;
   if (e.type === 'mousedown') mouseDown = true;
-  if (e.type === 'mouseup') { mouseDown = false; mousePt = null; feedTouches(); return; }
   if (!mouseDown) return;
   mousePt = { id: 'mouse', cx: TDT.r2(e.clientX), cy: TDT.r2(e.clientY), rx: 0, ry: 0 };
   feedTouches();
@@ -1075,11 +1211,12 @@ function onMouse(e) {
 
 /* ======================= main loop ======================= */
 let running = false, startedAt = 0, sessionT0 = 0;   // sessionT0: start of the stats shown in the summary
-/* No-motion banner (WQ-045, D-123). Page clock only (now()), never fed to the engine and never logged. The wait
+/* No-motion banner (WQ-045, D-123; needs rotation data since WQ-062, D-151). While it is open the trainer is a demo: the
+   pill never reads SAFE (render). Page clock only (now()), never fed to the engine and never logged. The wait
    restarts whenever the page becomes running, visible and landscape again (watchT0), so a return from the background
    or from portrait gets a fresh wait instead of a flash of the banner before the first new sample. */
 const NO_MOTION_START_MS = 2000, NO_MOTION_GAP_MS = 5000;
-let lastMotionT = null, watchT0 = null, motionBannerOpen = false;
+let lastRotT = null, lastAccelOnlyT = null, watchT0 = null, motionBannerOpen = false;
 /* Stale motion pauses the trainer (WQ-050, D-134): when the banner is up and nothing else is on screen, Settings opens at
    its Motion data section, which pauses and disarms the engine through the settingsOpen path (a recording is stopped
    first). Armed once per no-motion episode: after the user closes Settings with motion still absent it stays closed
@@ -1090,7 +1227,11 @@ const needsMotionPermission = () => typeof DeviceMotionEvent !== 'undefined' && 
 // The Android line reads the user agent to choose wording only (D-142); every behavior stays on feature checks (D-53).
 const isAndroidUA = () => /Android/i.test(navigator.userAgent || '') ||
   !!(navigator.userAgentData && navigator.userAgentData.platform === 'Android');
+// Acceleration arrives but no rotation rates: not a permission problem, so the permission help would mislead (WQ-062).
+const accelOnly = () => lastAccelOnlyT !== null && now() - lastAccelOnlyT < 1000;
+const motionHeadText = () => (accelOnly() ? 'No rotation data.' : 'No motion data.') + ' The alarms cannot work.';
 function motionFixText() {
+  if (accelOnly()) return 'This phone may have no gyroscope. Use another phone.';
   if (window.isSecureContext !== false && isAndroidUA())
     return 'Allow Motion sensors for this site (padlock → Permissions, or the browser\'s Settings → Site settings → Motion sensors), then reload. On Vanadium (GrapheneOS) also check Settings → Apps → the browser → Permissions → Sensors.';
   if (window.isSecureContext !== false && needsMotionPermission())
@@ -1103,13 +1244,13 @@ function updateMotionBanner(t) {
   else if (watchT0 === null) watchT0 = t;
   let open = false;
   if (watch) {
-    const seenThisRun = lastMotionT !== null && lastMotionT >= startedAt;
-    const since = Math.max(watchT0, seenThisRun ? lastMotionT : -Infinity);
+    const seenThisRun = lastRotT !== null && lastRotT >= startedAt;
+    const since = Math.max(watchT0, seenThisRun ? lastRotT : -Infinity);
     open = t - since > (seenThisRun ? NO_MOTION_GAP_MS : NO_MOTION_START_MS);
   }
   if (open !== motionBannerOpen) {
     motionBannerOpen = open;
-    if (open) $('motionFix').textContent = ' ' + motionFixText();
+    if (open) { $('motionHead').textContent = motionHeadText(); $('motionFix').textContent = ' ' + motionFixText(); }
     $('motionBanner').classList.toggle('show', open);
   }
   if (motionBannerOpen && motionPauseArmed && !overlayOpen()) {   // WQ-050 (D-134)
@@ -1125,7 +1266,7 @@ function renderMotionSection() {
   $('motionSection').hidden = !motionNotice;
   if (!motionNotice) return;
   const html = motionBannerOpen
-    ? '<b>No motion data. The alarms cannot work.</b> ' + escHtml(motionFixText())
+    ? `<b>${motionHeadText()}</b> ` + escHtml(motionFixText())
     : '<b>Motion data OK.</b> Tap Resume to train.';
   if (html !== motionStateHtml) $('motionState').innerHTML = motionStateHtml = html;
 }
@@ -1136,10 +1277,13 @@ function tick() {
   if (settingsOpen) { renderLive(); drawAxis(); }
   const summaryOpen = $('summaryOv').classList.contains('show');
   const drillResOpen = $('drillResOv').classList.contains('show');
-  if (!isPortrait()) { portraitT0 = null; portraitHeld = false; }
-  else if (portraitT0 === null) portraitT0 = t;
-  else if (t - portraitT0 >= PORTRAIT_HOLD_MS) portraitHeld = true;
-  $('rotateOv').classList.toggle('portrait', portraitHeld);
+  if (!isPortrait()) { portraitT0 = null; portraitHeld = false; if (running) landSeen = true; }
+  else {
+    if (portraitT0 === null) portraitT0 = t;
+    if (t - portraitT0 >= PORTRAIT_HOLD_MS || (running && !landSeen)) portraitHeld = true;
+  }
+  // The rotate page covers the trainer only: results, summary and Settings can be read upright (WQ-063).
+  $('rotateOv').classList.toggle('show', running && portraitHeld && !overlayOpen());
   setEnginePaused(!running || settingsOpen || summaryOpen || drillResOpen || portraitHeld || document.visibilityState !== 'visible', t);
   logRow(['f', t]);
   engine.tick(t);
@@ -1152,16 +1296,37 @@ function tick() {
   render(t);
 }
 
+// TAP FOR SOUND (WQ-059, D-147): training while the audio context is not running. The wait keeps it from flashing while
+// Start or a return to the page is still bringing the sound up. The text is set only then, so a screen reader reads it.
+const SOUND_OFF_MS = 500;
+let soundOffT = null, soundOff = false;
+function updateSoundNotice(t) {
+  if (!running || !Snd.ctx || Snd.on()) soundOffT = null;
+  else if (soundOffT === null) soundOffT = t;
+  const off = soundOffT !== null && t - soundOffT >= SOUND_OFF_MS;
+  if (off === soundOff) return;
+  soundOff = off;
+  $('soundNotice').textContent = off ? 'TAP FOR SOUND' : '';
+  $('soundNotice').classList.toggle('show', off);
+}
 function render(t) {
   const s = engine.state;
+  updateSoundNotice(t);
+  const rotOk = TDT.rotationFresh(lastRotT, t);
   $('restZone').classList.toggle('on', s.restContact);
+  $('restZone').classList.toggle('nodata', !rotOk);
   $('trigZone').classList.toggle('on', !!s.trig);
   const shift = s.trig ? Math.min(s.trig.pull, S.pullPx * 1.2) * (S.hand === 'left' ? 1 : -1) : 0;
   $('blade').style.transform = shift ? `translateX(${shift}px)` : '';
 
-  if (!s.armed) setStatus('', 'PLACE FINGER ON FRAME');
-  else if (s.alarmActive && s.alarmReason === '180') setStatus('bad', '180 — TURN BACK DOWNRANGE');
+  // SAFE needs rotation data (WQ-062, D-151): without it the alarms cannot sound. Demo once the no-motion banner is open;
+  // before that (just after Start or a return, a short stall) the pill says what it waits for.
+  if (s.alarmActive && s.alarmReason === '180') setStatus('bad', '180 — TURN BACK DOWNRANGE');
+  else if (s.alarmActive && !s.armed) setStatus('bad', 'ALARM — FINGER ON FRAME FIRST');   // trigger before the frame (D-149)
   else if (s.alarmActive) setStatus('bad', 'ALARM — MOVED, FINGER OFF FRAME');
+  else if (!s.armed) setStatus('', 'PLACE FINGER ON FRAME');
+  else if (s.onRest && motionBannerOpen) setStatus('warn', 'DEMO: NO ALARMS');
+  else if (s.onRest && !rotOk) setStatus('', 'WAITING FOR MOTION DATA');
   else if (s.onRest) setStatus('safe', 'SAFE');
   else if (s.trig) setStatus('trig', s.trig.fired ? 'SHOT — RESET OR RETURN TO FRAME' : 'ON TRIGGER — HOLD STILL');
   else setStatus('warn', 'OFF FRAME — HOLD STILL');
@@ -1174,17 +1339,23 @@ function render(t) {
   const label = s.refSet ? 'Reset downrange' : 'Set downrange';
   if (db.textContent !== label) db.textContent = label;
   if (!S.rule180) dl.textContent = '';
+  else if (!rotOk) { dl.textContent = s.refSet ? 'Muzzle direction unknown — no motion data' : '180 check off — no motion data'; dl.className = 'warn'; }
   else if (!s.refSet) { dl.textContent = '180 check off — set downrange'; dl.className = 'warn'; }
-  else if (s.motionEvents > 0) {
+  else {
     dl.textContent = `Muzzle ${Math.round(s.dev180)}° from downrange`;
     dl.className = s.dev180 > S.limit180Deg ? 'bad' : s.dev180 > S.limit180Deg - 20 ? 'warn' : '';
-  } else dl.textContent = '';
+  }
+
+  // The axis estimate contradicts the mapping in use: say so, change nothing (WQ-062; D-52, D-57).
+  const warn = warnMsg || (axisMismatch() ? 'Check the 180 rule: this phone may report turns in another order. Tell your instructor.' : '');
+  if ($('warnLine').textContent !== warn) $('warnLine').textContent = warn;
 
   drawTarget(s);
   if (S.debug) renderDebug(s);
 }
+const axisMismatch = () => TDT.axisMismatch(engine.state.axisEst, S.axisMode);
 function setStatus(cls, text) {
-  if (motionBannerOpen) text = 'NO MOTION · ' + text;   // WQ-045 (D-124)
+  if (motionBannerOpen && cls !== 'bad' && !/^DEMO/.test(text)) text = 'DEMO · ' + text;   // WQ-062 (D-151, replaces D-124)
   const key = cls + '|' + text;
   if (statusEl.dataset.k === key) return;
   statusEl.dataset.k = key;
@@ -1197,7 +1368,7 @@ function renderStats() {
   $('stats').textContent = `Shots ${shots.length} · Clean ${clean} · Alarms ${s.violations}` + (S.rule180 ? ` · 180s ${s.breaks180}` : '');
   const x = shots[shots.length - 1];
   // One unbreakable phrase per line: "Last: Jerked 4.19°" / "high-left" / "during alarm"
-  const parts = !x ? [] : [`Last: ${x.grade} ${x.motion ? x.dev.toFixed(2) + '°' : '(no sensor)'}`, x.dir, x.unsafe ? 'during alarm' : ''];
+  const parts = !x ? [] : [`Last: ${x.grade}${x.motion ? ' ' + x.dev.toFixed(2) + '°' : ''}`, x.dir, x.unsafe ? 'during alarm' : ''];
   $('lastShot').replaceChildren(...parts.filter(Boolean).map(p => {
     const d = document.createElement('div'); d.style.whiteSpace = 'nowrap'; d.textContent = p; return d;
   }));
@@ -1250,9 +1421,10 @@ function drawTarget(s, cv = $('target'), count = 10, trace = true) {
     line(tr.trace.slice(0, brk + 1), 'rgba(59,130,246,.9)');
     if (brk < tr.trace.length - 1) line(tr.trace.slice(brk), 'rgba(255,255,255,.35)');
   }
-  const recent = s.shots.slice(-count);
-  recent.forEach((x, i) => {
-    const [px, py] = P(x.h, x.v), last = i === recent.length - 1;
+  const newest = s.shots[s.shots.length - 1];
+  s.shots.slice(-count).forEach(x => {
+    if (!x.motion) return;                            // not measured: no position to plot (WQ-062)
+    const [px, py] = P(x.h, x.v), last = x === newest;
     ctx.fillStyle = x.grade === 'Clean' ? '#2fbf71' : x.grade === 'Moved' ? '#f0a020' : '#e5484d';
     ctx.globalAlpha = last ? 1 : 0.55;
     ctx.beginPath(); ctx.arc(px, py, last ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
@@ -1358,28 +1530,37 @@ function bindSettings() {
   ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); renderStats(); }));
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
-  $('axisZero').addEventListener('click', () => { axisZero = { h: engine.state.aimH, v: engine.state.aimV }; });
-  $('resetStats').addEventListener('click', () => { engine.resetStats(); sessionT0 = running ? now() : 0; renderStats(); drawTarget(engine.state); });
-  $('resetDefaults').addEventListener('click', () => { S = Object.assign({}, DEFAULTS); clearSaved(); setShotFlash(true); newEngine(); if (running) beginDrillRun(now()); buildSettings(); Snd.setVolume(S.volume); layout(); });
+  onTap($('axisZero'), () => { axisZero = { h: engine.state.aimH, v: engine.state.aimV }; });
+  onTap($('resetStats'), () => { engine.resetStats(); sessionT0 = running ? now() : 0; renderStats(); drawTarget(engine.state); });
+  onTap($('resetDefaults'), () => {
+    Object.assign(S, DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
+    buildSettings(); Snd.setVolume(S.volume); layout(); renderStats();
+  });
 
   $('recLabel').innerHTML = DRILLS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
   const showHint = () => { $('recHint').textContent = (DRILLS.find(d => d.id === $('recLabel').value) || {}).hint || ''; };
   $('recLabel').addEventListener('change', showHint); showHint();
-  $('recStart').addEventListener('click', async () => {
-    if (!running) await start();
+  onTap($('recStart'), async tap => {
+    if (!running) await start(tap);
+    if (!running) { closeSettings(); $('startOv').classList.add('show'); return; }   // Start asked for one finger
     startRecording();
     closeSettings();
   });
-  $('recSave').addEventListener('click', () => saveRecording(lastRec));
-  $('recPill').addEventListener('click', () => stopRecording(true));
+  onTap($('recSave'), () => saveRecording(lastRec));
+  onTap($('recPill'), () => stopRecording(true));
 }
 function renderLive() {
   const s = engine.state;
   renderMotionSection();
+  const rotOk = TDT.rotationFresh(lastRotT, now()), est = axisMismatch();
+  $('axisNotice').hidden = !est;
+  if (est) $('axisNotice').textContent = `This phone's motion data fits another axis order (${est}) better than the mapping in use, so the 180 rule `
+    + 'may miss a turn. The mapping is not changed by itself. Tell your instructor.';
   $('liveSensors').textContent = s.motionEvents
-    ? `now: rotation ${s.rotEMA.toFixed(1)} °/s · linear ${s.linEMA.toFixed(2)} m/s²`
+    ? `now: rotation ${rotOk ? s.rotEMA.toFixed(1) + ' °/s' : 'no data'} · linear ${s.linEMA.toFixed(2)} m/s²`
     : 'no motion data yet (start the trainer first; needs HTTPS and, on iPhone, permission)';
   $('live180').textContent = !s.refSet ? 'downrange not set — 180 check off'
+    : !rotOk ? 'muzzle direction unknown — no motion data'
     : `muzzle ${s.dev180.toFixed(0)}° from downrange`;
 }
 function drawAxis() {
@@ -1416,10 +1597,15 @@ function registerOffline() {
 }
 function offlineReady() { try { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (e) { return false; } }
 function renderVersionLine() { $('versionLine').textContent = `Engine ${TDT.VERSION}` + (offlineReady() ? ' · offline ready' : ''); }
-async function start() {
+async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
+  $('startNote').hidden = true;
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+    try { await DeviceMotionEvent.requestPermission(); } catch (e) {
+      // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
+      // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
+      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; return; }
+    }
   }
   bindMotion();
   if (document.documentElement.requestFullscreen) {
@@ -1428,11 +1614,10 @@ async function start() {
   }
   requestWakeLock();
   registerOffline();
-  running = true; startedAt = now();
+  running = true; startedAt = now(); landSeen = !isPortrait();
   beginDrillRun(startedAt);
   if (!sessionT0) sessionT0 = startedAt;
   $('startOv').classList.remove('show');
-  $('rotateOv').classList.add('armed');
   layout(); renderStats();
 }
 function openSettings(section) {
@@ -1464,16 +1649,18 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   // rAF stops while hidden, so pause here rather than in tick().
   if (document.visibilityState !== 'visible') setEnginePaused(true, now());
-  else if (running) requestWakeLock();
+  else { Snd.resume(); if (running) requestWakeLock(); }
 });
+// Any tap brings lost sound back (WQ-059). touchend and click are the events Safari accepts for it; pointerup serves the mouse.
+['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.resume(), { capture: true, passive: true }));
 addEventListener('resize', layout);
 if (screen.orientation) screen.orientation.addEventListener('change', layout);
 
-$('startBtn').addEventListener('click', start);
-$('downrangeBtn').addEventListener('click', () => {
+onTap($('startBtn'), start);
+onTap($('downrangeBtn'), () => {
   Snd.init(); Snd.resume();
   const t = now();
-  engine.setDownrange(t);
+  if (engine.setDownrange(t) === false) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data (#dirLine says so)
   logRow(['d', t]);
 });
 
@@ -1487,7 +1674,7 @@ function bindTestSound(btn) {
     held = true; btn.classList.add('down');
     Snd.init(); Snd.resume();
     const k = btn.dataset.sound || 'move';
-    if (k === 'ok') Snd.ok(); else if (k === 'shot') Snd.shot(); else Snd.startAlarm(k);
+    if (k === 'ok') Snd.play(() => Snd.ok()); else if (k === 'shot') Snd.play(() => Snd.shot()); else Snd.startAlarm(k);
     try { btn.setPointerCapture(e.pointerId); } catch (err) {}
   };
   const up = () => {
@@ -1661,7 +1848,7 @@ function tutSteps() {
              <p class="note">You can open this again from the start screen at any time.</p>` },
   ].slice(0, TUT_N);
 }
-function stopHearSound() { if (Snd.alarm && !engine.state.alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
+function stopHearSound() { if (Snd.want && !engine.state.alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
 function renderTutorial() {
   const steps = tutSteps(), i = tutStep - 1, s = steps[i], last = tutStep === steps.length;
   $('tutOf').textContent = `${tutStep} of ${steps.length}`;
@@ -1681,18 +1868,18 @@ function renderTutorial() {
 function openTutorial() { tutStep = 1; renderTutorial(); $('tutorialOv').classList.add('show'); try { $('tutorialOv').focus({ preventScroll: true }); } catch (e) {} }
 function closeTutorial() { stopHearSound(); tutStep = 0; $('tutorialOv').classList.remove('show'); }
 function tutGo(d) { stopHearSound(); tutStep = Math.max(1, Math.min(TUT_N, tutStep + d)); renderTutorial(); }
-$('howBtn').addEventListener('click', openTutorial);
-$('tutSkip').addEventListener('click', closeTutorial);
-$('tutBack').addEventListener('click', () => tutGo(-1));
-$('tutNext').addEventListener('click', () => {
+onTap($('howBtn'), openTutorial);
+onTap($('tutSkip'), closeTutorial);
+onTap($('tutBack'), () => tutGo(-1));
+onTap($('tutNext'), tap => {
   if (tutStep < TUT_N) return tutGo(1);
-  start();                                          // same as #startBtn: audio unlock and motion permission in this tap
+  start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
   closeTutorial();
 });
 bindTestSound($('tutHear'));
-$('startSettingsBtn').addEventListener('click', openSettings);
-$('gear').addEventListener('click', openSettings);
-$('doneBtn').addEventListener('click', () => { closeSettings(); if (!running) { buildSettings(); $('startOv').classList.add('show'); } });
+onTap($('startSettingsBtn'), openSettings);
+onTap($('gear'), openSettings);
+onTap($('doneBtn'), () => { closeSettings(); if (!running) { buildSettings(); $('startOv').classList.add('show'); } });
 
 /* ======================= session summary ======================= */
 function showSummary() {
@@ -1706,6 +1893,7 @@ function showSummary() {
     ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
     ['Shots', m.shots],
     ['Shots fired during an alarm (not graded below)', m.unsafeShots],
+    ...(m.unmeasured ? [['Shots not measured, no motion data (not graded below)', m.unmeasured]] : []),
     [`Clean, ${of}`, m.clean + pct(m.clean)],
     [`Moved, ${of}`, m.moved + pct(m.moved)],
     [`Jerked, ${of}`, m.jerked + pct(m.jerked)],
@@ -1724,32 +1912,35 @@ function showSummary() {
   const n = engine.state.shots.length;
   sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
   drawTarget(engine.state, $('sumTarget'), Infinity, false);
-  $('sumPlotNote').textContent = !n ? 'No shots yet' : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
+  const plotted = engine.state.shots.filter(x => x.motion).length;
+  $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
 }
-$('finishBtn').addEventListener('click', () => {
+onTap($('finishBtn'), () => {
   closeSettings();                                  // opening settings already stopped any recording
   showSummary();
 });
-$('sumBack').addEventListener('click', () => {
+onTap($('sumBack'), () => {
   $('summaryOv').classList.remove('show');
   if (!running) $('startOv').classList.add('show');
 });
-$('sumNew').addEventListener('click', () => {
-  engine.resetStats(); sessionT0 = 0; renderStats(); drawTarget(engine.state);
+onTap($('sumNew'), () => {
   $('summaryOv').classList.remove('show');
   classCode = '';                                 // D-139: a new session drops the class code (Change drill keeps it)
-  leaveToStart();
+  leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
+  newEngine(); sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
+  drawTarget(engine.state);
 });
-$('drillBtn').addEventListener('click', openPicker);
-$('drillChoose').addEventListener('click', () => {
+onTap($('drillBtn'), openPicker);
+onTap($('drillChoose'), () => {
   if (drillMode(pickerHi)) drillSel = pickerHi;
   try { localStorage.setItem(DRILL_KEY, drillSel); } catch (e) {}
   if (pickerHi === 'lowready') classCode = cleanCode($('classCode').value);   // field shown only for Low Ready; in memory (D-139)
   renderDrillBtn(); closePicker();
 });
-$('drillCancelBtn').addEventListener('click', closePicker);
-$('drillAgain').addEventListener('click', () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
-$('drillChange').addEventListener('click', () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
+onTap($('drillCancelBtn'), closePicker);
+onTap($('rotateBack'), leaveToStart);                // the start screen can be used upright; the session is kept
+onTap($('drillAgain'), () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
+onTap($('drillChange'), () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
 
 renderVersionLine();
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', renderVersionLine); } catch (e) {}
@@ -1763,8 +1954,8 @@ window.__tdt = () => {
   return { running, armed: s.armed, onRest: s.onRest, alarmActive: s.alarmActive, violations: s.violations,
     shots: s.shots.length, lastGrade: s.shots.length ? s.shots[s.shots.length - 1].grade : null,
     trig: s.trig ? { pull: s.trig.pull, fired: s.trig.fired } : null, ignored: s.ignored.size, restContact: s.restContact, rotEMA: s.rotEMA, aimH: s.aimH, aimV: s.aimV,
-    recording: !!rec, motionSeen: lastMotionT !== null, motionBannerOpen,
-    motionPaused: motionNotice && motionBannerOpen && $('settingsOv').classList.contains('show'), alarmSound: Snd.alarm ? Snd.alarm.kind : null, paused: enginePaused, portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
+    recording: !!rec, motionSeen: lastRotT !== null, motionBannerOpen, axisMismatch: axisMismatch(),
+    motionPaused: motionNotice && motionBannerOpen && $('settingsOv').classList.contains('show'), alarmSound: Snd.alarm ? Snd.alarm.kind : null, soundOff, paused: enginePaused, portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
     summary: TDT.summarize(s), summaryOpen: $('summaryOv').classList.contains('show'),
     drill: s.drill ? { id: s.drill.id, phase: s.drill.phase, shots: s.drill.shots.length, early: s.drill.early,
                        rep: s.drill.rep, repsDone: s.drill.reps.length, curShots: s.drill.cur ? s.drill.cur.shots.length : 0,

@@ -46,6 +46,7 @@ Chrome 155). Other phones and browsers may work but have not been checked.
 - **HTTPS only.** Motion sensors work only on the https link; a file opened from disk or plain HTTP gets no motion data.
 - **Laptops and desktops** get a mouse demo with no motion data, so the alarms cannot work. A **No motion data**
   banner appears a couple of seconds after Start when no motion arrives (also on an iPhone if you tap **Don't Allow**).
+  The status then reads **DEMO: NO ALARMS**, and shots are not graded. A phone without a gyroscope behaves the same way.
 - **No vibration on iPhone**, and the shot vibration has not been felt on the Android phones tried so far. The shot is
   a click and a flash.
 - **Silent mode on iPhone** can mute the page on some iOS versions. If there is no sound, turn Silent mode off.
@@ -54,7 +55,7 @@ Chrome 155). Other phones and browsers may work but have not been checked.
 - **180 drift:** the muzzle direction is worked out from the gyro and can drift a few degrees over minutes, so set
   downrange again now and then in a long session.
 - **Portrait swings on iPhone:** in a hard swing Safari can report portrait for up to about 4 seconds. The page waits
-  3 seconds before it pauses and shows **Rotate to landscape**, so a very hard swing can still pause it.
+  3 seconds before it pauses and shows **Turn the phone sideways**, so a very hard swing can still pause it.
 - **Motion sensors blocked on some Android browsers** (WQ-055). Android shows no prompt. If the **No motion data**
   banner appears, allow **Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings →
   Site settings → Motion sensors, then reload. Vanadium on GrapheneOS blocks them by default; there also check

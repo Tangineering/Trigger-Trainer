@@ -1,6 +1,7 @@
 // Generates idealized recordings (one per drill label) into tests/recordings/synthetic/.
 // They exercise the replay harness and expectations without a phone. Real recordings replace
 // them as the source of truth; keep these as a baseline. Run: npm run synthetic
+// With labels as arguments only those are written: node tests/make-synthetic.js trigger-first
 const fs = require('fs');
 const path = require('path');
 const TDT = require('../engine.js');
@@ -207,13 +208,37 @@ const S = {
     },
     rot: t => ({ a: tiny(t), b: tiny(t + 2), g: 0 }),
   },
+  // Trigger before the frame (WQ-061, D-149). 0.5-1.5 s: press with no frame contact yet (alarm, no shot); 2.0 s: finger on the
+  // frame; 2.4-3.3 s: an ordinary press; 3.6-4.2 s: paused; 4.5-5.3 s: straight to the trigger again; 5.6 s: frame.
+  'trigger-first': {
+    dur: 6.2, pauseAt: [[3.6, 1], [4.2, 0]],
+    touches: t => {
+      const pull = (id, t0) => [Object.assign({}, TRG, { id, cx: TRG.cx - Math.max(0, Math.min(1, (t - t0) / 0.3)) * 70 })];
+      return between(t, 0.5, 1.5) ? pull(2, 0.8) : between(t, 2.4, 3.3) ? pull(4, 2.6) : between(t, 4.5, 5.3) ? pull(5, 4.8)
+        : between(t, 2.0, 2.3) || between(t, 3.4, 3.7) || t >= 5.6 ? [REST] : [];
+    },
+    rot: t => ({ a: tiny(t), b: tiny(t + 2), g: 0 }),
+  },
+  // No rotation data (WQ-062, D-151): until 3 s every sample has null rates and live gravity (a phone with no gyroscope), then
+  // rates. Set downrange at 0.4 s (refused) and 3.4 s; a press at 1.3 s and one at 4.0 s; at 5.2 s a yaw of 120 deg and back.
+  'no-rotation': {
+    dur: 7.6, downrangeAt: [0.4, 3.4], grav: [0, 0, 9.8],
+    touches: t => {
+      const pull = (id, t0) => [Object.assign({}, TRG, { id, cx: TRG.cx - Math.max(0, Math.min(1, (t - t0) / 0.3)) * 70 })];
+      return between(t, 1.2, 2.0) ? pull(2, 1.3) : between(t, 3.9, 4.7) ? pull(3, 4.0) : between(t, 1.1, 2.1) || between(t, 3.8, 4.8) ? [] : [REST];
+    },
+    rot: t => t < 3 ? { a: null, b: null, g: null } : between(t, 5.2, 6.0) ? { a: 0, b: -150, g: 0 }
+      : between(t, 6.4, 7.2) ? { a: 0, b: 150, g: 0 } : { a: tiny(t), b: 0, g: 0 },
+  },
   'axis-up': { dur: 3, touches: () => [REST], rot: t => between(t, 1, 1.5) ? { a: 40, b: 0, g: 0 } : { a: tiny(t), b: 0, g: 0 } },
   'axis-right': { dur: 3, touches: () => [REST], rot: t => between(t, 1, 1.5) ? { a: 0, b: -40, g: 0 } : { a: tiny(t), b: 0, g: 0 } },
 };
 
 const out = path.join(__dirname, 'recordings', 'synthetic');
 fs.mkdirSync(out, { recursive: true });
+const only = process.argv.slice(2);
 for (const [label, sc] of Object.entries(S)) {
+  if (only.length && !only.includes(label)) continue;
   const log = [['p', T0, 0]];
   // drillWall (shared Low Ready, WQ-051): the wall clock is engine time + drillWall ms, so the 'r' row carries
   // wall = drillWall + t (five elements) and the run takes its beeps from the shared schedule.
@@ -243,11 +268,13 @@ for (const [label, sc] of Object.entries(S)) {
     if (sc.live) feed();
     sc.lastTs = ts;
     const rot = sc.rot(ts);
-    log.push(['m', t, r(rot.a), r(rot.b), r(rot.g), 0, 0, 0, null, null, null, 90]);
+    for (const [at, p] of sc.pauseAt || []) if (Math.abs(ts - at) < FRAME / 2000) log.push(['p', t, p]);
+    const [gx, gy, gz] = sc.grav || [null, null, null];
+    log.push(['m', t, r(rot.a), r(rot.b), r(rot.g), 0, 0, 0, gx, gy, gz, 90]);
     const list = (sc.live ? sc.touches(ts, eng) : sc.touches(ts)).map(p => ({ id: p.id, cx: TDT.r2(p.cx), cy: TDT.r2(p.cy), rx: 0, ry: 0 }));
     const key = JSON.stringify(list);
     if (key !== lastTouchKey) { log.push(TDT.packTouches(t, list, W, H)); lastTouchKey = key; }
-    if (sc.downrangeAt != null && Math.abs(ts - sc.downrangeAt) < FRAME / 2000) log.push(['d', TDT.rt(t + 0.5)]);
+    if ([].concat(sc.downrangeAt == null ? [] : sc.downrangeAt).some(at => Math.abs(ts - at) < FRAME / 2000)) log.push(['d', TDT.rt(t + 0.5)]);
     log.push(['f', TDT.rt(t + 1)]);
   }
   if (sc.live) { feed(); sc.dur = sc.lastTs; }

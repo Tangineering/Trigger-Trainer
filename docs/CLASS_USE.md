@@ -8,14 +8,15 @@
 - Pick starting thresholds in Settings on your demo phone and tell students the same numbers if they need tuning.
 - For a quick looser or stricter class setting, use Settings → Movement alarm → **Overall sensitivity**: Low, Default and High set the rotation, linear and max-drift sliders to fixed values (Low 32.5 °/s, 1.95 m/s², 6.5°; Default 25 °/s, 1.5 m/s², 5°; High 17.5 °/s, 1.05 m/s², 3.5°). You can fine-tune any of the three sliders afterwards; the drop-down then shows **Custom**.
 - A phone keeps only the settings that were changed on it; every other setting follows the current version of the page.
-  **Restore defaults** (Settings) removes all changes on that phone.
+  **Restore defaults** (Settings) removes all changes on that phone; the shots and downrange stay.
 - WQ-046: the public page follows the `release` branch; `main` is the development branch. Work merged to `main` reaches
   students only after the owner's phone check and `git push origin main:release`.
 
 ## Student setup (about 1 minute)
 1. Open the link, tap **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
    below if the **No motion data** banner appears).
-2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left.
+2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left. If the screen does not turn, switch off
+   rotation lock (the page shows how).
 3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
 4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
    check is off. Tap it again to reset; if the page goes to the background, set it again.
@@ -23,6 +24,13 @@
 
 WQ-045: if a **No motion data** banner appears over the slide on an iPhone, the alarms cannot work: close the tab, reopen
 the link and tap **Allow** (or turn on Settings → Safari → Motion & Orientation Access).
+
+WQ-062: without rotation data the trainer never shows SAFE. The pill reads **DEMO: NO ALARMS** in amber, shots are **Not
+measured**, and **Set downrange** does nothing. If the banner reads **No rotation data**, the phone may have no
+gyroscope: use another phone.
+
+WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
+sounds until the finger is flat on the frame, and the shot does not count.
 
 WQ-055: Android shows no prompt for motion access. If the **No motion data** banner appears on an Android phone, allow
 **Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings → Site settings → Motion
@@ -33,6 +41,9 @@ screen": the rate values move when the phone moves.
 
 WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If there is no sound, turn Silent mode off
 (it can mute the page on some iOS versions).
+
+WQ-059: a call, Siri or the lock screen can stop the sound of the page. The trainer then shows **TAP FOR SOUND**: tap
+anywhere on the screen. An alarm that is still active starts to sound again.
 
 ## Drills
 - **Ready and move:** finger on the frame, move between "targets" around the room. No alarm should sound.
@@ -129,7 +140,8 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   and 180 violations. Shots fired during an alarm count in the total and on the plot, but the clean / moved /
   jerked figures and the movement figures cover only the shots fired with no alarm. Students can show it to you
   or screenshot it; nothing is saved.
-- **Keep training** goes back with the stats kept. **New session** clears them and returns to the start screen.
+- **Keep training** goes back with the stats kept. **New session** clears them and downrange, and returns
+  to the start screen: use it when you hand the phone to the next student.
 
 ## Checking the shot vibration (Android, WQ-023)
 Turn on Settings → "Show sensor readout on the trainer screen". The readout has a line

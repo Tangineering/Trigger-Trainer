@@ -76,6 +76,12 @@ The details that matter when changing it:
 - **180 rule:** after **Set downrange**, the muzzle pointing more than `limit180Deg` from downrange sounds a separate
   alarm in any state, finger on the frame or not (D-26, D-31). The orientation is integrated from the gyro, so it
   drifts slowly; a long gap in the motion data clears downrange.
+- **Trigger before the frame** (D-149): while not armed, trigger contact starts the `move` alarm in the touch call itself;
+  the finger on the frame ends it. The press gives no `shot` event.
+- **Rotation data** (WQ-062): a sample with null rates is not a rate of 0. The engine keeps the time of the last sample
+  with rates (`state.lastRotT`, fresh for `K.STALE_MOTION_MS`). Without fresh data a shot is `Not measured` and
+  `setDownrange()` returns `false`. After `K.ORIENT_GAP_MS` without rates downrange is cleared; `tick()` checks this too,
+  because a stream that has stopped delivers no sample that could.
 - **Trigger wins** (D-75): a touch that engaged the trigger stays the trigger touch until lifted, even inside the
   frame strip. **One finger** (D-113, D-115): only one touch controls the engine (`resolveControl()`); a second
   finger is ignored until it lifts.
