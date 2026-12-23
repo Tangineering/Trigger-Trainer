@@ -34,7 +34,7 @@ const FILES = {
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
   'index.html': 'f7d05c9adcc37dc6',
-  'js/command.js': '9e5bd2c346055888',
+  'js/command.js': '2b27751f3cd8a1d0',
   'js/drill-art.js': '14e7ec18a1298617',
   'js/drills.js': 'f12bb5336946578d',
   'js/icons.js': 'aa7c5a655113fb0e',

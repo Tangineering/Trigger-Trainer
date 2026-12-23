@@ -6,7 +6,7 @@
 //       motion: 'ok' | 'late' (rotation data is not fresh) | 'none' (missing so long that the trainer is a demo),
 //       sound: 'on' | 'starting' (stopped for less than SOUND_OFF_MS) | 'off' (a tap can start it) | 'mute' (the volume of the page is 0) |
 //              'none' (no Web Audio),
-//       slid: slidSince(), or missing: since when a finger that slid from the trigger lies on the frame strip,
+//       slid: slidSince(), or missing: since when a finger that slid from the trigger rests on the frame strip,
 //       cancelled: a pause has cancelled the run of the drill, warn: a message of the page or '' }
 (TT => {
 'use strict';
@@ -16,6 +16,7 @@ const CUE_MS = 1200;                                   // how long BACK TO LOW R
 const RESULT_MS = 4000;                                // how long the dial stays after a Freestyle shot
 const SHOW_MS = 300;                                   // a command stays at least this long; see steady()
 const SLID_MS = 700;                                   // a finger that lies on the frame strip this long is not between two presses
+const PULL_ON_PX = 4;                                  // more than a resting finger trembles
 
 /* The commands: [tone, icon, text]. A text has at most 19 characters. The color never stands alone: each command has words
    and an icon.
@@ -33,13 +34,17 @@ const COMMANDS = {
 const mode = d => DRILL_MODES.find(m => m.id === (d ? d.drill : 'freestyle')) || { name: d.drill };
 const running = d => (d && d.step !== 'done' ? d : null);          // null in Freestyle, and after the end of a run
 
-/** Since when has a finger that slid from the trigger been lying on the frame strip without a press? null: it does not. The page
- *  asks in each frame and passes the answer of the frame before. The strip and the trigger are neighbours, so the finger of a
- *  fast string can touch the strip; it presses again long before SLID_MS (inPress also holds for 500 ms after a shot). */
-const slidSince = (v, t, since) => (!v.triggerOnFrame || v.inPress ? null : since ?? t);
+/** Since when has a finger that slid from the trigger been resting on the frame strip? { t, pull: its lowest pull since then }, or
+ *  null: it does not. The page asks in each frame and passes the answer of the frame before. The strip and the trigger are
+ *  neighbours, so the finger of a string can touch the strip while it presses: the 500 ms after a shot do not count, and a pull that
+ *  goes on starts the time again, also in a slow press. A pull that only stays, for example after a shot, does not. */
+function slidSince(v, t, was) {
+  if (!v.triggerOnFrame || (v.inPress && v.fired)) return null;
+  return !was || v.pull > was.pull + PULL_ON_PX ? { t, pull: v.pull } : v.pull < was.pull ? { t: was.t, pull: v.pull } : was;
+}
 /** During a drill such a finger must lift, or it counts neither for the frame nor for the student. In the free window of
  *  Transitions it may stay: nothing alarms, and the next press counts. */
-const slidOff = x => x.slid != null && x.t - x.slid >= SLID_MS && !x.v.drillFree;
+const slidOff = x => !!x.slid && x.t - x.slid.t >= SLID_MS && !x.v.drillFree;
 
 /** The key of the command in COMMANDS, before the check of the alarms. The first line that applies wins. */
 function stateKey(x) {

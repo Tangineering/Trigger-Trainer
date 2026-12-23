@@ -72,6 +72,16 @@ test('a slid finger before the last shot of a drill', async () => {
   r.wait(1400); says(r, LIFT + 'again', 'and then helps'); await r.onFrame(); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 of 5 | again', 'the finger is back');
   r = watch(await drill('transitions')); await r.press(); await r.press(); await r.onTrigger(); await r.pull(70); slide(r); r.wait(1500);
   check('in the free window of Transitions nothing changes: the finger may stay', r.engine.view().drillFree && /PRESS AGAIN/.test(sign(r, r.now)), sign(r, r.now));
+  // A pull that only stays does not hold the help back: the finger lies there, px behind its first point.
+  const slideTo = (r, px) => { r.touch('touchMove', [[FRAME[0] - px, FRAME[1], TRIGGER[2]]]); r.still(2); };
+  for (const px of [10, 25, 50]) {
+    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(70); slideTo(r, px); r.wait(1500); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `after a shot, the finger ${px} px back`);
+    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(px); slideTo(r, px); r.wait(900); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `without a shot, ${px} px back`);
+    r.wait(900); for (let i = 0; i < 20; i++) { slideTo(r, px + (i % 2 ? 1 : -1)); } says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', '... also when it trembles');
+  }
+  // A slow press at the edge of the strip is a press: 60 px in 3 s.
+  r = watch(await drill('bill')); r.seen = []; await r.onTrigger(1); for (let i = 0; i <= 190; i++) { r.touch('touchMove', [[EDGE[0] - i / 3, EDGE[1], TRIGGER[2]]]); r.still(1); }
+  check('a slow press in the strip fires and never reads FINGER ON THE FRAME', count(r) === 1 && r.seen.join() === 'PRESS STRAIGHT BACK,PRESS AGAIN', r.seen);
   // Six shots with the finger kept on the glass, in the strip all the time after the contact. gap = frames between two presses.
   for (const gap of [1, 6, 20, 35]) {
     r = watch(await drill('bill')); r.seen = []; await r.onTrigger(1);
