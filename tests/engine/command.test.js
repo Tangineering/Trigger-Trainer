@@ -73,7 +73,7 @@ test('a slid finger before the last shot of a drill', async () => {
   r = watch(await drill('transitions')); await r.press(); await r.press(); await r.onTrigger(); await r.pull(70); slide(r); r.wait(1500);
   check('in the free window of Transitions nothing changes: the finger may stay', r.engine.view().drillFree && /PRESS AGAIN/.test(sign(r, r.now)), sign(r, r.now));
   // A pull that only stays does not hold the help back: the finger lies there, px behind its first point.
-  const slideTo = (r, px) => { r.touch('touchMove', [[FRAME[0] - px, FRAME[1], TRIGGER[2]]]); r.still(2); };
+  const slideTo = (r, px) => { r.touch('touchMove', [[TRIGGER[0] - px, EDGE[1], TRIGGER[2]]]); r.still(2); };
   for (const px of [10, 25, 50]) {
     r = watch(await drill('bill')); await r.onTrigger(); await r.pull(70); slideTo(r, px); r.wait(1500); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `after a shot, the finger ${px} px back`);
     r = watch(await drill('bill')); await r.onTrigger(); await r.pull(px); slideTo(r, px); r.wait(900); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `without a shot, ${px} px back`);
