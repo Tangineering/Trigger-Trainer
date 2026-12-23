@@ -1,0 +1,5 @@
+/* The rotate page (#rotateOv). */
+#rotateOv { z-index: 20; }                     /* shown by tick(), only over the trainer (WQ-063) */
+#rotateOv .inner { padding-top: max(24px, 12vh); }
+#rotateOv p.big { font-size: 18px; }
+#rotateOv .lock { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; margin: 18px 0; }

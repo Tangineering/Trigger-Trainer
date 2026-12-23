@@ -1,0 +1,10 @@
+/* Drill results (#drillResOv) and session summary (#summaryOv). */
+#drillResOv .inner { max-width: 820px; }
+#drillResTable { border-collapse: collapse; font-size: 15px; width: 100%; max-width: 520px; }
+#drillResTable td { padding: 5px 0; border-bottom: 1px solid var(--line); color: #cfd4d9; }
+#drillResTable td:last-child { text-align: right; font-weight: 600; color: #fff; padding-left: 16px; }
+#sumBody { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+#sumTable { border-collapse: collapse; font-size: 15px; flex: 1 1 260px; }
+#sumTable td { padding: 5px 0; border-bottom: 1px solid var(--line); color: #cfd4d9; }
+#sumTable td:last-child { text-align: right; font-weight: 600; color: #fff; padding-left: 16px; white-space: nowrap; }
+#sumPlot { flex: 0 0 auto; text-align: center; }

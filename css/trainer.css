@@ -1,0 +1,107 @@
+/* The trainer (#stage). layout() in js/trainer-view.js places the zones. */
+#stage { position: fixed; inset: 0; touch-action: none; }
+.z { position: absolute; box-sizing: border-box; }
+.label { font-size: 11px; letter-spacing: .12em; color: var(--muted); text-align: center; pointer-events: none; }
+
+/* --- pistol side view (generic) --- */
+.slide { background: linear-gradient(180deg, var(--steel-hi), var(--steel-lo)); border-radius: 10px 16px 6px 6px; }
+.serr { position: absolute; top: 10%; bottom: 10%; left: 2%; width: 13%;
+        background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 3px, transparent 3px 9px); border-radius: 4px; }
+.lh .serr { left: auto; right: 2%; }
+.muzzle-tag { position: absolute; right: 64px; bottom: 6px; }   /* clear of the settings button */
+.lh .muzzle-tag { right: auto; left: 64px; }
+.frame { background: var(--frame); border-radius: 6px 10px 10px 6px; }
+.grip { background: repeating-linear-gradient(45deg, #1a1d21 0 6px, #202429 6px 12px);
+        border-radius: 0 0 18px 18px; display: flex; align-items: center; justify-content: center; }
+.guard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* path built in layout() (D-73) */
+.guard .bar { fill: none; stroke: var(--frame); stroke-linejoin: round; }
+.guard .fillet { fill: var(--frame); }
+.lh .guard svg { transform: scaleX(-1); }
+.rest { border: 2px dashed rgba(255,255,255,.28); border-radius: 12px; background: rgba(255,255,255,.04);
+        display: flex; align-items: center; justify-content: center; transition: background .1s, border-color .1s; }
+.rest.on { background: rgba(47,191,113,.24); border: 2px solid var(--safe); }
+.rest.on .label { color: #c9f3dc; }
+/* No rotation data: the touch still shows, but green would say safe (WQ-062). */
+.rest.on.nodata { background: rgba(240,160,32,.16); border-color: var(--warn); }
+.rest.on.nodata .label { color: #ffe2b0; }
+.trigger { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+/* Blade height is set in layout() so its tip sits halfway between the D-71 tip (64% of the zone) and the guard
+   bar's inner edge (D-78, D-79); 87% is the fallback. The label stands vertically on the muzzle side of the
+   blade, which the pull never moves toward (D-79). */
+/* --bladeOff and --gapMid are px from the zone's muzzle-side edge, set in sizeBlade() (D-87): the blade's front
+   face, and the middle of the gap between it and the guard bar's inner edge, where the label is centred. */
+#blade { position: absolute; top: 2%; height: 87%; width: 16px; right: var(--bladeOff, 72px);
+         background: linear-gradient(90deg, #6a7078, #8d939c); border-radius: 8px 8px 12px 12px; }
+.lh #blade { right: auto; left: var(--bladeOff, 72px); }
+.trigger .label { position: absolute; top: 50%; right: var(--gapMid, 40px); left: auto; transform: translate(50%, -50%);
+                  writing-mode: vertical-rl; white-space: nowrap; line-height: 1.3; }
+.lh .trigger .label { right: auto; left: var(--gapMid, 40px); transform: translate(-50%, -50%); }
+.trigger.on #blade { background: var(--trig); }
+
+/* --- readout over the slide --- */
+#readout { position: absolute; display: flex; align-items: center; gap: 12px; padding: 4px 10px;
+           box-sizing: border-box; pointer-events: none; }
+.lh #readout { flex-direction: row-reverse; }
+#statusBox { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.subrow { display: flex; gap: 10px; align-items: center; justify-content: center; max-width: 100%; }
+
+/* --- shot movement indicator, under the muzzle --- */
+#shotPanel { position: absolute; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+             box-sizing: border-box; pointer-events: none; }
+.lh #shotPanel { flex-direction: row-reverse; }
+#target { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 50%; }
+#shotText { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 4px;
+            justify-content: flex-end; align-items: flex-end; text-align: right; padding-bottom: 4px; }
+.lh #shotText { text-align: left; align-items: flex-start; }
+#downrangeBtn { pointer-events: auto; font-size: 14px; padding: 9px 14px; margin-top: 6px; white-space: nowrap;
+                background: #1f3a2b; border-color: var(--safe); color: #c9f3dc; }
+#downrangeBtn.unset { background: var(--warn); border-color: transparent; color: #2a1a00; }
+#downrangeBtn.ack { background: var(--safe); color: #062814; }
+#downrangeBtn[hidden] { display: none; }
+#lastShot { font-size: 13px; line-height: 1.35; color: #d5dade; }
+#dirLine { font-size: 12px; line-height: 1.3; color: var(--muted); }
+#dirLine.warn { color: var(--warn); } #dirLine.bad { color: var(--bad); font-weight: 700; }
+.pill { font-weight: 700; font-size: 15px; letter-spacing: .06em; padding: 5px 14px; border-radius: 999px;
+        background: #3a3f46; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pill.safe { background: var(--safe); color: #062814; }
+.pill.warn { background: var(--warn); color: #2a1a00; }
+/* WQ-044 (D-130): white text needs 4.5:1. On var(--bad) it was 3.91 and on var(--trig) 3.68; these darker shades
+   give 4.93 and 5.17. The variables themselves (alarm wash, blade, dir line) are unchanged. */
+.pill.bad  { background: #d13438; }
+.pill.trig { background: #2563eb; }
+#stats { font-size: 12px; color: #d5dade; white-space: nowrap; }
+#warnLine { font-size: 11px; line-height: 1.35; color: var(--warn); }
+/* WQ-045 (D-123), WQ-062: no rotation data after Start (2 s) or for 5 s while running. Non-modal: it sits in the
+   slide's rear part beside the status box and lets every touch through to what lies under it. */
+#motionBanner { display: none; flex: 0 1 46%; min-width: 0; align-self: stretch; box-sizing: border-box;
+                padding: 4px 8px; border: 2px solid var(--warn); border-radius: 8px; background: rgba(42,26,0,.88);
+                color: #ffe2b0; font-size: 11px; line-height: 1.25; overflow: hidden; pointer-events: none; }
+#motionBanner.show { display: flex; flex-direction: column; justify-content: center; }
+#motionBanner b { color: #fff; }
+/* WQ-059: training with the sound stopped by the phone. Touches pass through; any tap brings the sound back. */
+#soundNotice { display: none; flex: none; padding: 8px 12px; border-radius: 8px; background: var(--warn); color: #2a1a00;
+               font-size: 16px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
+#soundNotice.show { display: block; }
+#recPill { pointer-events: auto; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #d13438;   /* 4.93:1, D-130 */
+           border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+#recPill[hidden] { display: none; }
+#gear { pointer-events: auto; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+        background: rgba(0,0,0,.3); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+
+#debug { position: absolute; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #9fe0b8;
+         white-space: pre; overflow: hidden; pointer-events: none; display: none; }
+.dbg #debug { display: block; }
+
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash .12s ease-out; }
+@keyframes flash { from { opacity: .75; } to { opacity: 0; } }
+/* WQ-044 (D-129): with reduced motion or Settings → Shot flash off, a shot outlines the trigger zone for 150 ms
+   instead (no animation); flash() never adds .go then, and this rule is a second guard. */
+@media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } }
+.trigger.hit { outline: 3px solid #fff; outline-offset: -3px; border-radius: 8px; }
+#stage.alarm::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                      background: rgba(229,72,77,.35); animation: pulse .5s infinite alternate; }
+@keyframes pulse { from { opacity: .3; } to { opacity: 1; } }
+#drillLine { font-size: 12px; line-height: 1.3; color: #ffe2b3; white-space: nowrap; overflow: hidden;
+             text-overflow: ellipsis; max-width: 100%; }
+#drillLine:empty { display: none; }                 /* Freestyle: nothing new on the trainer screen */

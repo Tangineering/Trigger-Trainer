@@ -1,0 +1,3 @@
+/* Settings (#settingsOv). */
+.live { font: 12px ui-monospace, Menlo, Consolas, monospace; color: #9fe0b8; background: #0c0d0f; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
+#axisCanvas { display: block; background: #0c0d0f; border-radius: 10px; margin: 8px 0; }

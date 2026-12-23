@@ -1,0 +1,45 @@
+/* The colors, the base of every full screen (.ov) and the controls that all screens share. */
+:root {
+  --bg: #121417; --panel: #1b1e23; --line: #2c3138; --ink: #e9ecef; --muted: #9aa3ad;
+  --steel-hi: #4c535c; --steel-lo: #2f343a; --frame: #24282e;
+  --safe: #2fbf71; --warn: #f0a020; --bad: #e5484d; --trig: #3b82f6;
+}
+html, body {
+  margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- overlays --- */
+.ov { position: fixed; inset: 0; background: #0f1113; z-index: 10; display: none;
+      overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.ov.show { display: block; }
+.ov .inner { max-width: 640px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 32px; box-sizing: border-box; }
+.ov h1 { font-size: 22px; margin: 6px 0 8px; }
+.ov h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+.ov p, .ov li { font-size: 14px; line-height: 1.45; color: #cfd4d9; }
+.ov p.tip { font-size: 12px; color: var(--muted); margin-top: 14px; }
+.ov p.tip a { color: inherit; text-decoration: underline; }
+.btn:disabled { opacity: .5; }
+.ov ol { padding-left: 20px; margin: 6px 0; }
+.btn { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
+       background: #262a30; color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--safe); color: #062814; border-color: transparent; }
+.btn.rec { background: var(--bad); color: #fff; border-color: transparent; }
+.btn.hold { touch-action: none; -webkit-user-select: none; user-select: none; }
+.btn.hold.down { background: var(--bad); color: #fff; border-color: transparent; }
+.btn[hidden] { display: none; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.set { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin: 10px 0; }
+.set label { font-size: 14px; }
+.set output { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.set input[type=range] { grid-column: 1 / -1; width: 100%; }
+.help { font-size: 12px; color: var(--muted); }
+.set .help { grid-column: 1 / -1; }
+.chk { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; }
+.chk input[type=checkbox] { width: 20px; height: 20px; }
+select, input[type=text] { font: inherit; font-size: 14px; background: #262a30; color: var(--ink); border: 1px solid var(--line);
+                           border-radius: 8px; padding: 6px 8px; -webkit-user-select: text; user-select: text; }
+input[type=text] { width: 100%; box-sizing: border-box; }
