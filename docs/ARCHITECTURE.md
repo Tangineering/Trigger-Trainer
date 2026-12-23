@@ -8,9 +8,10 @@ the form "D-nn" point to `docs/DECISIONS.md`.
 
 The trainer is static files served as-is: no build step, no framework, no runtime dependencies.
 
-- **`engine.js`** holds every decision: when the finger counts as on the frame, when the trigger breaks, when an
-  alarm starts and stops, how a shot is graded, how a drill advances. It never touches the DOM, `window` or
-  `performance.now()`. It loads in the browser as the global `TDT` and in Node through `require`.
+- **The engine** is `engine.js` and the files in `engine/`. It holds every decision: when the finger counts as
+  on the frame, when the trigger breaks, when an alarm starts and stops, how a shot is graded, how a drill advances. It
+  never touches the DOM, `window` or a clock (`tests/site/engine-files.test.js` checks this). It loads in the browser as
+  the global `TDT` and in Node through `require`.
 - **The page** is `index.html` (the markup), the style sheets in `css/` and the scripts in `js/`. It turns browser events
   (`devicemotion`, touches, the mouse) into engine inputs, and engine events into sound, vibration and pixels.
 
@@ -19,12 +20,12 @@ is a list of timestamped inputs, and the same list gives exactly the same events
 recordings therefore serve as regression tests, and every change to the logic can be checked against all of them. If a
 change alters the events for the same inputs, bump `VERSION` in `engine.js` and add a `CHANGELOG.md` section (D-20).
 
-D-148 permits several plain static files. The page is split (WQ-071); the engine is still one file.
+The engine and the page are several plain static files (D-148), and the page and Node load the same engine files.
 
 ## Files served
 
-Besides `index.html`, `css/`, `js/` and `engine.js`, the site serves `manifest.webmanifest` (home-screen install, landscape,
-fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by `scripts/render-icons.js`:
+Besides `index.html`, `css/`, `js/`, `engine/` and `engine.js`, the site serves `manifest.webmanifest` (home-screen
+install, landscape, fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by `scripts/render-icons.js`:
 `icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). Nothing else is fetched; no data
 leaves the phone.
 
@@ -33,9 +34,34 @@ and puts the release number of the page into every link. Run `npm run stamp` aft
 a build step: the files in the repository are the files that are served. "Release number, load check and offline use" in
 `docs/spec/page.md` describes the behavior, and `docs/RELEASE.md` describes a release.
 
+## The engine's files
+
+`index.html` loads the files in this order. In Node, `engine.js` loads the others.
+
+| File | Contents |
+|---|---|
+| `engine/settings.js` | `DEFAULTS`, `K` |
+| `engine/geometry.js` | `ZONES`, the hit test, rounding, `hasRotation`, `rotationFresh`, the orientation (`turn`, `muzzleAngle`) |
+| `engine/axis-estimate.js` | The advisory estimate of the gyro axis order |
+| `engine/grading.js` | The grade of one shot, the session totals, `summarize` |
+| `engine/schedule.js` | The random generator; the schedule of a shared run (replay only) |
+| `engine/drills.js` | `DRILL_DEFS`, the two drill families, the run in progress, `status()` |
+| `engine/view.js` | `view()` |
+| `engine/core.js` | `createEngine`: motion, the one-finger rule, the frame contact, the trigger and the alarms |
+| `engine/recording.js` | The rows of a recording, `replay` |
+| `engine.js` | `VERSION`, and the public object `TDT` |
+
+- Each file is one closure. It takes names from the files above it in its first statement and gives names in its last one,
+  through the object `TDT_PARTS`. Code outside the engine uses `TDT` only.
+- `core.js` stays one file, because the finger, the trigger and the alarms share their state, and their order inside a
+  tick matters. It does not know any drill.
+- A new file needs a link in `index.html` and an entry in `FILES` of `engine.js`, at the same position. Then run
+  `npm run stamp`.
+- The order of the terms in `turn()` decides the last digits of every recorded angle.
+
 ## The engine's contract
 
-`engine.js` exports these pieces:
+`TDT` has these pieces:
 
 | Piece | Purpose |
 |---|---|
@@ -65,8 +91,28 @@ returns these calls:
 | `syncWall(t, wall)` | Replay only (D-165): anchor a shared run to the wall clock again after a resume |
 | `resetStats()` | Clear the shots, the session totals, the drill results and the axis estimate |
 
-The page reads `state`, the live state object, for drawing and never writes to it. `version` repeats `VERSION`. The
-engine starts paused.
+Two calls give the page what it shows. They have no side effects.
+
+| Call | Result |
+|---|---|
+| `view()` | The present values. One read-only object for the life of the engine, whose fields read the state, so a frame allocates nothing |
+| `status()` | The present step of the drill, or `null` in Freestyle. A new small object at each call |
+
+`state` is the live state object. Only the tests read it; the page uses `view()` and `status()`. `version` repeats `VERSION`.
+The engine starts paused.
+
+| Subject | Fields of `view()` |
+|---|---|
+| Finger | `armed`, `onRest`, `restContact`, `onTrigger`, `pull`, `fired`, `inPress`, `ignored` (a count), `touches` |
+| Extra finger | `extraFinger`: an ignored finger (D-115) lies on the frame strip or on the trigger |
+| Alarm | `alarmActive`, `alarmReason`, `violations`, `breaks180`, `drillFree` |
+| 180 alarm | `muzzleBack`: the muzzle is back inside the limit, so the alarm waits only for the finger |
+| Motion | `refSet`, `dev180`, `devOff`, `aimH`, `aimV`, `rotEMA`, `linEMA`, `motionEvents`, `axisEst` |
+| Shots | `shots`, `tally`, `trace`, `traceBreak` (index of the break in the trace, or −1), `drillRuns` |
+| Clock | `tickT`: time of the last tick, `null` after a pause |
+
+The lists in `view()` are the lists of the engine. Do not change them or keep them. The comment above `status()` in
+`engine/drills.js` is the reference for its fields and steps; "Steps" in `docs/spec/drills.md` lists the steps.
 
 | Events | Meaning |
 |---|---|
@@ -86,9 +132,10 @@ last 200 shots for drawing only.
   touched before the frame also starts there.
 - `motion()` checks whether downrange is still valid and updates the smoothed values. For a sample with rotation rates,
   `rotation()` updates the muzzle position, the 180 orientation and the advisory axis estimate.
-- `tick()` checks downrange again and evaluates the frame contact, the press, the free window of Transitions, the 180
-  rule and the movement alarm. It then calls `tickDrill()`, moves the grading origin while no pull is in progress, and
-  extends the trace.
+- `tick()` checks downrange again. It then calls `tickFrame()` (frame contact), `tickPress()`, `drills.free()` (the free
+  window of Transitions), `tick180()`, `tickOk()` (the end of an alarm, the finger back on the frame), `tickMoveAlarm()`,
+  `drills.tick()` and `tickTrace()` (the grading origin and the trace). Before arming, `arm()` takes the place of the three
+  alarm steps.
 
 ## The page's files
 
@@ -170,18 +217,22 @@ recordings. Sensor and touch changes still need a real iPhone and a real Android
 
 A drill touches the engine and the page:
 
-1. **`engine.js`: `DRILL_DEFS`.** One entry per drill: the start-beep delay range and either `shots` (a single
-   timed string, like Bill and Transitions) or `reps` with `shotsPerRep`, `cueHoldMs`, `cue` and `next` (a per-rep
-   drill, like Low Ready and Box). `startDrill` rejects an unknown id or one with `ready: false`. The run advances in
-   `tickDrill()` (end of each `tick`) and `drillShot()` (from each shot); delays come from `mulberry32(seed)`, so a
-   recorded run replays to the same beep times. A new kind of behaviour goes into those two functions, guarded by a
-   field of its def, so the other drills and every existing recording replay unchanged.
-2. **The page.** In `js/drills.js`, add the picker entry to `DRILL_MODES`, the status line text to `drillLineText()` and a
+1. **`engine/drills.js`.** Add an entry to `DRILL_DEFS`. The start-beep delay range is `delayMs`. An entry with `shots` is a
+   single timed string (`timedString`, like Bill and Transitions). An entry with `reps`, `shotsPerRep`, `cueHoldMs`, `cue`
+   and `next` is a per-rep drill (`repetitions`, like Low Ready and Box). Many drills need nothing more in the engine.
+   - A new kind of behavior goes into the family that it belongs to, guarded by a field of the entry, so that every existing
+     recording replays unchanged. A drill that fits neither family is a third family: an object with the functions `begin`,
+     `shot`, `finishing`, `free` and `step`. The comment above `timedString` describes them.
+   - `step` returns what the student must do now. Use the existing steps where they fit, because the page has words for them.
+   - A drill never changes the alarm rules in `core.js`. It can only suspend the movement alarm through `free`, while the
+     finger is on the trigger.
+   - Delays come from `mulberry32(seed)`, so a recorded run replays to the same beep times.
+2. **The page.** In `js/drills.js`, add the picker entry to `DRILL_MODES`, the status line texts to `DRILL_LINE` and a
    function for the results rows (like `lowReadyRows`, `boxRows` and `transitionsRows`), and call it in `showDrillResult()`
    (`js/screens/results.js`). Add the diagram to `DRILL_SVG` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
    and a recorder label to `DRILLS` (`js/recorder.js`).
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
-   `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, a page test in `tests/browser/`, and real
-   phone recordings once it runs on a phone.
+   `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, its steps in `tests/engine/view.test.js`,
+   a page test in `tests/browser/`, and real phone recordings once it runs on a phone.
 
 A new drill is a scope change: it needs a decision from Ricky in `docs/DECISIONS.md` first.

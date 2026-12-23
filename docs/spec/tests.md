@@ -6,9 +6,9 @@ same time. No file depends on another file.
 | Group | Files | Environment | Checks |
 |---|---|---|---|
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills; the shared run of Low Ready (replay only) |
-| `node` | `tests/differential.js` | Node | The outputs of `engine.js` against a frozen engine, over every recording, random sessions and targeted logs |
-| `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion |
-| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page give each other every name that they use |
+| `node` | `tests/differential.js` | Node | The outputs of the engine against a frozen engine, over every recording, random sessions and targeted logs |
+| `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion; `view()` and `status()` for each command of the redesign |
+| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page and of the engine give each other every name that they use. The page and Node load the same engine files, and no engine file can reach a clock, `window` or the DOM |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
 | `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works. The way from one release to the next |
@@ -50,8 +50,8 @@ phones are the ground truth. `docs/RECORDINGS.md` describes the labels, the expe
 
 ## 2. Comparison with the frozen engine
 
-`tests/differential.js` runs the same input through `engine.js` and through the **frozen engine**, a copy of an accepted
-version in `tests/fixtures/engine-frozen.js`. Every value must be exactly equal. The comparison covers these outputs:
+`tests/differential.js` runs the same input through the engine and through the **frozen engine**, a copy of an accepted
+version in one file, `tests/fixtures/engine-frozen.js`. It takes the engine scripts that `index.html` links, in their order. Every value must be exactly equal. The comparison covers these outputs:
 
 - all events with all their fields, and the packed events
 - the values of each frame, such as the muzzle position, the drift, the alarm, the pull and the trace
@@ -70,7 +70,7 @@ checked in the random sessions, so renew the frozen engine soon after the change
 
 To change the output of the engine:
 
-1. Change `engine.js` and its `VERSION`.
+1. Change the engine, and `VERSION` in `engine.js`.
 2. Run `node tests/differential.js --shots`. The report names each output that differs and shows the first case.
 3. If every difference is intended, state it in `tests/differential-intended.js`.
 4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and
@@ -79,7 +79,8 @@ To change the output of the engine:
 `node tests/differential.js --faults` checks the suite itself. It inserts the 23 faults of
 `tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
 comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
-minutes and is not part of `npm test`.
+minutes and is not part of `npm test`. The faults are text replacements, so adapt those that it reports as STALE after a
+renewal of the frozen engine.
 
 ## 3. Test hooks in the page
 

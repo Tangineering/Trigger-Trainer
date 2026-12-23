@@ -1,8 +1,8 @@
 # Trainer behavior
 
 This document describes the rules that apply in Freestyle and, unless `drills.md` states an exception, in every drill.
-All of these rules are in `engine.js`. Names in capitals after `K.` are timing constants in the object `K`. Names after
-`S.` are settings.
+All of these rules are in `engine/core.js`, and the grade is in `engine/grading.js`. Names in capitals after `K.` are
+timing constants in the object `K`. Names after `S.` are settings.
 
 ## 1. The rules for the student
 
@@ -199,7 +199,7 @@ which the page pauses the engine. The page shows SAFE only while rotation data a
 
 ## 10. Settings and defaults
 
-`DEFAULTS` in `engine.js` holds every setting that the page stores, and `classCycleMs` for old recordings.
+`DEFAULTS` in `engine/settings.js` holds every setting that the page stores, and `classCycleMs` for old recordings.
 
 | Key | Default | Meaning |
 |---|---|---|

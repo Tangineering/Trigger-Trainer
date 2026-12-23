@@ -78,7 +78,7 @@ LAN won't get motion data on iPhone.
 
 ## Develop
 
-No build step. `index.html`, `css/` and `js/` are the UI; `engine.js` is the logic (how they fit together:
+No build step. `index.html`, `css/` and `js/` are the UI; `engine/` and `engine.js` are the logic (how they fit together:
 `docs/ARCHITECTURE.md`). Tests:
 
 ```
@@ -86,7 +86,7 @@ npm install
 npx playwright install chromium webkit
 npm test              # everything: recordings, engine rules, the page in a browser
 npm run test:fast     # recordings and engine rules only (no browser needed)
-npm run test:diff     # engine.js against the frozen engine (no browser needed)
+npm run test:diff     # the engine against the frozen engine (no browser needed)
 ```
 
 Home-screen icons (WQ-037): `icon.svg` is the source; after changing it, run `node scripts/render-icons.js` to

@@ -7,6 +7,7 @@ same time. The code is removed (D-165), because the beeps varied too much across
 The engine keeps the **shared run**, so that a recording of such a run replays to identical events. The page never starts a
 shared run. The rules are tested in Node only, in `tests/replay.js`, `tests/expectations.js` and `tests/differential.js`,
 with the recording `synthetic/drill-low-ready-class.json`. Do not build on this code.
+The schedule is in `engine/schedule.js` and the run in `engine/drills.js`.
 
 ## 1. The schedule
 
@@ -38,7 +39,7 @@ slotAt(seed, cycleMs, k) = k × cycleMs + jitter(k),   jitter(k) in [0, K.CLASS_
   `wall` is a finite number.
 - `d.shared` and `d.wallOff` = `wall − t` stay valid when a cancel resets the run. `d.slot` holds the slot of the
   pending or last beep.
-- `joinSlot(d, t)` sets the slot and `d.dueAt`. A shared run does not call the random generator of the run.
+- `setSlot(d, w, strict)` sets the slot and `d.dueAt`. A shared run does not call the random generator of the run.
 - `syncWall(t, wall)` calculates `d.wallOff` and the pending `d.dueAt` again.
 - The rep result gains `shared: true` and `slot`, and the run result gains `shared: true`. An ordinary run has no
   additional key.

@@ -79,7 +79,7 @@ result, neither a trigger reset held between two targets nor an aborted press ad
 
 ## 6. Definitions and phases
 
-`DRILL_DEFS` in `engine.js` holds one definition for each timed drill.
+`DRILL_DEFS` in `engine/drills.js` holds one definition for each timed drill.
 
 | Key | `delayMs` | Shots or reps | Other keys |
 |---|---|---|---|
@@ -88,7 +88,8 @@ result, neither a trigger reset held between two targets nor an aborted press ad
 | `lowready` | 2000–5000 | `reps: 5`, `shotsPerRep: 2` | `cueHoldMs: 750`, `cue: 'lowready'`, `next: 'standby'`, `shareable: true` |
 | `box` | 1000–4000 | `reps: 5`, `shotsPerRep: 2` | `cueHoldMs: 0`, `cue: 'move'`, `next: 'live'` |
 
-A definition with `shots` is a single timed string. A definition with `reps` is a per-rep drill. All definitions carry
+A definition with `shots` is a single timed string (`timedString`). A definition with `reps` is a per-rep drill
+(`repetitions`). All definitions carry
 `ready: true`. `startDrill` rejects a definition with `ready: false`, and the picker and the loader of the stored
 selection skip a mode that is not ready. No drill uses this path now.
 
@@ -98,8 +99,26 @@ The phases of a run are:
 - **Per-rep:** `live → finishing` repeats for each rep. After the cue, Low Ready returns to `standby`. Box Drill makes
   the next position live at once. The run changes to `ended` after the last rep.
 
-`tickDrill(t)` advances the phases at the end of `tick()`. `drillShot()` receives each shot from `fire()`. In Box Drill,
-the cue comes in the first tick with the finger on the frame, after the `ok` event and at the same time `t`.
+`drills.tick(t)` advances the phases at the end of the engine's `tick()`. `drills.shot()` receives each shot from `fire()`.
+In Box Drill, the cue comes in the first tick with the finger on the frame, after the `ok` event and at the same time `t`.
+
+**Steps.** `status()` tells the page what the student must do now. It returns `null` in Freestyle. Its field `step` is
+finer than the phase:
+
+| Step | Phase | Meaning |
+|---|---|---|
+| `place` | standby | Put the finger on the frame; the delay has not started |
+| `wait` | standby | Wait for the start beep |
+| `go` | live | Fire the first shot of the rep |
+| `move` | live | Box Drill after a cue: walk to the spot `rep`. The step becomes `go` when the finger leaves the frame |
+| `again` | live | Fire again |
+| `target` | live | Transitions: the pair is complete; go on to target number `target` |
+| `frame` | finishing | Return the finger to the frame |
+| `keep` | finishing | Low Ready: keep the finger on the frame until the cue |
+| `done` | ended | The run has ended |
+
+The other fields are `drill`, `phase`, `result`, `early`, `rep`, `reps`, `repsDone`, `shots`, `need`, `target`, `cueT` and
+`beepAt`. `cueT` is the time of the last three-beep cue. It is not part of `st.drill`.
 
 ## 7. Engine data
 
@@ -124,7 +143,7 @@ draws one delay for each rep.
 | `shared`, `wallOff`, `slot` | Shared run, replay only; see `class-code.md` |
 
 `st.restSinceT` holds the time at which the finger last came onto the frame. `st.drillFree` is true during a tick
-inside the free window of Transitions. `freeOnTrigger()` calculates it after the trigger state of that tick, and a
+inside the free window of Transitions. `drills.free()` calculates it after the trigger state of that tick, and a
 pause sets it to false.
 
 **Alarm counts in per-rep drills.** An alarm during a rep counts into that rep and into the run. An alarm that starts
@@ -182,8 +201,8 @@ and **Again** all call it. `leaveToStart()` serves **Change drill** and **New se
 | `drillEnd` | `Snd.complete()`: C5–E5–G5–C6; 0.35 s later except in Low Ready, whose end already comes 750 ms after the OK tone |
 | `drillCancel` | none |
 
-**Drill line.** `#drillLine` under the status pill shows the phase. `drillLineText(s, t)` holds the texts (D-106, D-108,
-D-112 k). The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
+**Drill line.** `#drillLine` under the status pill shows the step. `drillLineText(status)` takes the texts from
+`DRILL_LINE` (D-106, D-108, D-112 k). The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
 
 | Drill | Texts in order |
 |---|---|
