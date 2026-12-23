@@ -11,6 +11,8 @@ decision is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).
   settings, label, notes and date) and nothing else. Keep names out of the notes: phone model, grip and hand are enough.
 - **Before a pull request**, run `npm test` (see README "Develop"). The replay check in
   [`.github/workflows/test.yml`](.github/workflows/test.yml) must be green on the pull request.
+- **Layout:** the tests measure text with Roboto and Inter from `node_modules`, so run `npm install` first, and again after a change of
+  `package.json`. A text must also fit with letters 8% larger ([`docs/spec/tests.md`](docs/spec/tests.md), "Fonts").
 - **Thresholds and logic** change only with the replay suite's say-so: real-phone recordings in `tests/recordings/`
   are the ground truth. Run `npm run test:replay`, say which recordings change outcome, and never edit a recording
   to make it pass.
