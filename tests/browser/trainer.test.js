@@ -1,4 +1,4 @@
-// The trainer screen: touches and motion reach the engine, the touch zones are where they are drawn, the summary, New session.
+// The trainer screen: touches and motion reach the engine, the touch zones are where they are drawn, Finished, Next student.
 // The rules themselves are in tests/engine/alarm.test.js.
 const { test, check, at } = require('../lib/page.js');
 const { W, H, FRAME, TRIGGER, pulled } = require('../lib/geometry.js');
@@ -39,13 +39,13 @@ test('a training session', async p => {
   await p.liftAll(); await p.finish(); s = await p.st();
   check('Finish opens the session summary with the session totals', s.summaryOpen && s.summary.shots === 3 && s.summary.breaks180 === 1 && s.summary.moveAlarms === s.violations && s.violations === 2, s);
   check('summary grades only the shots with no alarm', s.summary.unsafeShots === 1 && s.summary.graded === 2 && s.summary.clean === 1 && s.summary.moved === 1 && s.summary.jerked === 0 && s.summary.cleanPct === 50 && s.summary.bestDev !== null, s.summary);
-  const t = await p.text(at.summary.rows);
-  check('summary lists the shot count', t.includes('Shots3'), t);
-  check('summary percentages say they cover the 2 shots with no alarm', t.includes('Clean, of 2 shots with no alarm1 (50%)') && t.includes('Moved, of 2 shots with no alarm1 (50%)') && t.includes('Shots fired during an alarm (not graded below)1'), t);
+  const t = await p.rows(at.summary.details);
+  check('Details list the shot count, the grades of the 2 shots with no alarm, and the shot in the alarm', t.of('Shots') === '3' && t.of('Clean') === '1 (50%)' && t.of('Moved') === '1 (50%)' && t.of('Shots in an alarm') === '1' && t.of('Movement alarms') === '2' && t.of('180 alarms') === '1', t);
+  check('the verdict: clean shots of the graded ones, and the alarms', await p.text(at.summary.verdict) === '1 of 2 clean' && await p.text(at.summary.alarms) === '3 alarms', await p.text(at.summary.ov));
   await p.motion(200, 200, 10); s = await p.st();
   check('trainer is paused while the summary is open', !s.alarmActive && s.summaryOpen && s.paused, s);
-  await p.tap(at.summary.newSession); s = await p.st();
-  check('New session resets the stats and shows the start screen', !s.summaryOpen && !s.running && s.summary.shots === 0 && s.violations === 0 && await p.shown(at.start.ov), s);
+  await p.tap(at.summary.next); s = await p.st();
+  check('Next student resets the stats and shows the start screen', !s.summaryOpen && !s.running && s.summary.shots === 0 && s.violations === 0 && await p.shown(at.start.ov), s);
 });
 
 for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {     // drawn and touch-sensitive at the same place (D-71, D-72, D-87)
@@ -89,10 +89,10 @@ test('debug readout', { settings: { debug: true }, init: () => Object.defineProp
   check('debug readout shows vib: false (pattern 45) after a shot with vibrate refused', s.shots === 1 && /^vib: false \(pattern 45\)$/m.test(text), text);
 });
 
-test('next student', async p => {                         // New session: what the next student must not inherit (WQ-065)
+test('next student', async p => {                         // what the next student must not inherit (WQ-065)
   await p.start(); await p.setDownrange(); await p.onFrame(); await p.offFrame(); await p.press();
-  await p.finish(); await p.tap(at.summary.newSession); let s = await p.st();
-  check('New session clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
+  await p.finish(); await p.tap(at.summary.next); let s = await p.st();
+  check('Next student clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
   await p.motion(150, 0, 60);
   await p.start(); await p.onFrame(12); s = await p.st();
   check('next student, phone turned far away: no 180 alarm, the button reads Set downrange', s.armed && !s.alarmActive && s.breaks180 === 0 && await p.text(at.trainer.downrange) === 'Set downrange' && !(await p.shown(at.trainer.dial)), s);

@@ -1,7 +1,7 @@
 // Pause (#pauseOv): everything that a student can do between two runs.
 (TT => {
 'use strict';
-const { $, onTap, now, open, icon, drillMode, DRILL_MODES, train, beginDrillRun, nextStudent } = TT;
+const { $, onTap, now, open, icon, drillMode, DRILL_MODES, train, beginDrillRun, resetStats, nextStudent } = TT;
 
 const freestyle = () => TT.drillSel === 'freestyle';
 function openPause() {
@@ -22,7 +22,7 @@ function renderPause() {
 
 /** Restart: a new run of the drill, which keeps the shots of the session; in Freestyle the count starts again. Downrange stays. */
 function restart() {
-  if (freestyle()) { TT.engine.resetStats(); TT.sessionT0 = now(); }
+  if (freestyle()) resetStats();
   train(); beginDrillRun(now());
 }
 /** The green button, and Back. A pause cancels the run of a drill, so there is nothing to resume there. */

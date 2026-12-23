@@ -15,12 +15,15 @@ module.exports = {
     label: '#recLabel', notes: '#recNotes', record: '#recStart', save: '#recSave', recInfo: '#recInfo' },
   picker: { ov: '#drillOv', option: '#drillList .drillOpt', selected: '#drillList .sel .drillOpt', back: '#drillBack', run: id => `#drillList .drillOpt[data-id="${id}"]`, how: id => `#drillList .drillHow[data-id="${id}"]` },
   drill: { ov: '#drillPageOv', title: '#drillPageTitle', steps: '#drillSteps li', note: '#drillNote', go: '#drillGo', back: '#drillPageBack' },
-  results: { ov: '#drillResOv', title: '#drillResTitle', rows: '#drillResRows tr', cells: '#drillResRows td', again: '#drillAgain', change: '#drillChange' },
-  summary: { ov: '#summaryOv', rows: '#sumRows', plotNote: '#sumPlotNote', back: '#sumBack', newSession: '#sumNew' },
+  results: { ov: '#drillResOv', title: '#drillResTitle', verdict: '#drillResVerdict .v', second: '#drillResVerdict .v2', tip: '#drillResVerdict p', mark: '#drillResMarks .mark', details: '#drillResDetails',
+    finish: '#drillResFinish', change: '#drillResChange', restart: '#drillResRestart' },
+  details: { ov: '#detailsOv', of: '#detailsOf', rows: '#detailsRows > div', note: '#detailsNote', back: '#detailsBack' },
+  summary: { ov: '#summaryOv', verdict: '#sumVerdict .v', alarms: '#sumVerdict .v2', tip: '#sumVerdict p', length: '#sumVerdict .soft', target: '#sumTarget', details: '#sumDetails', change: '#sumChange', next: '#sumNext',
+    restart: '#sumRestart', resume: '#sumResume' },
   tutorial: { ov: '#tutorialOv', of: '#tutOf', skip: '#tutSkip', back: '#tutBack', next: '#tutNext', dots: '#tutDots', picture: '#tutPic', title: '#tutStepTitle', hear: '#tutHear' },
   load: { ov: '#loadOv', title: '#loadOv h1', reload: '#loadOv button' },
   rotate: { ov: '#rotateOv', back: '#rotateBack', art: '#rotateArt', lock: '#rotateLock' },
   motion: { ov: '#motionOv', title: '#motionTitle', sub: '#motionSub', steps: '#motionSteps', step: '#motionSteps li', message: '#motionAsk', back: '#motionBack', demo: '#motionDemo', reload: '#motionReload', train: '#motionTrain' },
 };
 // Every modal screen, for checks that go over all of them.
-module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'tutorial', 'rotate', 'motion'];
+module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'details', 'tutorial', 'rotate', 'motion'];

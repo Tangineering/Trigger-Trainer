@@ -120,7 +120,7 @@ A `shot` made without fresh rotation data has the grade `"Not measured"` and the
 with the trigger touched before the frame has an `alarmStart` and no `shot` (WQ-061).
 
 A recording made with a drill selected starts its `log` with an `r` row: the engine draws the random start-beep
-delay from that seed, so the replay beeps at the same moment as the live run. Each **Again** and **Restart** adds another `r` row
+delay from that seed, so the replay beeps at the same moment as the live run. Each **Restart** adds another `r` row
 mid-log (a new seed), and **Next student** adds an `x` row. Freestyle recordings have neither.
 
 The page writes no `w` row and no fifth element in an `r` row any more (D-165), but both still replay

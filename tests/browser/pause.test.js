@@ -30,13 +30,13 @@ test('Freestyle', async p => {
   await p.pause(); await p.tap(at.pause.restart); s = await p.st();
   check('Restart sets the shots to 0 and keeps downrange', s.screen === 'trainer' && s.shots === 0 && s.refSet, s);
   await p.finish(); s = await p.st(); check('Finish shows the summary', s.summaryOpen && s.running, s);
-  await p.tap(at.summary.back); check('Keep training goes back to the trainer', await screen(p) === 'trainer');
+  await p.tap(at.summary.resume); check('Resume there goes back to the trainer', await screen(p) === 'trainer');
 });
 
 test('the time of the summary', async p => {
-  const time = async () => { await p.finish(); return (await p.text(at.summary.rows)).match(/^\s*Time(\d+:\d\d)/)[1]; };
+  const time = async () => { await p.finish(); return (await p.rows(at.summary.details)).of('Time'); };
   await p.start(); await p.wait(8000); await p.pause(); await p.tap(at.pause.restart); await p.wait(3000);
-  let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.tap(at.summary.back); await p.wait(5000);
+  let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.tap(at.summary.resume); await p.wait(5000);
   await p.pause(); await p.tap(at.pause.next); await p.wait(4000); await p.start(); await p.wait(2000);
   t = await time(); check('Next student too, and the start screen does not count', t === '0:02', t);
 });
@@ -104,7 +104,7 @@ test('full screen', { drill: 'bill', fullscreen: true, init: events }, async p =
   await p.wait(1200); await leave(p); await p.wait(500); await p.tap(at.pause.resume); check('Resume asks for it', await isFull(p, true));
   await p.change('bill'); await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await leave(p);
   check('the results stay when it ends', await screen(p) === 'results');
-  await p.again(); check('Again asks for it', await isFull(p, true) && await screen(p) === 'trainer');
+  await p.restart(); check('Restart there asks for it', await isFull(p, true) && await screen(p) === 'trainer');
 });
 
 // Back opens Pause also while REC has the place of the Pause button. The recording goes on.
@@ -113,7 +113,7 @@ test('a recording across a pause', { gravity: true, drill: 'bill', init: () => {
   await p.onFrame(1); await p.live(); await p.presses(2); await p.liftAll(); check('Back opens Pause', await back(p) === 'pause');
   check('the title says that it records', await p.text(at.pause.info) === '4 Bill Drill, 2 shots, recording', await p.text(at.pause.info));
   await p.wobble(90, 20); await p.tap(at.pause.restart); let s = await p.st(); check('Restart keeps the recording', s.recording && s.drill.phase === 'standby', s);
-  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(4); await p.again();
+  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(4); await p.restart();
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec)), res = TDT.replay(rec);
   check('the recording replays to identical events', JSON.stringify(rec.observed) === JSON.stringify(res.packed), { live: rec.observed, replay: res.packed });
   check('it holds the cancelled run, the finished run and the shots of both', rec.observed.some(o => o[1] === 'drillCancel') && rec.observed.some(o => o[1] === 'drillEnd') && rec.observed.filter(o => o[1] === 'shot').length === 8, rec.observed);
@@ -134,7 +134,7 @@ test('the 3-minute limit on Pause', { init: () => { navigator.canShare = undefin
 test('Finish ends a recording and keeps it', async p => {
   await p.tap(at.start.settings); await p.startRecording('free'); await back(p); await p.tap(at.pause.finish); const s = await p.st();
   check('the summary shows, nothing records', s.summaryOpen && !s.recording, s);
-  await p.tap(at.summary.back); await p.openSettings();
+  await p.tap(at.summary.resume); await p.openSettings();
   check('Settings offer it', /ended when you tapped Finish/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
 });
 

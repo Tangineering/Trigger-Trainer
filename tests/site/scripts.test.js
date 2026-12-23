@@ -26,11 +26,11 @@ test('names', () => {
   check('no name is given by two files', twice.length === 0, twice);
 });
 
-// js/settings.js, js/drill-art.js, js/drills.js, js/icons.js and js/command.js have no DOM access, so a test can use them
-// without a browser. tests/engine/command.test.js checks the commands.
+// js/settings.js, js/drill-art.js, js/drills.js, js/icons.js, js/command.js and js/verdict.js have no DOM access, so a test can use them
+// without a browser. tests/engine/command.test.js checks the commands, and verdict.test.js the results.
 test('without a browser', () => {
   globalThis.TDT = require('../../engine.js');
-  for (const f of ['js/settings.js', 'js/drill-art.js', 'js/drills.js', 'js/icons.js', 'js/command.js']) require(path.join(ROOT, f));
+  for (const f of ['js/settings.js', 'js/drill-art.js', 'js/drills.js', 'js/icons.js', 'js/command.js', 'js/verdict.js']) require(path.join(ROOT, f));
   TT.loadSettings(); TT.loadDrillChoice();
   check('the settings are the defaults', JSON.stringify(TT.S) === JSON.stringify(TDT.DEFAULTS), TT.S);
   const ids = TT.DRILL_MODES.map(m => m.id).sort(), wanted = ['freestyle', ...Object.keys(TDT.DRILL_DEFS)].sort();

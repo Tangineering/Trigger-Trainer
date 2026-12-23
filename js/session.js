@@ -42,11 +42,21 @@ function runDrill(id, tap) {
 
 function newEngine() {
   TT.engine = TDT.createEngine(S, { onEvent });
-  TT.enginePaused = true;
+  TT.enginePaused = true; TT.alarms = [];
   Snd.stopAlarm();
   applyTouches(TT.fed);                               // a finger that stays down sends nothing until it moves
 }
+/** The shots back to 0: the totals of the engine, the alarms, and the time of the session. */
+function resetStats() { TT.engine.resetStats(); TT.alarms = []; TT.sessionT0 = TT.running ? now() : 0; }
+// Every alarm of the session, for the tip of the results: { t, end: null while it sounds, turn: it became a 180 alarm }. An alarm
+// that changes from movement to 180 is one alarm, as in the count of a drill.
+TT.alarms = [];
+function noteAlarm(e) {
+  const last = TT.alarms[TT.alarms.length - 1], on = !!last && last.end === null;
+  if (e.type === 'alarmStop') { if (on) last.end = e.t; } else if (on) last.turn = last.turn || e.reason === '180'; else TT.alarms.push({ t: e.t, end: null, turn: e.reason === '180' });
+}
 function onEvent(e) {
+  if (e.type === 'alarmStart' || e.type === 'alarmStop') noteAlarm(e);
   if (TT.rec) TT.rec.observed.push(TDT.packEvent(e));
   switch (e.type) {
     case 'armed': case 'ok': Snd.ok(); break;
@@ -183,6 +193,6 @@ function bindSession() {
   onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: () => true, fn: setDownrange });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
+Object.assign(TT, { newEngine, resetStats, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js

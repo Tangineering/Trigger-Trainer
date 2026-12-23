@@ -79,8 +79,8 @@ test('limit on the results', { ...opts, drill: 'bill' }, async p => {     // D-1
   let s = await p.st(); check('the run has ended and still records', s.drillResOpen && s.recording, s);
   await p.wait(181000); s = await p.st();
   check('after 3 minutes the recording has ended and the results still show', !s.recording && s.screen === 'results' && !(await p.shown(at.trainer.rec)), s);
-  await p.again(); await p.onFrame(1); s = await p.live();
-  check('Again starts a run that beeps', s.screen === 'trainer' && s.drill.phase === 'live' && s.drillRuns === 1 && !s.recording, s);
+  await p.restart(); await p.onFrame(1); s = await p.live();
+  check('Restart starts a run that beeps', s.screen === 'trainer' && s.drill.phase === 'live' && s.drillRuns === 1 && !s.recording, s);
   await p.openSettings();
   check('Settings say why it ended and offer it', /3-minute limit/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
   const { json: rec } = await p.download(() => p.page.click(at.settings.save));

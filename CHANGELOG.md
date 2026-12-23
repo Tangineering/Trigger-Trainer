@@ -44,7 +44,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
   opens this list, and the session goes on.
 - **Finish** moved from Settings to **Pause**. The button that closes Settings now reads **Done** and returns to the screen
   that opened it.
-- Android: **Resume**, **Restart** and **Again** turn full screen on again. Leaving full screen during training opens **Pause**.
+- Android: **Resume** and **Restart** turn full screen on again. Leaving full screen during training opens **Pause**.
 - New trainer screen. One command in large letters says what to do now, for example SAFE TO MOVE, HOLD STILL or POINT DOWNRANGE.
   The text under the muzzle gives the reason, the number of shots or the result of the last shot. During an alarm the whole
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
@@ -65,10 +65,15 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - On an iPhone the steps now say to close Safari completely, because it can keep a refusal until then. On Android they name the
   browser's **Motion sensors** setting and have a **Reload** button.
 - The page that asks to turn the phone has a picture and the new look.
+- New results for the drills and for the session. One large line says how the run went, and one tip says what to work on next. An
+  alarm comes before accuracy, and accuracy before speed. Each shot, rep, spot or pair shows a check mark, the direction of the
+  miss or the alarm. **Details** has the other figures.
+- The buttons on the results have the names of **Pause**: **Restart**, **Change drill**, **Finish**, **Resume** and **Next
+  student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 
 ### Fixed
 - Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
-- **New session** also clears downrange, so the next student does not start with the direction of the last one.
+- **Next student** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.
 - A recording ends when you leave the trainer (**Next student**, or **Back** on the page that asks to turn the phone) and is
   kept for **Save last recording**.

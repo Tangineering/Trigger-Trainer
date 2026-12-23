@@ -3,7 +3,7 @@
 'use strict';
 const { $, onTap, now, sizeCanvas, open, close, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
   setShotFlash, clearSaved, Snd, bindTestSound, updateRecUi, DRILLS, startRecording, saveRecording, stopRecording,
-  bindMotion, axisMismatch, layout, start, train, fullScreen } = TT;
+  bindMotion, axisMismatch, layout, start, train, fullScreen, resetStats } = TT;
 
 // Keep copies of the same setting (e.g. Volume on the start screen and in Settings) in step.
 function syncSliders(k) {
@@ -59,7 +59,7 @@ function bindSettings() {
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
   onTap($('axisZero'), () => { axisZero = { h: TT.engine.view().aimH, v: TT.engine.view().aimV }; });
-  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; });
+  onTap($('resetStats'), resetStats);
   onTap($('resetDefaults'), () => {
     Object.assign(S, TDT.DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
     buildSettings(); Snd.setVolume(S.volume); layout();

@@ -1,10 +1,39 @@
-/* Drill results (#drillResOv) and session summary (#summaryOv). */
-#drillResOv .inner { max-width: 820px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-#drillResTable { border-collapse: collapse; font-size: 15px; width: 100%; max-width: 520px; }
-#drillResTable td { padding: 5px 0; border-bottom: 1px solid var(--line); color: #cfd4d9; }
-#drillResTable td:last-child { text-align: right; font-weight: 600; color: #fff; padding-left: 16px; }
-#sumBody { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
-#sumTable { border-collapse: collapse; font-size: 15px; flex: 1 1 260px; }
-#sumTable td { padding: 5px 0; border-bottom: 1px solid var(--line); color: #cfd4d9; }
-#sumTable td:last-child { text-align: right; font-weight: 600; color: #fff; padding-left: 16px; white-space: nowrap; }
-#sumPlot { flex: 0 0 auto; text-align: center; }
+/* Drill results (#drillResOv), Finished (#summaryOv) and Details (#detailsOv). */
+#drillRes, #sum { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 56px; }
+#sum { grid-template-rows: minmax(0, 1fr) 56px; }
+.verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 20px; min-width: 0; }
+.verdict b { white-space: nowrap; line-height: 1.08; }
+.verdict .v { font-size: 42px; font-weight: 800; } .verdict .v2 { font-size: 26px; font-weight: 650; }
+.verdict .al { display: inline-flex; align-items: center; gap: 8px; background: var(--bad); border-radius: 10px; padding: 0 12px 0 9px; }
+.page .verdict .al { line-height: 1.24; }
+.verdict .v2.al { padding: 3px 11px 3px 8px; }
+.page .verdict p { flex: 0 0 100%; margin: 0; font-size: 19px; color: var(--ink); } .page .verdict .soft { color: var(--soft); font-size: 17px; }
+
+#drillResMarks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.mark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; background: var(--panel); border-radius: 10px; font-size: 18px; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mark b { display: flex; align-items: center; gap: 6px; font-size: 21px; font-weight: 800; }
+.mark.ok .ic { color: var(--safe); } .mark.miss { background: var(--hold); color: var(--hold-ink); } .mark.alarm { background: var(--bad); }
+
+.acts { display: grid; grid-template-columns: 1fr 1.15fr 1.35fr; gap: 10px; }
+#sumAll { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; } #sumAll .verdict { align-content: center; }
+#sumTarget[hidden] { display: none; }
+
+#details { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; }
+#detailsRows { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: 0 32px; }
+#detailsRows > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 28px; border-bottom: 1px solid var(--line); font-size: 17px; line-height: 1.15; }
+#detailsRows dt { flex: none; color: #dde2e7; } #detailsRows dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.page #detailsNote { margin: 0; color: var(--soft); }
+
+@media (max-width: 700px) and (orientation: landscape) {
+  .mark { font-size: 16px; } .mark b { font-size: 19px; gap: 4px; } .page .verdict p { font-size: 18px; } .page .acts .btn { padding: 0 8px; }
+  #detailsRows { column-gap: 22px; } #detailsRows > div { font-size: 16px; gap: 6px; }
+}
+@media (orientation: portrait) {
+  .verdict .v { font-size: 37px; }
+  #drillRes { grid-template-rows: auto minmax(0, 1fr) auto; } #sum { grid-template-rows: minmax(0, 1fr) auto; }
+  #drillResMarks { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #drillResMarks.parts { grid-template-columns: minmax(0, 1fr); } .parts .mark { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; justify-items: start; align-content: center; padding: 0 14px; }
+  .acts { grid-template-columns: 1fr 1fr; } .acts .btn { min-height: 56px; } .acts .btn.go { grid-column: 1 / 3; min-height: 76px; }
+  #sumAll { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 24px; } #sumAll .verdict { justify-self: stretch; }
+  #detailsRows { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; } #detailsRows > div { min-height: 34px; }
+}

@@ -3,7 +3,7 @@
 (TT => {
 'use strict';
 const { reducedMotion, $, stage, sizeCanvas, escHtml, isIOS, S, Snd, screenAngle, axisMismatch, slidSince, commandFor, steady, infoFor,
-  buttonFor, commandTexts, icon } = TT;
+  buttonFor, commandTexts, icon, dirIcon } = TT;
 
 let hitTimer = null;
 function flash() {
@@ -154,9 +154,8 @@ function drawInfo(i) {
   const el = $('info'), small = i.small && i.small !== true ? `<small>${escHtml(i.small)}</small>` : '';
   el.classList.toggle('result', !!i.shot); el.classList.toggle('dialed', !!i.shot && i.shot.motion);
   if (i.shot) {
-    const deg = { low: 90, left: 180, high: 270, right: 0, 'low right': 45, 'low left': 135, 'high left': 225, 'high right': 315 }[i.dir];
     $('infoText').innerHTML = `<b class="grade${i.word === 'Clean' || i.word === 'Shot' ? '' : ' miss'}">${escHtml(i.word)}</b>`
-      + (i.dir ? `<b class="dir">${icon('up', 20, deg + 90)}${escHtml(i.dir)}</b>` : '') + `<small>${escHtml(i.note)}</small>`;
+      + (i.dir ? `<b class="dir">${dirIcon(i.dir, 20)}${escHtml(i.dir)}</b>` : '') + `<small>${escHtml(i.note)}</small>`;
     if (i.shot.motion) drawDial();                    // nothing measured, nothing to draw
     return;
   }
@@ -185,47 +184,39 @@ function drawButton([kind]) {
 }
 
 /* ======================= drawings of the shots ======================= */
-/** The dial of the last shot on the trainer: the green ring is Clean, a dot is a clean shot, a triangle any other one. */
-function drawDial() {
-  const cv = $('dial'), v = TT.engine.view(), size = innerWidth < 700 ? 96 : 114, s = v.shots[v.shots.length - 1];
+/** The empty target: the green ring is Clean. The drawing unit is 1/100 of its size, and 0,0 is the center. Returns the context,
+ *  and at(h, v): the place of a deviation in degrees, at most at the edge. */
+function emptyTarget(cv, size) {
   sizeCanvas(cv, size);
-  const ctx = cv.getContext('2d'), k = size / 100, scale = 20 / S.steadyDeg, R = 42;
-  ctx.setTransform(ctx.getTransform().scale(k).translate(50, 50));              // units: 100 = the dial, the center is 0,0
-  const circle = (r, fill, stroke, w) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); } };
-  const at = (h, u) => { const x = h * scale, y = -u * scale, m = Math.hypot(x, y); return m > R ? [x * R / m, y * R / m] : [x, y]; };
+  const ctx = cv.getContext('2d'), scale = 20 / S.steadyDeg, R = 42;
+  ctx.setTransform(ctx.getTransform().scale(size / 100).translate(50, 50));
+  const circle = (r, fill, stroke, w) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); };
   circle(48, '#171a1f', '#4b535e', 2);
   ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(48, 0); ctx.moveTo(0, -48); ctx.lineTo(0, 48); ctx.lineWidth = 1; ctx.stroke();
   circle(20, 'rgba(47,191,113,.2)', '#2fbf71', 3);
+  return { ctx, at: (h, v) => { const x = h * scale, y = -v * scale, m = Math.hypot(x, y); return m > R ? [x * R / m, y * R / m] : [x, y]; } };
+}
+/** A white dot is a clean shot, an amber triangle any other one. k = its size. */
+function drawShot({ ctx, at }, s, k) {
+  const [x, y] = at(s.h, s.v);
+  ctx.beginPath();
+  if (s.grade === 'Clean') { ctx.arc(x, y, 5 * k, 0, Math.PI * 2); ctx.fillStyle = '#fff'; }
+  else { ctx.moveTo(x, y - 7.6 * k); ctx.lineTo(x + 7 * k, y + 4.7 * k); ctx.lineTo(x - 7 * k, y + 4.7 * k); ctx.closePath(); ctx.fillStyle = '#f5a524'; }
+  ctx.fill();
+}
+/** The dial of the last shot on the trainer, with the trace of the muzzle up to the break. */
+function drawDial() {
+  const v = TT.engine.view(), s = v.shots[v.shots.length - 1], target = emptyTarget($('dial'), innerWidth < 700 ? 96 : 114), { ctx, at } = target;
   if (!s) return;
   const trace = (v.trace || []).slice(0, v.traceBreak < 0 ? undefined : v.traceBreak + 1);
   if (trace.length > 1) { ctx.beginPath(); trace.forEach(([h, u], i) => ctx[i ? 'lineTo' : 'moveTo'](...at(h, u))); ctx.strokeStyle = '#8db4ff'; ctx.lineWidth = 2.6; ctx.stroke(); }
-  const [x, y] = at(s.h, s.v);
-  ctx.beginPath();
-  if (s.grade === 'Clean') { ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; }
-  else { ctx.moveTo(x, y - 7.6); ctx.lineTo(x + 7, y + 4.7); ctx.lineTo(x - 7, y + 4.7); ctx.closePath(); ctx.fillStyle = '#f5a524'; }
-  ctx.fill();
+  drawShot(target, s, 1);
 }
-/** All shots of the session, for the summary. */
-function drawTarget(v, cv) {
-  const ctx = cv.getContext('2d'), W = parseFloat(cv.style.width) || 100, c = W / 2, R = c - 3, scale = R / (3.5 * S.steadyDeg);
-  ctx.clearRect(0, 0, W, W);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(255,255,255,.18)';
-  ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
-  [[2.5 * S.steadyDeg, 'rgba(240,160,32,.55)'], [S.steadyDeg, 'rgba(47,191,113,.8)']].forEach(([deg, col]) => {
-    ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(c, c, deg * scale, 0, Math.PI * 2); ctx.stroke();
-  });
-  const newest = v.shots[v.shots.length - 1];
-  v.shots.forEach(x => {
-    if (!x.motion) return;                            // not measured: no position to plot (WQ-062)
-    let px = x.h * scale, py = -x.v * scale; const m = Math.hypot(px, py), last = x === newest;
-    if (m > R) { px *= R / m; py *= R / m; }
-    ctx.fillStyle = x.grade === 'Clean' ? '#2fbf71' : x.grade === 'Moved' ? '#f0a020' : '#e5484d';
-    ctx.globalAlpha = last ? 1 : 0.55;
-    ctx.beginPath(); ctx.arc(c + px, c + py, last ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
-    if (last) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
-  });
-  ctx.globalAlpha = 1;
+/** All shots of the session, for Finished; a shot that was not measured has no place (WQ-062). */
+function drawTarget(v, cv, size) {
+  const target = emptyTarget(cv, size);
+  target.ctx.globalAlpha = .85;
+  v.shots.filter(s => s.motion).forEach(s => drawShot(target, s, .72));
 }
 
 function renderDebug(s) {

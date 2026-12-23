@@ -5,19 +5,20 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Eleven elements can cover it.
+The trainer is `#stage`. Twelve elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
-| `#startOv` | Start screen | Load, **Next student**, **New session** |
+| `#startOv` | Start screen | Load, **Next student** |
 | `#aboutOv` | About | `#aboutBtn` |
-| `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause and on the drill results |
+| `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause, on the drill results and on Finished |
 | `#drillPageOv` | Page of one drill | **How** in the drill list |
 | `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
 | `#pauseOv` | Pause | **Pause**; the end of full screen during training |
 | `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording |
-| `#summaryOv` | Session summary | **Finish** on Pause |
+| `#summaryOv` | Finished: the summary of the session | **Finish** on Pause and on the drill results |
 | `#drillResOv` | Drill results | The end of a drill run |
+| `#detailsOv` | Details: the figures of a run or of the session | **Details** on the drill results and on Finished |
 | `#motionOv` | Motion page: steps for missing motion data | **Start** when motion access is refused, missing motion data, **No motion data** on the trainer and on Pause |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
@@ -38,10 +39,11 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `rotate` | `#rotateOv` | no | as **Back**: the start screen |
 | `motion` | `#motionOv` | no | the start screen after a refusal at **Start**, otherwise the screen that opened it; see section 6 |
 | `settings` | `#settingsOv` | no | as **Done**: the screen that opened it |
-| `results` | `#drillResOv` | no | as **Again** |
-| `summary` | `#summaryOv` | no | as **Keep training** |
+| `results` | `#drillResOv` | no | as **Restart** |
+| `summary` | `#summaryOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
+| `details` | `#detailsOv` | no | the screen that opened it |
 
-- **Return.** More than one screen leads to the drill list, How it works, Settings and Pause. `open(name)` notes the screen
+- **Return.** More than one screen leads to the drill list, How it works, Settings, Pause and Details. `open(name)` notes the screen
   that opened them, and `close()` returns to it.
 - **Covered screens.** Every other screen is `inert`. It takes no focus and no tap, and a screen reader does not read it.
   The lift of a finger that is already on the trainer still reaches the engine.
@@ -83,7 +85,7 @@ how to switch off the rotation lock on an iPhone and on Android. **Back** calls 
 | **Restart** in a timed drill | A new run of the drill | stay | stays |
 | **Restart** in Freestyle | The count starts again | 0 | stays |
 | **Change drill** | Opens the drill list | stay | stays |
-| **Finish** | Shows the summary | stay | stays |
+| **Finish** | Shows Finished | stay | stays |
 | **Next student** | `nextStudent()`: the start screen and a new engine; the hand and the drill stay | 0 | cleared |
 
 - The title names the drill, the number of shots and a running recording. It follows a change while Pause shows.
@@ -110,7 +112,7 @@ everything on it that can change.
 **About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
-The start screen, About, the drill list, the drill pages, Pause, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
+The start screen, About, the drill list, the drill pages, Pause, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
 their buttons at least 48 px.
 
@@ -123,10 +125,38 @@ requests fullscreen, the landscape lock and the wake lock, and starts the select
 - If Safari refuses the permission for a tap beside another finger, the start screen shows and asks for a tap with one
   finger (`#startNote`).
 
-**Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
-200). **Keep training** returns to the trainer. **New session** ends a recording, shows the start
-screen and creates a new engine. The next student therefore starts without shots, without downrange and without an axis
-estimate (D-157 e). `sessionT0` is the start of the summarized time.
+**Results** (D-144, D-179). The drill results and Finished show one verdict, one tip and the actions. The figures are on
+Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the screens say. They have no DOM access, and
+`tests/engine/verdict.test.js` checks each verdict and each tip. A grade always comes from the engine.
+
+| Screen | Verdict | Beside it | Actions |
+|---|---|---|---|
+| Drill results | "5 of 6 clean", or "1 alarm" on red when the run had an alarm | The total time; in Low Ready the average reaction; after an alarm the clean shots | **Finish**, **Change drill**, **Restart** |
+| Finished | "34 of 38 clean" | The number of alarms, when there were any | **Change drill**, **Next student**, and **Resume** in Freestyle or **Restart** in a timed drill |
+
+- The verdict counts the graded shots only (D-45). Without a graded shot it is the number of shots, for example "6 shots".
+- The actions have the names and the effects of Pause. The green button is at the muzzle.
+- **Tip.** The first line of this list that applies gives the only tip:
+  1. An alarm: "Put your finger on the frame before you move." or "Keep the muzzle on the targets." The more frequent kind
+     decides, and the 180 rule when both are equal. When one rep or position has the alarm, the tip names it.
+  2. No graded shot: "Not graded: no motion data."
+  3. A shot before the beep: "One shot came before the beep. Wait for it."
+  4. A shot that is not Clean: one shot with its place and direction, or the direction that more than half of these shots
+     have. The advice is "Press straight back." In Transitions it is "Stop the swing, then press." when most of these shots
+     are the first shot after a swing.
+  5. A shot without motion data.
+  6. All clean: the next step of the drill (`next` in `DRILL_MODES`). On Finished it is another drill, or more shots after
+     fewer than five.
+- **Marks** on the drill results: one for each shot of the Bill Drill, each rep, each position or each pair. A mark shows the
+  times and a check mark, the direction of the worst shot on amber, or a warning sign on red. A shot or rep that is not
+  completely graded has no sign.
+- **Directions.** The result of the engine has no direction, so the page finds each shot of a run in the last 200 shots of
+  `view()`. A shot that is not found there has no direction in the tip.
+- **Alarms.** `TT.alarms` (`js/session.js`) notes each alarm with its kind. A movement alarm that becomes a 180 alarm is one
+  180 alarm. The counters "Movement alarms" and "180 alarms" on Details come from the engine, which counts such an alarm in both.
+- **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
+- **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Reset stats** and **Next student** set it again.
+- **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
 
 ## 2. Trainer
 

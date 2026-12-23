@@ -15,10 +15,12 @@ const WAYS = {
   'tutorial from Pause': [async p => { await p.start(); await p.pause(); await p.tap(at.pause.how); }, 'pause'],
   settings: [async p => { await p.start(); await p.openSettings(); }, 'pause'],
   summary: [async p => { await p.start(); await p.finish(); }, 'trainer'],
+  'details of the session': [async p => { await p.start(); await p.finish(); await p.tap(at.summary.details); }, 'summary'],
   rotate: [async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); }, 'start'],
   motion: [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); }, 'pause'],
   'motion from the trainer': [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); await p.tap(at.motion.demo); await p.tap(at.trainer.motionFix); }, 'trainer'],
   results: [async p => { await p.start(); await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await p.wait(500); await p.offFrame(5); }, 'trainer'],
+  details: [async p => { await WAYS.results[0](p); await p.tap(at.results.details); }, 'results'],
 };
 // What the page shows: the screens with a box, those that can be used, and whether the focus is where it should be.
 const look = p => p.page.evaluate(els => {
@@ -37,7 +39,7 @@ for (const [title, [way, back]] of Object.entries(WAYS)) test(title, { drill: 'b
   await p.page.keyboard.press('Escape'); await p.wait(50); s = await look(p);
   check(`Escape leads to: ${back}`, s.state.screen === back && s.usable === back, s);
   check('the session goes on unless Back leads to the start screen', s.state.running === !['start', 'picker'].includes(back), s.state);
-  if (name === 'results') check('... with a new run, as with Again', runs.phase === 'ended' && s.state.drill.phase === 'standby', [runs, s.state.drill]);
+  if (name === 'results') check('... with a new run, as with Restart', runs.phase === 'ended' && s.state.drill.phase === 'standby', [runs, s.state.drill]);
 });
 
 // On Android, Back closes a CloseWatcher. Chromium on a computer does the same for Escape when the page does not handle the key.

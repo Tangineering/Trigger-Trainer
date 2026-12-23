@@ -53,7 +53,7 @@ test('a recording with no motion data', { init: () => { navigator.canShare = und
 
 // The wait for the first sample starts again whenever the trainer comes back on the screen, however long it was away.
 test('a new wait after the start screen', { motion: 'none' }, async p => {
-  await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.newSession);
+  await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.next);
   await p.sensor('none'); await p.wait(6500); await p.start(500); let l = await look(p);
   check('6.5 s on the start screen, then Start: 0.5 s later no demo, no help, not paused', l.s.running && !l.s.motionBannerOpen && !l.fixBtn && !l.help && !l.s.paused, l);
   await p.sensor('ok'); await p.wait(300); l = await look(p);
@@ -89,8 +89,8 @@ test('the stream stalls', { gravity: true }, async p => {  // WQ-062, D-151
   check('a press during the stall is Not measured, not Clean', l.s.shots === 2 && l.s.lastGrade === 'Not measured' && l.s.info.word === 'Shot' && l.s.info.note === 'Not graded' && l.s.summary.clean === 1 && l.s.summary.unmeasured === 1 && l.s.summary.graded === 1, l);
   await p.sensor('ok'); await p.onFrame(); l = await look(p);
   check('recovery: SAFE TO MOVE again; the long gap cleared downrange', l.sign === SAFE && l.strip === GREEN && !l.s.refSet, l);
-  await p.liftAll(); await p.finish(); const rows = await p.text(at.summary.rows), note = await p.text(at.summary.plotNote);
-  check('the summary has a row for the shot that was not measured, and the plot says so', /not measured, no motion data \(not graded below\)1/.test(rows) && /1 of the last 2 shots/.test(note), [rows, note]);
+  await p.liftAll(); await p.finish(); const rows = await p.rows(at.summary.details), said = [await p.text(at.summary.verdict), await p.text(at.summary.tip)];
+  check('Finished grades the measured shot only and says why, and Details count the other one', said.join('|') === '1 of 1 clean|One shot is not graded: no motion data.' && rows.of('Not graded, no motion data') === '1' && rows.of('Clean') === '1 (100%)', [rows, said]);
 });
 
 test('the stream stops in a 180 alarm', { gravity: true }, async p => {

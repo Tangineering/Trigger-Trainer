@@ -22,7 +22,8 @@ const SCREENS = {
   pause:    { el: 'pauseOv',    back: () => TT.pauseGo() },
   settings: { el: 'settingsOv', back: () => TT.closeSettings() },
   results:  { el: 'drillResOv', back: () => TT.drillAgain() },
-  summary:  { el: 'summaryOv',  back: () => TT.train() },
+  summary:  { el: 'summaryOv',  back: () => TT.pauseGo() },
+  details:  { el: 'detailsOv',  back: () => close() },
 };
 TT.screen = null;                                    // the name of the screen that shows
 const focused = {};                                  // screen -> the control that had the focus when it was left

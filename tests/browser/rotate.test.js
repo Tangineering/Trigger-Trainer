@@ -57,11 +57,11 @@ test('it covers no other screen', async p => {
   await p.tap(at.settings.done); await p.wait(3300);
   check('Pause stays visible upright', !(await page(p)) && await p.onTop(at.pause.restart));
   await p.tap(at.pause.finish);
-  check('the summary stays visible upright', !(await page(p)) && await p.onTop(at.summary.newSession) && (await p.st()).summaryOpen);
-  await p.tap(at.summary.back);
-  check('Keep training while upright: the rotate page', await page(p));
+  check('the summary stays visible upright', !(await page(p)) && await p.onTop(at.summary.next) && (await p.st()).summaryOpen);
+  await p.tap(at.summary.resume);
+  check('Resume while upright: the rotate page', await page(p));
   await p.page.evaluate(() => TT.go('results')); await p.wait(100);       // without a run; the drill files cover real runs
-  check('the drill results stay visible upright', !(await page(p)) && await p.onTop(at.results.again) && await p.onTop(at.results.change));
+  check('the drill results stay visible upright', !(await page(p)) && await p.onTop(at.results.restart) && await p.onTop(at.results.change));
 });
 
 test('Back ends a recording', async p => {

@@ -37,7 +37,7 @@ Do these steps after the release, on a phone that has used the trainer before.
 
 1. Open the page, train, and open every screen once. Nothing looks different from the release before.
 2. Android: on the start screen, use Back. It leaves the page.
-3. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Again**. The trainer asks for
+3. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Restart**. The trainer asks for
    the finger on the frame.
 4. iPhone: during training, swipe from the left and the right edge of the screen. The page stays.
 
@@ -110,3 +110,15 @@ Do steps 1 to 3 with the phone sideways and with the phone upright.
 9. Train for one minute, put the browser in the background, and return. The steps do not show.
 10. Hold the phone upright for more than 3 seconds. The picture shows the phone for your hand. Turn on the rotation lock and follow the
     text to turn it off.
+
+## Results (WQ-077)
+
+1. Do one clean run of each drill. Hold the phone at arm's length and read the verdict and the tip. Nothing scrolls.
+2. In the Bill Drill, push the muzzle down on one shot. The tip names that shot and its direction. The arrow on the amber box
+   points the same way.
+3. Move with the finger off the frame during a run. The verdict is "1 alarm", and the tip is about the finger on the frame.
+4. Set downrange, do a run and turn past 90° with the finger on the frame. The tip is about the muzzle.
+5. Tap **Details**, then **Back**. Android: use Back of the phone too. The results show again.
+6. Tap **Restart** with the thumb of the support hand, for the right hand and for the left hand.
+7. Tap **Finish**. Take a screenshot. It shows the verdict, the tip and the target.
+8. Give the phone to a student who has not seen it. Ask what they would work on next. Write down the answer.

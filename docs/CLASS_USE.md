@@ -109,11 +109,9 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   put the finger back on the frame. Keep it there: 750 ms later three short beeps mean "back to low ready" (lifting
   the finger before then restarts the wait; with only one shot fired there are no beeps, fire again). 2–5 s after
   the three beeps the next rep's start beep sounds. After rep 5 the completion tone plays instead and the results
-  open: for each rep the reaction (beep to first shot), the split (first to second shot) and the grades, then the
-  total (first beep to the end), the average and best reaction over the reps with no alarm, early shots, "With
-  alarm" (an alarm during a rep, between reps or still sounding at a beep marks the run and that rep; its reaction
-  is left out of the average), and the best average reaction of the session among runs with no alarm. **Again**
-  starts a new five-rep run; **Change drill** opens the drill list.
+  open. The time beside the verdict is the average reaction, from the beep to the first shot. Each rep shows its reaction
+  and its split (first to second shot). An alarm during a rep, between reps or still sounding at a beep marks that rep,
+  and its reaction is left out of the average.
   At home a student runs this drill alone, with the beeps of their own phone. For a whole room, see "Low Ready with the
   whole class" below.
 - **Box Drill** (five positions, student-paced movement): mark four spots on the floor, for example the corners of a
@@ -124,10 +122,9 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   sounds: fire two or more, then put the finger back on the frame. Three short beeps (just after the OK tone) mean
   "move to the next spot". The phone cannot see the walk: the cue comes when the finger is back on the frame after two
   or more shots, so with only one shot there are no beeps, fire again. Spots 2, 3, 4, then back at spot 1: after two or
-  more shots there and the finger on the frame the completion tone plays and the results open: for each position the
-  time (from the beep or the previous cue to the first shot there: the move plus the settle), the split(s) and
-  grades, then the total (beep to the last shot), early shots, "With alarm", and the best total of the session among
-  runs with no alarm. **Again** starts a new run; **Change drill** opens the drill list.
+  more shots there and the finger on the frame the completion tone plays and the results open. The time beside the
+  verdict is the total, from the beep to the last shot. Each spot shows its time (from the beep or the previous cue to the
+  first shot there: the move plus the settle) and its split.
 - **Transitions** (ten shots, two at each target): set up two or three targets in view, for example left, middle and
   right (left–middle–right–middle–left is a good order; the phone does not know where the targets are, so any order
   works). Start from low ready as in Low Ready: no muzzle-angle check, **Set downrange** not needed. Tap **Start**,
@@ -137,19 +134,23 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   tenth. Before the first shot (raising from low ready) and after the tenth the normal rules apply: the finger on the
   trigger while moving alarms. Lifting the finger off the trigger mid-string (not onto the frame) is off the frame
   again: moving then alarms as usual. The 180 rule still applies throughout when downrange is set. After the tenth
-  shot put the finger back on the frame: the completion tone plays and the results open: first shot (beep to first
-  shot), the five pair splits (first to second shot of each pair), the four transitions (last shot of a pair to the
-  first shot of the next), the average transition, the total (beep to the tenth shot), the grade of each shot (each
-  graded from the start of its pull, so the swing is not counted), early shots, "With
-  alarm", and the best total of the session among runs with no alarm. **Again** starts a new run; **Change drill**
-  opens the drill list.
-- **Bill Drill results:** first shot (beep to first shot), the five splits, total (beep to sixth shot), the grade of each
-  shot, early shots (fired before the beep; not timed), "With alarm" if an alarm went off during the run or was
-  still sounding at the beep (shots fired during an alarm show as "alarm", not graded), and the best total of the session among runs with no alarm.
-  **Again** starts a new run with a new random delay; **Change drill** opens the drill list.
+  shot put the finger back on the frame: the completion tone plays and the results open. The time beside the
+  verdict is the total, from the beep to the tenth shot. Each pair shows its split and, after "next", the time to the first
+  shot of the next pair. Each shot is graded from the start of its pull, so the swing is not counted.
 - **Pause**, switching away from the page or holding the phone in portrait cancels the run (no tone). After **Pause**, tap
   **Restart** for a new run. The next run starts once the finger is back on the frame.
-- Results last for this session (**Next student**, **New session** or **Reset stats** clears them); nothing is saved.
+- Results last for this session (**Next student** or **Reset stats** clears them); nothing is saved.
+
+### Results of a drill
+- The large line is the verdict: how many shots were clean, or the number of alarms when an alarm went off.
+- The line below it is the one thing to work on next. An alarm comes first, then a shot before the beep, then the misses.
+  Speed comes only when every shot was clean.
+- Each shot, rep, spot or pair has its own box. A green check mark is clean. Amber with an arrow is a miss and its direction.
+  Red is an alarm.
+- **Details** shows the other figures: splits, averages, the best run of the session, the number of shots of each grade and the
+  shots before the beep. Shots fired during an alarm have no grade.
+- **Restart** starts the drill again with a new random delay. **Change drill** opens the drill list. **Finish** shows the
+  whole session.
 
 ## Low Ready with the whole class
 One phone gives every beep: the phone of the instructor. The student phones stay in **Freestyle** and give no start beep.
@@ -167,7 +168,7 @@ One phone gives every beep: the phone of the instructor. The student phones stay
 8. On the three short beeps, everybody goes back to low ready. The next start beep follows 2–5 s later. If the room is
    not ready, take your finger off the frame and hold the phone still. The beep then waits, and it can sound directly after
    you put the finger back.
-9. After five reps your phone plays the completion tone. Tap **Again** for five more.
+9. After five reps your phone plays the completion tone. Tap **Restart** for five more.
 
 To stop between two beeps, tap **Pause** on your phone. This cancels the run. Tap **Restart**: the run starts again at
 rep 1 when your finger is on the frame.
@@ -179,7 +180,7 @@ students tap **Low Ready** in the drill list and practice alone at home.
 After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.
 - White dot in the green ring: clean press.
 - Amber triangle: not clean. The word beside it says **Moved** or **Jerked**, and the arrow and the label give the direction (for example
-  "low left"). On the summary, moved shots are amber and jerked shots are red.
+  "low left"). The target on **Finished** uses the same signs.
 - Only valid once the axis check has been done on that phone (Settings → Aim trace axis check).
 
 ## Pause
@@ -190,18 +191,17 @@ Tap **Pause** near the muzzle with the support hand. On an Android phone, Back d
 | **Resume** | Goes on. Only in Freestyle, because a pause cancels the run of a drill |
 | **Restart** | Starts the drill again. The shots of the session stay. In Freestyle it sets the shots to 0 |
 | **Change drill** | Opens the drill list. Tap a drill to start it. The shots and downrange stay |
-| **Finish** | Shows the session summary |
+| **Finish** | Shows the results of the session |
 | **Next student** | Clears the shots and downrange and returns to the start screen. The drill and the shooting hand stay |
 | **How it works**, **Settings** | Open and return to Pause |
 
 ## End of the session
-- **Pause → Finish** shows the session summary: time, shots, shots fired during an alarm, how many were clean /
-  moved / jerked, average and steadiest movement during the press, most common miss direction, movement alarms
-  and 180 violations. Shots fired during an alarm count in the total and on the plot, but the clean / moved /
-  jerked figures and the movement figures cover only the shots fired with no alarm. Students can show it to you
-  or screenshot it; nothing is saved.
-- **Keep training** goes back with the stats kept. **New session** clears them and downrange, and returns
-  to the start screen: use it when you hand the phone to the next student. **Pause → Next student** does the same without the summary.
+- **Finish**, on **Pause** and on the results of a drill, shows the session: how many shots were clean, the number of alarms, one
+  tip and all the shots on one target. Students can show it to you or take a screenshot. Nothing is saved.
+- **Details** shows the time, the shots of each grade, the most common miss, the average movement and the steadiest shot, the
+  movement alarms and the 180 alarms. Shots fired during an alarm count as shots, but they have no grade.
+- **Resume** (Freestyle) or **Restart** (a drill) goes on with the shots kept. **Next student** clears the shots and downrange
+  and returns to the start screen: use it when you hand the phone to the next student.
 
 ## Checking the shot vibration (Android, WQ-023)
 Turn on Settings → "Show sensor readout on the trainer screen". The readout has a line

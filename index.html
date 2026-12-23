@@ -220,18 +220,19 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="summaryOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="summaryTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="summaryTitle">Session summary</h1>
-    <div class="row">
-      <button class="btn primary" id="sumNew">New session</button>
-      <button class="btn" id="sumBack">Keep training</button>
-    </div>
-    <div id="sumBody">
-      <table id="sumTable"><tbody id="sumRows"></tbody></table>
-      <div id="sumPlot"><canvas id="sumTarget"></canvas><p class="help" id="sumPlotNote"></p></div>
-    </div>
-    <p class="help">Nothing is saved or sent. Take a screenshot to keep it or show your instructor.</p>
+<div id="summaryOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="summaryTitle" aria-describedby="sumVerdict" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="summaryTitle">Finished</h1><p>Take a screenshot to keep it</p></div>
+      <button class="btn" id="sumDetails" type="button">Details</button></header>
+    <main class="body" id="sum">
+      <div id="sumAll" class="mirror"><div class="verdict" id="sumVerdict"></div><canvas id="sumTarget" aria-hidden="true"></canvas></div>
+      <div class="acts mirror">
+        <button class="btn" id="sumChange" type="button" data-icon="swap">Change drill</button>
+        <button class="btn" id="sumNext" type="button" data-icon="person">Next student</button>
+        <button class="btn go" id="sumRestart" type="button" data-icon="restart" data-size="26" hidden>Restart</button>
+        <button class="btn go" id="sumResume" type="button" data-icon="play" data-size="26">Resume</button>
+      </div>
+    </main>
   </div>
 </div>
 
@@ -269,15 +270,30 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="drillResOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillResTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="drillResTitle">Bill Drill</h1>
-    <div class="row">
-      <button class="btn primary" id="drillAgain">Again</button>
-      <button class="btn" id="drillChange">Change drill</button>
-    </div>
-    <table id="drillResTable"><tbody id="drillResRows"></tbody></table>
-    <p class="help">Nothing is saved or sent: results last for this session. Take a screenshot to keep them.</p>
+<div id="drillResOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillResTitle" aria-describedby="drillResVerdict" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="drillResTitle">Results</h1></div>
+      <button class="btn" id="drillResDetails" type="button">Details</button></header>
+    <main class="body" id="drillRes">
+      <div class="verdict" id="drillResVerdict"></div>
+      <div id="drillResMarks"></div>
+      <div class="acts mirror">
+        <button class="btn" id="drillResFinish" type="button" data-icon="flag">Finish</button>
+        <button class="btn" id="drillResChange" type="button" data-icon="swap">Change drill</button>
+        <button class="btn go" id="drillResRestart" type="button" data-icon="restart" data-size="26">Restart</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="detailsOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="detailsTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="detailsTitle">Details</h1><p id="detailsOf"></p></div>
+      <button class="btn" id="detailsBack" type="button" data-icon="back">Back</button></header>
+    <main class="body" id="details">
+      <dl id="detailsRows"></dl>
+      <p id="detailsNote">Grades, averages and bests leave out everything with an alarm.</p>
+    </main>
   </div>
 </div>
 
@@ -345,6 +361,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/drills.js?v=1.0.0"></script>
 <script src="js/icons.js?v=1.0.0"></script>
 <script src="js/command.js?v=1.0.0"></script>
+<script src="js/verdict.js?v=1.0.0"></script>
 <script src="js/recorder.js?v=1.0.0"></script>
 <script src="js/input.js?v=1.0.0"></script>
 <script src="js/motion-check.js?v=1.0.0"></script>
@@ -356,6 +373,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>
 <script src="js/screens/problems.js?v=1.0.0"></script>
+<script src="js/screens/details.js?v=1.0.0"></script>
 <script src="js/screens/results.js?v=1.0.0"></script>
 <script src="js/screens/summary.js?v=1.0.0"></script>
 <script src="js/screens/tutorial-art.js?v=1.0.0"></script>

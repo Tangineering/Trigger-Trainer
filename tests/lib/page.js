@@ -86,11 +86,14 @@ class PageBase {
   // What the trainer tells the student at this moment, as one line: COMMAND | text under the muzzle. The screen may still show
   // the command before it for SHOW_MS (js/command.js).
   async sign() { const s = await this.st(); return `${s.command} | ${words(s.info)}`; }
-  async rows() {                                          // the results table: [label, value] pairs, and by label
-    const list = await this.page.$$eval(at.results.rows, trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
+  // Details of the drill results or of Finished, opened and closed again: [label, value] pairs, and by label.
+  async rows(sel = at.results.details) {
+    await this.press1(sel); const list = await this.page.$$eval(at.details.rows, es => es.map(e => [...e.children].map(c => c.textContent))); await this.press1(at.details.back);
     list.of = k => (list.find(r => (k instanceof RegExp ? k.test(r[0]) : r[0] === k)) || [])[1];
     return list;
   }
+  // The marks of the drill results: { label, lines, state, says }.
+  marks() { return this.page.$$eval(at.results.mark, es => es.map(e => ({ label: e.querySelector('b').textContent, lines: [...e.querySelectorAll('span')].map(x => x.textContent), state: e.className.split(' ')[1], says: e.getAttribute('aria-label') }))); }
   // true when the control can be scrolled into view and is then completely inside the screen; otherwise its box.
   reach(sel) {
     return this.page.$eval(sel, e => {
@@ -146,7 +149,7 @@ class PageBase {
   async choose(id, settleMs = 150) { await this.openPicker(); await this.click(at.picker.run(id)); await this.started(); await this.wait(settleMs); }    // on the start screen: it starts the drill
   // Another drill during a session, from the trainer.
   async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
-  async again() { await this.offFrame(5); await this.tap(at.results.again); }
+  async restart() { await this.offFrame(5); await this.tap(at.results.restart); }    // on the drill results
   async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
   async startRecording(label, notes = 'test') {
     await this.page.selectOption(at.settings.label, label); await this.page.fill(at.settings.notes, notes);

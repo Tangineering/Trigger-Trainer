@@ -1,51 +1,33 @@
-// Session summary (#summaryOv).
+// Finished (#summaryOv): the verdict and the tip of the session, and all its shots on one target.
 (TT => {
 'use strict';
-const { now, $, sizeCanvas, onTap, go, S, drawTarget, endRecording, train, nextStudent } = TT;
+const { now, $, onTap, go, S, drawTarget, endRecording, nextStudent, sessionResult, drawVerdict, openDetails, openPicker, pauseGo } = TT;
 
+let res = null;
 function showSummary() {
-  const m = TDT.summarize(TT.engine.view());
-  const secs = TT.sessionT0 ? Math.max(0, Math.round((now() - TT.sessionT0) / 1000)) : 0;
-  // D-45: grades and movement use only the shots fired with no alarm (m.graded).
-  const pct = n => m.graded ? ` (${Math.round(100 * n / m.graded)}%)` : ' (—)';
-  const deg = x => x === null ? '—' : x.toFixed(2) + '°';
-  const of = `of ${m.graded} shot${m.graded === 1 ? '' : 's'} with no alarm`;
-  const rows = [
-    ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
-    ['Shots', m.shots],
-    ['Shots fired during an alarm (not graded below)', m.unsafeShots],
-    ...(m.unmeasured ? [['Shots not measured, no motion data (not graded below)', m.unmeasured]] : []),
-    [`Clean, ${of}`, m.clean + pct(m.clean)],
-    [`Moved, ${of}`, m.moved + pct(m.moved)],
-    [`Jerked, ${of}`, m.jerked + pct(m.jerked)],
-    ['Average movement during the press (no alarm)', deg(m.avgDev)],
-    ['Steadiest shot (no alarm)', deg(m.bestDev)],
-    ['Most common miss (all shots)', m.commonMiss ? `${m.commonMiss.dir} (${m.commonMiss.n})` : '—'],
-    ['Movement alarms (finger off the frame)', m.moveAlarms],
-  ];
-  if (S.rule180) rows.push(['180 violations', m.breaks180]);
-  $('sumRows').replaceChildren(...rows.map(([k, v]) => {
-    const tr = document.createElement('tr');
-    [k, v].forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
-    return tr;
-  }));
-  go('summary');
-  const n = TT.engine.view().shots.length;
-  sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
-  drawTarget(TT.engine.view(), $('sumTarget'));
-  const plotted = TT.engine.view().shots.filter(x => x.motion).length;
-  $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
+  const v = TT.engine.view(), m = TDT.summarize(v), plotted = v.shots.filter(x => x.motion).length;
+  res = sessionResult(m, { ms: TT.sessionT0 ? now() - TT.sessionT0 : 0, alarms: TT.alarms, rule180: S.rule180 });
+  const free = TT.drillSel === 'freestyle';
+  // The engine keeps the last 200 shots for drawing.
+  drawVerdict($('sumVerdict'), { ...res, second: res.alarms, alarm: 'second', soft: res.length + (m.shots > v.shots.length && plotted ? `. The target shows the last ${v.shots.length} shots.` : '') });
+  $('sumResume').hidden = !free; $('sumRestart').hidden = free;           // as on Pause: there is nothing to resume in a timed drill
+  $('sumTarget').hidden = !plotted;
+  go('summary'); $('summaryOv').scrollTop = 0;
+  if (plotted) drawTarget(v, $('sumTarget'), innerWidth < 700 && innerWidth > innerHeight ? 140 : 156);
 }
 
-/** Finish on Pause. It also ends a recording. */
+/** Finish on Pause and on the drill results. It also ends a recording. */
 function finish() {
   endRecording('It ended when you tapped Finish. Tap Save last recording.');
   showSummary();
 }
 
 function bindSummary() {
-  onTap($('sumBack'), train);
-  onTap($('sumNew'), nextStudent);
+  onTap($('sumDetails'), () => openDetails('This session', res.rows));
+  onTap($('sumChange'), openPicker);
+  onTap($('sumNext'), nextStudent);
+  onTap($('sumRestart'), pauseGo);
+  onTap($('sumResume'), pauseGo);
 }
 
 Object.assign(TT, { finish, bindSummary });

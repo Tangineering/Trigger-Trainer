@@ -149,19 +149,20 @@ last 200 shots for drawing only.
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
 | `js/drill-art.js` | The pictures of the drill pages. No DOM |
-| `js/drills.js` | The names and texts of the drills, the rows of the results. No DOM |
+| `js/drills.js` | The names and texts of the drills. No DOM |
 | `js/icons.js` | `icon()`: the icons as SVG. No DOM |
 | `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |
+| `js/verdict.js` | What the results say: the verdict, the tip, the marks and the rows of Details. No DOM |
 | `js/recorder.js` | The recorder and its labels, `logRow` |
 | `js/input.js` | `onMotion`, `onTouch`, `onMouse`, the portrait hold |
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
 | `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary`, `tutorial` with `tutorial-art` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one
-file for each screen. `css/results.css` also serves the summary, and `css/problems.css` holds the motion page and the rotate page.
+file for each screen. `css/results.css` also serves Finished and Details, and `css/problems.css` holds the motion page and the rotate page.
 
 **Rules.** The files are classic scripts, not modules, because a browser does not load a module from the disk.
 
@@ -235,8 +236,8 @@ A drill touches the engine, the page and the tests:
    - Delays come from `mulberry32(seed)`, so a recorded run replays to the same beep times.
 2. **The page.** In `js/drills.js`, add the entry to `DRILL_MODES`, with the text of the start beep in `go` (at most 19
    characters), with three `steps` and a `note` for the drill page, and with `lowStart: true` when the drill starts at low
-   ready. Add a function for the results rows (like `lowReadyRows`, `boxRows` and `transitionsRows`), and call it in `showDrillResult()`
-   (`js/screens/results.js`). Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
+   ready. Add the tip after a clean run in `next`. `partsOf()` and `runRows()` in `js/verdict.js` make the marks and the rows of
+   Details; extend them when the result has new keys, with a check in `tests/engine/verdict.test.js`. Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
    and a recorder label to `DRILLS` (`js/recorder.js`). `js/command.js` has a command for each existing step. Give a new
    step a command there and a row in `tests/engine/command.test.js`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
