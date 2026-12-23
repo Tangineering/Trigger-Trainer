@@ -48,7 +48,7 @@ function mostly(dirs, n) {
   const [dir, k] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] || ['', 0];
   return k > n / 2 ? dir : '';
 }
-const missed = (n, dir) => (dir ? `Most misses went ${dir}.` : `${n} shots were not clean.`);
+const missed = (n, dir) => (dir ? `Most shots that moved went ${dir}.` : `${n} shots were not clean.`);
 
 /* ======================= one run of a drill ======================= */
 /** The shots of a run with their directions. The result of the engine has none, so they come from its list of shots, which
@@ -136,7 +136,7 @@ function sessionResult(m, { ms = 0, alarms = [], rule180 = true } = {}) {
     : m.graded < FEW ? 'A clean start. Fire a few more.' : 'All clean. Now try another drill.';
   const pct = n => `${n} (${m.graded ? Math.round(100 * n / m.graded) + '%' : '—'})`, deg = x => (x === null ? '—' : x.toFixed(2) + '°');
   const rows = [['Time', clock(ms)], ['Shots', m.shots], ...gradeRows({ clean: pct(m.clean), moved: pct(m.moved), jerked: pct(m.jerked), unsafe: m.unsafeShots, unmeasured: m.unmeasured }),
-    ['Most common miss', m.commonMiss ? `${m.commonMiss.dir.replace('-', ' ')} (${m.commonMiss.n})` : '—'], ['Average movement', deg(m.avgDev)], ['Steadiest shot', deg(m.bestDev)],
+    ['Most common direction', m.commonMiss ? `${m.commonMiss.dir.replace('-', ' ')} (${m.commonMiss.n})` : '—'], ['Average movement', deg(m.avgDev)], ['Steadiest shot', deg(m.bestDev)],
     ['Movement alarms', ofKind(alarms, 'frame', 'press', 'swing')], ...(first ? [['Trigger before the frame', first]] : []), ...(rule180 || turns ? [['180 alarms', turns]] : [])];
   return { verdict: !m.shots ? 'No shots yet' : m.graded ? `${m.clean} of ${m.graded} clean` : some(m.shots, 'shot'), alarms: alarms.length ? some(alarms.length, 'alarm') : '', tip, length: length(ms), rows };
 }

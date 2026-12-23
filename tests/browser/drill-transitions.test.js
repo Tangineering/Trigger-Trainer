@@ -1,6 +1,6 @@
 // Transitions on the page: ten shots in five pairs, the command, the results. Rules of the window: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
-const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', BEST = 'Best total this session', FIRST = 'FINGER ON THE FRAME | 5 Transitions, 10 shots';
+const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', BEST = 'Best total this session', FIRST = 'FINGER ON THE FRAME | 5 Transitions, Muzzle low';
 
 // Ten shots with the finger kept on the trigger and a fast 40 deg swing after each pair.
 async function tenShots(p, each) {

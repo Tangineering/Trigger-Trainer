@@ -11,7 +11,7 @@ const says = key => `<b>${stepText(null, key)}</b>`;        // the words of the 
 const steps = () => [
   { t: 'Hold it like a pistol', cls: 'views', pic: `${tutPics.side()}<span>From your ${S.hand} side</span>${tutPics.above()}<span>From above</span>`,
     p: ['The screen faces your <b>trigger finger</b>, not your eyes.', 'The muzzle end points at the targets.'] },
-  { t: 'Finger on the frame', pic: tutPics.trainer('safe', 'frame'), sound: 'ok', name: 'OK tone',
+  { t: 'Finger on the frame', pic: tutPics.trainer('safe', 'frame'), sound: 'ok', name: 'two rising tones',
     p: ['Lay your index finger flat along the frame.', 'The top turns green and you hear a tone. Now you may move, turn and walk.'] },
   { t: 'Finger off? Hold still', pic: tutPics.moving(), sound: 'move', name: 'alarm',
     p: ['If the phone moves while the finger is off the frame, the alarm sounds.', 'To stop it, put the <b>finger on the frame</b>.'] },
@@ -20,7 +20,7 @@ const steps = () => [
   { t: 'Read the shot', cls: 'dials', pic: `${tutPics.clean()}${tutPics.moved()}<b>Clean</b><b>Moved low left</b>`,
     p: ['The line shows how the muzzle moved while you pressed.', 'Inside the green ring is <b>Clean</b>.', 'Then finger on the frame, or press again.'] },
   { t: 'Set downrange', pic: tutPics.rule180(), sound: '180', name: '180 alarm',
-    p: S.rule180 ? ['Point at the targets. Tap <b>Set downrange</b>.', `More than ${S.limit180Deg}° away sounds an alarm. Then ${says('turn')}.`, 'To set it again, <b>hold</b> the button.']
+    p: S.rule180 ? ['Point at the targets. Tap <b>Set downrange</b>.', `If you turn more than ${S.limit180Deg}° away, the alarm sounds. ${says('turn')}: turn back.`, 'To set it again, <b>hold</b> the button.']
       : ['The 180 alarm is off now, so the trainer has no button for it.', 'Your instructor can turn it on: <b>Settings</b>, <b>Advanced</b>, <b>180 rule</b>.'] },
   { t: 'Stop, restart, change drill', cls: 'menu', pic: `${tutPics.menu()}<span>Tap Pause, then:</span><div id="tutMenu" class="mirror"><b class="tall">Change drill</b><b>Finish</b><b class="go">Restart</b><b>Next student</b></div>`,
     p: ['Everything is behind <b>Pause</b>.', '<b>Restart</b> runs the drill again. <b>Change drill</b> keeps your shots.', 'In Freestyle, <b>Resume</b> goes on.'] },

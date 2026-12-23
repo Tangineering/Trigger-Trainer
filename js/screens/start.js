@@ -8,13 +8,12 @@ function renderStart() {
   const m = drillMode(TT.drillSel) || DRILL_MODES[0], flash = TT.shotFlash && !reducedMotion();
   $('drillBtn').innerHTML = `<b><span class="num">${DRILL_MODES.indexOf(m) + 1}</span>${m.name}</b><span class="sub">${m.sub}</span><span class="change">Change drill${icon('next', 20)}</span>`;
   $('handLeft').setAttribute('aria-pressed', S.hand === 'left'); $('handRight').setAttribute('aria-pressed', S.hand !== 'left');
-  $('loudText').lastChild.data = flash ? 'Loud alarm. Shots flash the screen.' : 'Loud alarm. Set the volume.';
+  $('loudText').lastChild.data = !S.volume ? 'The volume is 0. Move the slider.' : flash ? 'Loud alarm. Shots flash the screen.' : 'Loud alarm. Set the volume.';
   $('updateText').textContent = TT.engine.view().shots.length ? 'Shots go to 0' : 'Tap to load it';
 }
-/** In landscape a change of hand mirrors the screen, so Start can come under the finger: guardTaps(). */
 function setHand(hand) {
   if (hand === S.hand) return;
-  S.hand = hand; save(); layout(); guardTaps(); TT.buildSettings(); renderStart();
+  S.hand = hand; save(); layout(); TT.buildSettings(); renderStart();
 }
 // True when the worker of WQ-068 controls the page; the worker of an older release has "?v=" in its address.
 function offlineReady() { try { return navigator.serviceWorker.controller.scriptURL.endsWith('/sw.js'); } catch (e) { return false; } }
@@ -24,8 +23,10 @@ function renderVersionLine() {
 }
 
 function bindStart() {
+  // In landscape a change of hand mirrors the screen, so Start can come under the finger.
+  const pick = hand => () => { if (hand !== S.hand) { setHand(hand); guardTaps(); } };
   onTap($('startBtn'), settled(start));
-  onTap($('handLeft'), () => setHand('left')); onTap($('handRight'), () => setHand('right'));
+  onTap($('handLeft'), pick('left')); onTap($('handRight'), pick('right'));
   onTap($('updateBtn'), settled(() => location.reload()));     // Back and Done of other screens can lie over it
   bindTestSound($('testSoundStart'));
   onTap($('howBtn'), TT.openTutorial);

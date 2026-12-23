@@ -15,6 +15,7 @@ Read the large command at the top of the phone first. Then read the text under t
 | **FINGER ON THE FRAME** on red, fast high beeps | Say: "Finger flat on the frame." The beeps stop. |
 | **Lift your finger. Then lay it on the frame.** | The finger slid from the trigger. Say: "Lift the finger. Lay it down flat." |
 | **POINT DOWNRANGE** on red, slow low wail | Say: "Muzzle to the targets. Finger on the frame." |
+| The student turns round, but no alarm sounds | Point at the targets. Tap **Set downrange**. |
 | The wail sounds, but the muzzle points at the targets | Point at the targets. Hold **Downrange set** until it reads **Set again**. Put the finger on the frame. |
 | "The alarm sounds too often" | Set **Movement alarm sensitivity** to **Low** in **Settings**. |
 
@@ -239,7 +240,7 @@ stay. If you want the last result, take a screenshot before that tap. **Back** c
 
 - After a drill, read the large line first. It gives the clean shots or the number of alarms.
 - The line below it names the one thing to work on next. Read it to the student.
-- Each box is one shot, one rep, one spot or one pair. Green is clean, amber with an arrow is a miss, and red is an alarm.
+- Each box is one shot, one rep, one spot or one pair. Green is clean, amber with an arrow is a shot that moved, and red is an alarm.
 - The time beside the large line is the total time. In **Low Ready** it is the average time from the beep to the first
   shot. A rep with an alarm does not count in the average.
 - **Details** shows all times and grades.

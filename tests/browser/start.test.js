@@ -7,7 +7,7 @@ const show = (p, sel) => p.page.$eval(sel, e => { e.hidden = false; });
 
 for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${size.name}, ${hand} hand`, { size: size.size, settings: { hand } }, async p => {
   await size.insets(p); const wide = size.size[0] > size.size[1], shot = size.shot && (hand === 'right' || size.shot === 'both');
-  const pictures = { '667x331': ['home', 'home-update', 'home-one-finger'], '390x700': ['home', 'about', 'home-update'], '852x340': hand === 'right' ? ['home', 'about'] : ['home'] }[size.name] || [];
+  const pictures = { '667x331': ['home', 'home-volume-0', 'home-update', 'home-one-finger'], '390x700': ['home', 'about', 'home-update'], '852x340': hand === 'right' ? ['home', 'about'] : ['home'] }[size.name] || [];
   const see = async (name, ov = at.start.ov) => {
     const bad = await audit(p, ov); check(`${name}: nothing is cut off, too small or under the notch, and nothing scrolls`, bad.length === 0, bad);
     if (shot && pictures.includes(name)) await p.shoot('wq-075', `${name}-${size.name}-${hand}`);
@@ -16,6 +16,7 @@ for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${siz
   if (wide) check('Start is at the muzzle, on the side of the support hand', hand === 'right' ? go.x > .6 : go.x < .4, go);
   else check('Start is the last thing on the screen, below the drill', go.t > drill.b && go.b > size.size[1] - 40, [go, drill]);
   await p.tap(at.start.about); await see('about', at.about.ov); await p.tap(at.about.back);
+  await p.set(at.start.volume, '0'); await see('home-volume-0'); await p.set(at.start.volume, '0.8');
   await show(p, at.start.update); await see('home-update');
   await p.page.$eval(at.start.update, e => { e.hidden = true; }); await show(p, at.start.note); await see('home-one-finger');
   // The longest drill name and its text.
@@ -28,6 +29,8 @@ test('what the start screen says', async p => {
   check('the drill with its number', /^1Freestyle.*Practice, no timer.*Change drill$/.test((await p.text(at.start.drill)).trim()), await p.text(at.start.drill));
   check('it warns about the sound and the flash', /^Loud alarm\. Shots flash the screen\.$/.test(await p.page.$eval(at.start.warning + ' p', e => e.textContent)));
   await p.page.emulateMedia({ reducedMotion: 'reduce' }); await p.reload();
+  await p.set(at.start.volume, '0'); await p.reload(); check('a volume of 0 that was stored: the line says so', await p.text(at.start.warning + ' p') === 'The volume is 0. Move the slider.', await p.text(at.start.warning + ' p'));
+  await p.set(at.start.volume, '0.5'); check('the slider brings the warning back', /^Loud alarm/.test(await p.text(at.start.warning + ' p')), await p.text(at.start.warning + ' p'));
   check('it does not name a flash that will not come', !/flash/.test(await p.text(at.start.warning)), await p.text(at.start.warning));
 });
 

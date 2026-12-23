@@ -62,6 +62,10 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
 - **Set downrange**: when downrange is set, hold the button to set it again. A short tap no longer changes it. Low Ready and
   Transitions do not show the button until downrange is set.
+- **Set downrange** keeps its instruction, "Point at the targets, then tap", until you have done it, also while SAFE TO MOVE shows.
+- The Box Drill says "Then fire two" under MOVE TO SPOT, because no beep comes there. The spots are now numbered 1 to 4 as on the floor.
+  Low Ready and Transitions say "Muzzle low" before the first beep.
+- The start screen says when the volume in the page is 0.
 - When the finger slides from the trigger to the frame, the trainer says to lift it first, because it counts only after a lift.
 - With the volume in the page at 0 the trainer shows **DEMO: NO ALARMS** and says why, because no alarm can be heard.
 - **Pause** replaces the gear on the trainer. While you record, **REC** with the time takes its place.
@@ -79,8 +83,8 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 - The page that asks to turn the phone has a picture and the new look.
 - New results for the drills and for the session. One large line says how the run went, and one tip says what to work on next. An
   alarm comes before accuracy, and accuracy before speed. The tip for an alarm fits its cause: the finger off the frame, movement during
-  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction of the
-  miss or the alarm. **Details** has the other figures.
+  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction in
+  which the muzzle moved, or the alarm. **Details** has the other figures.
 - The buttons on the results have the names of **Pause**: **Restart**, **Change drill**, **Finish**, **Resume** and **Next
   student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 

@@ -131,7 +131,7 @@ test('with the worker', { site: () => ({ root: release('1.0.0') }), real: true, 
 });
 
 test('from the trainer', async p => {
-  await p.tap(at.start.about); await p.page.click(at.about.instructor); await p.page.waitForURL(/instructor\.html$/); check('About leads to the page', await view(p) === 'overview');
+  await p.tap(at.start.about); await p.ready(); await p.page.click(at.about.instructor); await p.page.waitForURL(/instructor\.html$/); check('About leads to the page', await view(p) === 'overview');
   await p.page.click(I.trainer); await p.page.waitForURL(/index\.html$/); check('and it leads back', await p.shown(at.start.ov));
 });
 

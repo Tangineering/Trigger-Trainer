@@ -16,9 +16,13 @@ const is = (r, want, more, why = '') => { const s = sign(r, more); check(why ? `
 const drill = async (id, live = true) => { const r = new Rig(); r.still(3); r.setDownrange(); r.startDrill(id, 1); await r.onFrame(); if (live) r.until(s => s.drill.phase === 'live', 6000); return r; };
 
 test('Freestyle', async () => {
-  const r = new Rig(); r.still(3);
+  let r = new Rig(); r.still(3);
   is(r, 'steel down FINGER ON THE FRAME | Point at the targets, then tap: | set');
-  r.setDownrange(); is(r, 'steel down FINGER ON THE FRAME | 1 Freestyle | again');
+  await r.onFrame(); is(r, 'safe check SAFE TO MOVE | Point at the targets, then tap: | set', {}, 'the finger comes first: the instruction stays');
+  await r.press(); await r.onFrame(); is(r, 'safe check SAFE TO MOVE | Clean, Or press again | ', {}, 'the dial has the room for 4 s');
+  r.wait(4000); is(r, 'safe check SAFE TO MOVE | Point at the targets, then tap: | set', {}, '... and then it asks again');
+  is(r, 'safe check SAFE TO MOVE | 1 shot, Last one: clean | ', { limit180: false }, 'the 180 rule is off: nothing to set');
+  r = new Rig(); r.still(3); r.setDownrange(); is(r, 'steel down FINGER ON THE FRAME | 1 Freestyle | again');
   await r.onFrame(); is(r, 'safe check SAFE TO MOVE | 1 Freestyle | again');
   await r.offFrame(6); is(r, 'hold still HOLD STILL | Finger on the frame before you move. | again');
   await r.onTrigger(); is(r, 'trig press PRESS STRAIGHT BACK | Hold the phone still. | again');
@@ -69,7 +73,7 @@ test('a slid finger before the last shot of a drill', async () => {
     await r.onFrame(); check(`${id}, lifted and laid down: it asks to fire again`, /FIRE (SIX|TWO)/.test(sign(r, r.now)), sign(r, r.now));
   }
   let r = watch(await drill('box')); await r.onTrigger(); await r.pull(70); slide(r); check('after one of two shots the command stays at first', /PRESS AGAIN/.test(sign(r, r.now)));
-  r.wait(1400); says(r, LIFT + 'again', 'and then helps'); await r.onFrame(); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 of 5 | again', 'the finger is back');
+  r.wait(1400); says(r, LIFT + 'again', 'and then helps'); await r.onFrame(); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 | again', 'the finger is back');
   r = watch(await drill('transitions')); await r.press(); await r.press(); await r.onTrigger(); await r.pull(70); slide(r); r.wait(1500);
   check('in the free window of Transitions nothing changes: the finger may stay', r.engine.view().drillFree && /PRESS AGAIN/.test(sign(r, r.now)), sign(r, r.now));
   // A pull that only stays does not hold the help back: the finger lies there, px behind its first point.
@@ -140,8 +144,8 @@ test('Bill Drill', async () => {
 });
 
 test('Low Ready', async () => {
-  const r = new Rig(); r.startDrill('lowready', 1); r.still(3); is(r, 'steel down FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5 | ', {}, 'it does not ask for downrange');
-  await r.onFrame(); is(r, 'safe sound WAIT FOR THE BEEP | 2 Low Ready, Rep 1 of 5 | ');
+  const r = new Rig(); r.startDrill('lowready', 1); r.still(3); is(r, 'steel down FINGER ON THE FRAME | 2 Low Ready, Muzzle low | ', {}, 'it does not ask for downrange');
+  await r.onFrame(); is(r, 'safe sound WAIT FOR THE BEEP | 2 Low Ready, Muzzle low | ');
   r.until(s => s.drill.phase === 'live', 6000); is(r, 'trig play RAISE, FIRE TWO | 0 of 2 shots, Rep 1 of 5 | ');
   await r.press(); is(r, 'trig press PRESS AGAIN | 1 of 2 shots, Rep 1 of 5 | ');
   await r.press(); is(r, 'trig down FINGER ON THE FRAME | 2 of 2 shots, Rep 1 of 5 | ');
@@ -153,16 +157,18 @@ test('Low Ready', async () => {
 });
 
 test('Box Drill', async () => {
-  const r = await drill('box'); is(r, 'trig play FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5 | again');
-  await r.press(); is(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 of 5 | again');
-  await r.press(); is(r, 'trig down FINGER ON THE FRAME | 2 shots, Spot 1 of 5 | again');
-  for (const n of [2, 3, 4]) { await r.onFrame(2); is(r, `safe walk MOVE TO SPOT ${n} | Spot ${n} of 5 | again`); await r.offFrame(3); await r.presses(2); }
-  await r.onFrame(2); is(r, 'safe walk BACK TO SPOT 1 | Spot 1, last | again');
+  const r = await drill('box'); is(r, 'trig play FIRE TWO OR MORE | 0 of 2 or more, Spot 1 | again');
+  await r.press(); is(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 | again');
+  await r.press(); is(r, 'trig down FINGER ON THE FRAME | 2 shots, Spot 1 | again');
+  for (const n of [2, 3, 4]) { await r.onFrame(2); is(r, `safe walk MOVE TO SPOT ${n} | Spot ${n}, Then fire two | again`); await r.offFrame(3); await r.presses(2); }
+  await r.onFrame(2); is(r, 'safe walk BACK TO SPOT 1 | Spot 1, last, Then fire two | again');
   await r.offFrame(6); is(r, 'trig play FIRE TWO OR MORE | 0 of 2 or more, Spot 1, last | again');
 });
 
 test('Transitions', async () => {
-  const r = new Rig(); r.startDrill('transitions', 1); await r.onFrame(); r.until(s => s.drill.phase === 'live', 6000);
+  const r = new Rig(); r.startDrill('transitions', 1); r.still(3); is(r, 'steel down FINGER ON THE FRAME | 5 Transitions, Muzzle low | ');
+  is(r, 'steel down FINGER ON THE FRAME | 5 Transitions, Cancelled. Start again. | ', { cancelled: true });
+  await r.onFrame(); is(r, 'safe sound WAIT FOR THE BEEP | 5 Transitions, Muzzle low | '); r.until(s => s.drill.phase === 'live', 6000);
   is(r, 'trig play RAISE, FIRE TWO | 0 of 10 shots, Pair 1 of 5 | ');
   await r.press(); is(r, 'trig press PRESS AGAIN | 1 of 10 shots, Pair 1 of 5 | ');
   await r.press(); is(r, 'trig swap NEXT TARGET | 2 of 10 shots, Pair 2 of 5 | ');
@@ -178,7 +184,7 @@ test('never green without alarms', async () => {
     look(); await r.onFrame(); look(); if (id) r.until(s => s.drill.phase === 'live', 6000); look();
     for (let i = 0; i < 2; i++) { await r.press(); look(); } await r.onFrame(4); look(); r.wait(1000); look();
   }
-  check('no state of any drill is green or says SAFE TO MOVE', bad.length === 0 && seen.length === 210, [seen.length, bad.slice(0, 3)]);
+  check('no state of any drill is green or says SAFE TO MOVE', bad.length === 0 && seen.length === 42 * (1 + Object.keys(TDT.DRILL_DEFS).length), [seen.length, bad.slice(0, 3)]);
   const r = await drill('bill', false); is(r, 'steel sound WAIT FOR THE BEEP | 4 Bill Drill, 6 shots | motion', { motion: 'none' }, 'a drill without motion data');
   is(r, 'steel sound WAIT FOR THE BEEP | The volume is 0. Tap Pause, Settings. | again', { sound: 'mute' }, 'a drill at volume 0, where the beep is missing too');
   check('the sound that is only starting asks for a tap at once, before the 0.5 s of the other states', TT.commandFor(state(r, { sound: 'starting' })).key === 'nosound');

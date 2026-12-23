@@ -93,12 +93,13 @@ const plural = n => (n === 1 ? 'shot' : 'shots');
 function repText(d) {
   if (d.drill === 'transitions') return `Pair ${Math.min(d.target, d.need / 2)} of ${d.need / 2}`;
   if (d.reps === 1) return '';
-  return d.drill !== 'box' ? `Rep ${d.rep} of ${d.reps}` : d.rep === d.reps ? 'Spot 1, last' : `Spot ${d.rep} of ${d.reps}`;
+  return d.drill !== 'box' ? `Rep ${d.rep} of ${d.reps}` : d.rep === d.reps ? 'Spot 1, last' : `Spot ${d.rep}`;     // four marks on the floor, five stops
 }
 const lastShot = v => v.shots[v.shots.length - 1];
 const showsResult = (key, x) => key === 'shot' || ((key === 'safe' || key === 'off') && !running(x.d) && !!lastShot(x.v) && x.t - lastShot(x.v).t < RESULT_MS);
 const needsDownrange = x => mode(x.d).lowStart !== true;             // a drill that starts at low ready does not ask for it
-const asksDownrange = (key, x) => key === 'place' && x.limit180 && !x.v.refSet && x.motion !== 'none' && needsDownrange(x);
+// Also under SAFE TO MOVE, until it is set: a student who puts the finger on the frame first would lose the instruction.
+const asksDownrange = (key, x) => (key === 'place' || key === 'safe') && x.limit180 && !x.v.refSet && x.motion !== 'none' && needsDownrange(x);
 
 /** The words of the last shot: { word, dir, note }. `dir` is '' or for example 'low left'. */
 function resultFor(s) {
@@ -140,13 +141,14 @@ function infoFor(key, x) {
         small: repText(d), pips: d.reps === 1 && d.need <= 6 ? d.need : 0 };
     case 'trigger': return d && d.phase === 'live' ? say(`Shot ${d.shots + 1} of ${d.need}. Hold still.`) : say('Hold the phone still.');
     case 'off': return say('Finger on the frame before you move.');
-    case 'keep': case 'cue': case 'move': return d ? { label: repText(d), small: '' } : name();
+    case 'keep': case 'cue': case 'move': return d ? { label: repText(d), small: key === 'move' ? 'Then fire two' : '' } : name();     // no beep at the spots 2 to 4 and 1
   }
   // place, safe, wait
   if (x.warn) return { say: [x.warn], small: true };
   if (x.sound === 'mute' && x.motion !== 'none') return say(...MUTED);      // in a drill the beep is missing too
   if (d && x.cancelled) return name(key === 'place' ? 'Cancelled. Start again.' : 'Cancelled. New run.');
   if (asksDownrange(key, x)) return { say: ['Point at the targets,', 'then tap:'], small: true };
+  if (d && m.lowStart && d.phase === 'standby' && d.rep === 1) return name('Muzzle low');      // the tile starts the drill without its page
   if (d) return name(repText(d) && d.reps > 1 ? repText(d) : `${d.need} shots`);
   if (key === 'safe' && s) return { label: `${v.tally.shots} ${plural(v.tally.shots)}`, small: 'Last one: ' + (s.unsafe ? 'in an alarm' : !s.motion ? 'not graded' : s.grade.toLowerCase()) };
   return name();

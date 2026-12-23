@@ -29,7 +29,7 @@ function buildSliders() {
       inp.value = S[s.k]; show();
       inp.addEventListener('input', e => {
         S[s.k] = +inp.value; show(); save();
-        if (s.k === 'volume') { Snd.setVolume(S.volume); showVolume(); }
+        if (s.k === 'volume') { Snd.setVolume(S.volume); showVolume(); renderStart(); }
         if (SENS_KEYS.includes(s.k)) showSensitivity();                  // Custom while sliding (D-91)
         if (e.isTrusted) help();
       });

@@ -132,7 +132,8 @@ everything on it that can change.
 
 - **Title bar.** The line "Dry, phone-only practice. Never with a real firearm." always shows. In landscape **About**, **Ko-fi**
   and **Source** are on the title bar, and in portrait they are above the drill.
-- **Sound line.** It names the loud alarm and the flash. It names the flash only when a shot flashes the screen. The volume slider and
+- **Sound line.** It names the loud alarm and the flash. It names the flash only when a shot flashes the screen. When the
+  volume of the page is 0, it says so and names the slider. The volume slider and
   **Test sound** are below it.
 - **Hand.** **Left hand** and **Right hand** set `S.hand`, as **Shooting hand** in Settings does. In landscape a change mirrors the
   screen, so **Start** can come under the finger. The change therefore calls `guardTaps()`; see "Double tap" above.
@@ -199,7 +200,7 @@ Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the 
   | `first` | The trigger before the frame (D-149) | Finger on the frame first, then the trigger. | Trigger before the frame (only when there was one) |
 - **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
 - **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Set shots and target to 0** and **Next student** set it again.
-- **Details** of the session show the time, the shots of each grade, the most common miss, the average movement, the steadiest shot and the
+- **Details** of the session show the time, the shots of each grade, the most common direction of the shots that were not Clean, the average movement, the steadiest shot and the
   alarms by kind. A shot during an alarm counts as a shot and has no grade.
 - **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
 
@@ -263,6 +264,9 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
 longer while the finger stays on the trigger. The dial shows the drift during the pull, and beside it stand the grade and
 the direction. It takes the place of the button. A shot without rotation data reads "Shot, Not graded" and has no dial.
 In a drill the panel shows the number of shots. The rep, the pair or the spot stands below it.
+
+While downrange is not set, the text above the button **Set downrange** is "Point at the targets, then tap:". It shows before the finger
+is on the frame and under SAFE TO MOVE, because a student who puts the finger on the frame first would lose the instruction (D-191).
 
 `buttonFor()` selects the button:
 

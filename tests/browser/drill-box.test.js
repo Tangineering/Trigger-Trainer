@@ -16,26 +16,26 @@ test('a run with every variation', { drill: 'box' }, async p => {
   await p.start(); await p.observe(); let d = await p.st();
   await line('after Start: standby, rep 0, nothing done', 'FINGER ON THE FRAME | Point at the targets, then tap:', d.drill.id === 'box' && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drillRuns === 0);
   await p.onFrame(1); await p.live(1); let o = await p.seen(); const g = o.at('beep') - o.at('rest');
-  await line('the beep came 1000-4000 ms (+ one frame) after the finger came onto the frame', 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5', g >= 1000 - FRAME_MS && g <= 4000 + FRAME_MS);
+  await line('the beep came 1000-4000 ms (+ one frame) after the finger came onto the frame', 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1', g >= 1000 - FRAME_MS && g <= 4000 + FRAME_MS);
   await p.wait(1500); await p.offFrame(3); await p.press(); d = await p.st();
-  await line('spot 1 after one shot: still live', 'PRESS AGAIN | 1 of 2 or more, Spot 1 of 5', d.drill.phase === 'live' && d.drill.rep === 1 && d.drill.curShots === 1);
+  await line('spot 1 after one shot: still live', 'PRESS AGAIN | 1 of 2 or more, Spot 1', d.drill.phase === 'live' && d.drill.rep === 1 && d.drill.curShots === 1);
   await p.press(); d = await p.st();
-  await line('spot 1 after the second shot: finishing, no cue yet', 'FINGER ON THE FRAME | 2 shots, Spot 1 of 5', d.drill.phase === 'finishing' && d.drill.curShots === 2 && d.drill.repsDone === 0);
+  await line('spot 1 after the second shot: finishing, no cue yet', 'FINGER ON THE FRAME | 2 shots, Spot 1', d.drill.phase === 'finishing' && d.drill.curShots === 2 && d.drill.repsDone === 0);
   await p.onFrame(3); d = await p.st(); o = await p.seen();
   check('spot 1: the cue frame is the finger-return frame', o.at('cue', { rep: 1 }) === o.last('rest'), o.ev);
-  await line('after cue 1: spot 2 is live at once (rep 2, 0 shots, nothing pending)', 'MOVE TO SPOT 2 | Spot 2 of 5', d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0 && d.drill.repsDone === 1 && !d.drill.cuePending && !d.drillResOpen);
+  await line('after cue 1: spot 2 is live at once (rep 2, 0 shots, nothing pending)', 'MOVE TO SPOT 2 | Spot 2, Then fire two', d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0 && d.drill.repsDone === 1 && !d.drill.cuePending && !d.drillResOpen);
   await p.wobble(80); d = await p.st();
   check('walking to spot 2 (phone shaking, finger on the frame): no alarm, still live with no shots', !d.alarmActive && d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0, d);
   await p.wait(800); await spot(p, 2, 3); d = await p.st();
-  await line('after cue 2: spot 3 live', 'MOVE TO SPOT 3 | Spot 3 of 5', d.drill.rep === 3 && d.drill.phase === 'live' && d.drill.repsDone === 2);
+  await line('after cue 2: spot 3 live', 'MOVE TO SPOT 3 | Spot 3, Then fire two', d.drill.rep === 3 && d.drill.phase === 'live' && d.drill.repsDone === 2);
   await p.wait(800); await p.offFrame(3); await p.press(); await p.onFrame(1); await p.wait(1200); d = await p.st();
-  await line('spot 3: finger back on the frame after ONE shot, held 1.2 s: no cue, still live', 'PRESS AGAIN | 1 of 2 or more, Spot 3 of 5', d.drill.phase === 'live' && d.drill.curShots === 1 && !d.drill.cuePending && d.drill.repsDone === 2 && d.drill.rep === 3);
+  await line('spot 3: finger back on the frame after ONE shot, held 1.2 s: no cue, still live', 'PRESS AGAIN | 1 of 2 or more, Spot 3', d.drill.phase === 'live' && d.drill.curShots === 1 && !d.drill.cuePending && d.drill.repsDone === 2 && d.drill.rep === 3);
   await p.press(); await p.onFrame(3); d = await p.st(); o = await p.seen();
   check('spot 3: the second shot and the finger back give the cue', d.drill.repsDone === 3 && o.at('cue', { rep: 3 }) === o.last('rest'), d.drill);
   await p.wait(600); await p.offFrame(18); await p.wobble(80); await p.presses(2); d = await p.st();
   check('spot 4: two shots in the alarm, finishing, alarm still on', d.drill.phase === 'finishing' && d.drill.rep === 4 && d.drill.curShots === 2 && d.alarmActive && d.alarmReason === 'move', d);
   await p.onFrame(3); d = await p.st();
-  await line('spot 4: the finger back on the frame silences the alarm; spot 5 live', 'BACK TO SPOT 1 | Spot 1, last', !d.alarmActive && d.drill.rep === 5 && d.drill.phase === 'live');
+  await line('spot 4: the finger back on the frame silences the alarm; spot 5 live', 'BACK TO SPOT 1 | Spot 1, last, Then fire two', !d.alarmActive && d.drill.rep === 5 && d.drill.phase === 'live');
   await p.wait(800); await p.offFrame(3); await p.press();
   await line('spot 5 after one shot', 'PRESS AGAIN | 1 of 2 or more, Spot 1, last');
   await p.press(); d = await p.st();
@@ -80,7 +80,7 @@ test('clean runs, cancel, change drill', { drill: 'box' }, async p => {
       await p.resume();
       check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
       await p.observe(); await p.onFrame(1); d = await p.live(1);
-      check('the run restarts at spot 1: a fresh beep, rep 1, no positions done, FIRE TWO OR MORE, no Cancelled', d.drill.rep === 1 && d.drill.repsDone === 0 && d.drill.curShots === 0 && await p.sign() === 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5', await p.sign());
+      check('the run restarts at spot 1: a fresh beep, rep 1, no positions done, FIRE TWO OR MORE, no Cancelled', d.drill.rep === 1 && d.drill.repsDone === 0 && d.drill.curShots === 0 && await p.sign() === 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1', await p.sign());
     }
     for (let rep = 1; rep <= 5; rep++) { if (rep > 1) await p.wait(pause); await spot(p, rep); }
     const d = await p.st(), rows = await p.rows(), res = d.drill.result, o = await p.seen(); totals.push(res.total);
