@@ -1,8 +1,8 @@
 /* The colors, the base of every full screen (.ov) and the controls that all screens share. */
 :root {
   --bg: #121417; --panel: #1b1e23; --line: #2c3138; --ink: #e9ecef; --muted: #9aa3ad;
-  --steel-hi: #4c535c; --steel-lo: #2f343a; --frame: #24282e;
-  --safe: #2fbf71; --warn: #f0a020; --bad: #e5484d; --trig: #3b82f6;
+  --frame: #24282e;
+  --safe: #2fbf71; --bad: #e5484d; --trig: #3b82f6;
 }
 /* The colors of the trainer and of the screens in its style (.page), and the parts of the screen that a notch, a round corner or
    the home bar covers. */

@@ -29,7 +29,7 @@
       // Orientation since downrange was set (quaternion w,x,y,z, device frame → reference frame).
       q: [1, 0, 0, 0], dev180: 0, refSet: false,    // 180 check is off until setDownrange()
       prevW: null,                                 // previous body-frame rates [wx, wy, wz] (deg/s) for the gap bridge
-      qOff: null, devOff: 0,                       // orientation when the finger left the frame; drift from it (deg, D-56)
+      qOff: null, devOff: 0,                       // orientation when the loss of the frame was confirmed, REST_LOSS_DEBOUNCE_MS after the lift; drift from it (deg, D-56)
       trig: null, lastTrace: null, shots: [], tally: newTally(),
       touches: new Map(),
       ctrl: null,                                  // id of the one touch that controls the engine (D-113, D-115)
@@ -378,7 +378,7 @@
     // jerk is graded, not alarmed, but more than jerkMs of movement in total still alarms.
     // Grace also applies after a press ends and after the finger leaves the trigger.
     // In every off-frame state (trigger and press included) the muzzle may also drift at most
-    // offFrameDeg from where it pointed when the finger left, however slowly (D-56).
+    // offFrameDeg from where it pointed when the loss of the frame was confirmed (st.qOff), however slowly (D-56).
     // Inside the Transitions window (st.drillFree, D-112 d) none of these start an alarm; the 180 rule stays.
     function tickMoveAlarm(t, moving) {
       if (st.onRest || st.alarmActive || st.drillFree) return;
