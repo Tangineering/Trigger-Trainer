@@ -84,14 +84,16 @@ test('no motion data', { motion: 'none' }, async p => {
   await p.sensor('ok'); await p.wait(3000); check('when the data comes the button goes away', !(await p.shown(at.pause.fix)));
 });
 
-const full = p => p.page.evaluate(() => !!document.fullscreenElement);
+// The state that the page knows: fullscreenElement changes some moments before the event that tells the page about it.
+const events = () => document.addEventListener('fullscreenchange', () => { window.__full = !!document.fullscreenElement; });
+const full = p => p.page.evaluate(() => !!window.__full);
 const isFull = async (p, want) => { for (let i = 0; i < 100; i++) { if (await full(p) === want) return true; await p.page.waitForTimeout(30); } return false; };   // the browser changes it in real time
 const leave = async p => { await p.page.evaluate(() => document.exitFullscreen()); await isFull(p, false); await p.page.evaluate(() => __sim.realFrames(2)); await p.wait(50); };
-test('full screen that ends at once', { fullscreen: true }, async p => {      // a browser that refuses it again and again
+test('full screen that ends at once', { fullscreen: true, init: events }, async p => {      // a browser that refuses it again and again
   await p.start(); const was = await isFull(p, true); await p.wait(150); await leave(p); await p.wait(300); const s = await p.st();
   check('the training goes on', was && s.screen === 'trainer' && !s.paused && !(await full(p)), [was, s.screen]);
 });
-test('full screen', { drill: 'bill', fullscreen: true }, async p => {
+test('full screen', { drill: 'bill', fullscreen: true, init: events }, async p => {
   await p.start(); check('Start asks for it', await isFull(p, true)); await p.wait(1200);
   await leave(p); let s = await p.st();
   check('leaving it during the training opens Pause', s.screen === 'pause' && s.paused, s);
