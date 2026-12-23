@@ -76,6 +76,13 @@ for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {
   check('the blade follows the finger to the dashes, and there the shot breaks', Math.abs(near.x - rest.x - back * 59) < 0.6 && Math.abs(near.x - mark.x) < 1.5 && one.shots === 0 && s.shots === 1, { rest, near, mark });
 });
 
+test('a finger that slides onto the frame in a drill', { drill: 'bill' }, async p => {     // the rules: tests/engine/command.test.js
+  await p.start(); await p.onFrame(1); await p.live(); await p.onTrigger(); await p.pull(70); await p.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); await p.wait(400);
+  const first = await p.text(at.trainer.command); await p.wait(1300);
+  check('after one of six shots PRESS AGAIN stays, then the page says to lift', first === 'PRESS AGAIN' && await p.text(at.trainer.command) === 'FINGER ON THE FRAME' && /^Lift your finger/.test(await p.text(at.trainer.info)), [first, await p.text(at.trainer.info)]);
+  await p.onFrame(20); check('the finger lifted and back: the drill goes on', await p.text(at.trainer.command) === 'PRESS AGAIN', await p.text(at.trainer.command));
+});
+
 test('debug readout', { settings: { debug: true }, init: () => Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => false }) }, async p => {
   await p.start(); await p.onFrame(); await p.offFrame(); await p.press();
   const s = await p.st(), text = await p.text(at.trainer.debug);

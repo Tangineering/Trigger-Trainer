@@ -4,7 +4,7 @@
 const path = require('path');
 const { test, check } = require('../lib/test.js');
 const { Rig, TDT } = require('../lib/rig.js');
-const { FRAME, TRIGGER } = require('../lib/geometry.js'), words = require('../lib/words.js');
+const { FRAME, TRIGGER, H } = require('../lib/geometry.js'), words = require('../lib/words.js');
 globalThis.TDT = TDT;
 for (const f of ['drill-art', 'drills', 'icons', 'command']) require(path.join(__dirname, '../../js', f + '.js'));
 const TT = globalThis.TT;
@@ -53,6 +53,33 @@ test('a finger that slides from the trigger onto the frame', async () => {
   await r.onFrame(); await r.offFrame(6); await r.onTrigger(); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'without a shot');
   await r.onFrame(); r.wait(4000); await r.turn(1, 100); await r.onTrigger(); slide(r); r.swing(-80, s => s.dev180 < 80); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a 180 alarm');
   r = await drill('bill'); await r.presses(5); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a drill');
+});
+
+// During a drill the command tells to press or to go on, and that finger does nothing there. But the strip and the trigger are
+// neighbours, so a finger that presses fast and correctly may touch the strip: it must never read FINGER ON THE FRAME.
+test('a slid finger before the last shot of a drill', async () => {
+  const LIFT = 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | ', EDGE = [TRIGGER[0], (TDT.ZONES.rest.y + TDT.ZONES.rest.h) * H - 4];
+  // Looks at the screen in every frame, as the page does.
+  const watch = r => { let slid = null; const step = r.step.bind(r); r.seen = []; r.step = (...a) => { step(...a); const v = r.engine.view(); slid = TT.slidSince(v, r.t, slid); r.now = { slid }; const c = TT.commandFor(state(r, r.now)); if (c.text !== r.seen[r.seen.length - 1]) r.seen.push(c.text); }; return r; };
+  const slide = r => { r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(2); }, says = (r, want, why) => is(r, want, r.now, why);
+  const count = r => r.st().shots;
+  for (const [id, need, button] of [['bill', 'Shot 1 of 6', 'again'], ['box', 'Shot 1 of 2', 'again'], ['lowready', 'Shot 1 of 2', 'again'], ['transitions', 'Shot 1 of 10', 'again']]) {
+    const r = watch(await drill(id)); await r.onTrigger(); slide(r); says(r, `trig press PRESS STRAIGHT BACK | ${need}. Hold still. | ${button}`, `${id}, no shot, at once`);
+    r.wait(800); says(r, LIFT + button, `${id}, no shot, after 0.8 s`);
+    await r.onFrame(); check(`${id}, lifted and laid down: it asks to fire again`, /FIRE (SIX|TWO)/.test(sign(r, r.now)), sign(r, r.now));
+  }
+  let r = watch(await drill('box')); await r.onTrigger(); await r.pull(70); slide(r); check('after one of two shots the command stays at first', /PRESS AGAIN/.test(sign(r, r.now)));
+  r.wait(1400); says(r, LIFT + 'again', 'and then helps'); await r.onFrame(); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 of 5 | again', 'the finger is back');
+  r = watch(await drill('transitions')); await r.press(); await r.press(); await r.onTrigger(); await r.pull(70); slide(r); r.wait(1500);
+  check('in the free window of Transitions nothing changes: the finger may stay', r.engine.view().drillFree && /PRESS AGAIN/.test(sign(r, r.now)), sign(r, r.now));
+  // Six shots with the finger kept on the glass, in the strip all the time after the contact. gap = frames between two presses.
+  for (const gap of [1, 6, 20, 35]) {
+    r = watch(await drill('bill')); r.seen = []; await r.onTrigger(1);
+    for (let i = 0; i < 6; i++) { for (const px of [15, 40, 65]) { r.touch('touchMove', [[EDGE[0] - px, EDGE[1], TRIGGER[2]]]); r.still(2); } check(`shot ${i + 1} counts`, count(r) === i + 1 && r.engine.view().triggerOnFrame); if (i < 5) { r.touch('touchMove', [[...EDGE, TRIGGER[2]]]); r.still(gap); } }
+    check(`a finger that presses in the strip, ${gap * 16 + 96} ms for each shot: only the commands of the drill`, r.seen.join() === 'PRESS STRAIGHT BACK,PRESS AGAIN,FINGER ON THE FRAME', r.seen);
+  }
+  r = watch(await drill('bill')); r.seen = []; await r.presses(6);
+  check('a normal fast string that lifts the finger each time', r.seen.filter(s => /FRAME/.test(s)).length === 1 && /FRAME/.test(r.seen[r.seen.length - 1]), r.seen);
 });
 
 test('180 alarm', async () => {

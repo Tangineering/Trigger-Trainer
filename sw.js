@@ -33,7 +33,7 @@ const FILES = {
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
   'index.html': '4a57bd9220c10540',
-  'js/command.js': 'aa3bb658c9124402',
+  'js/command.js': '24bbcd676af8571a',
   'js/drill-art.js': '77f04ae20bdb56be',
   'js/drills.js': 'f2d9193ebf30591f',
   'js/icons.js': '41d0058710a295bc',
@@ -55,7 +55,7 @@ const FILES = {
   'js/session.js': '77fd4e8cae2ed29d',
   'js/settings.js': '0898b74732c794e0',
   'js/sound.js': 'cd747c228f9e2aed',
-  'js/trainer-view.js': '5c657711370cc6eb',
+  'js/trainer-view.js': 'f35b01cf0fff594f',
   'js/ui.js': '998207b36242f6b9',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };

@@ -2,7 +2,7 @@
 // sensor readout. What they say comes from js/command.js.
 (TT => {
 'use strict';
-const { reducedMotion, $, stage, sizeCanvas, escHtml, isIOS, S, Snd, screenAngle, axisMismatch, commandFor, steady, infoFor,
+const { reducedMotion, $, stage, sizeCanvas, escHtml, isIOS, S, Snd, screenAngle, axisMismatch, slidSince, commandFor, steady, infoFor,
   buttonFor, commandTexts, icon } = TT;
 
 let hitTimer = null;
@@ -87,9 +87,11 @@ function updateSoundNotice(t) {
 const soundState = () => (!Snd.ctx ? 'none' : Snd.on() ? (S.volume > 0 ? 'on' : 'mute') : TT.soundOff ? 'off' : 'starting');
 
 /* ======================= one frame ======================= */
+let slid = null;
 /** What the command, the text and the button are calculated from (js/command.js). */
 function trainerState(t) {
-  return { v: TT.engine.view(), d: TT.engine.status(), t, limit180: S.rule180, sound: soundState(), cancelled: TT.drillCancelled,
+  const v = TT.engine.view(); slid = slidSince(v, t, slid);
+  return { v, slid, d: TT.engine.status(), t, limit180: S.rule180, sound: soundState(), cancelled: TT.drillCancelled,
     motion: TT.motionBannerOpen ? 'none' : TDT.rotationFresh(TT.lastRotT, t) ? 'ok' : 'late',
     // The axis estimate contradicts the mapping in use: say so, change nothing (WQ-062; D-52, D-57).
     warn: TT.warnMsg || (axisMismatch() ? 'The 180 rule may miss a turn on this phone. Tell your instructor.' : '') };

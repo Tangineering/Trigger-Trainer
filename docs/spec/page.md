@@ -176,6 +176,9 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
 - **Slid finger.** The finger that came onto the trigger does not count on the frame until it is lifted (D-75). When it lies on the
   frame strip and the command is FINGER ON THE FRAME, the text is "Lift your finger. Then lay it on the frame." (D-177). This text
   comes before the result of the shot and before the text for missing sound.
+- **Slid finger in a drill.** Before the last shot the command first stays, because the strip and the trigger are neighbours and the
+  finger of a fast string can touch the strip. When the finger has lain there for 0.7 s (`SLID_MS`) without a press, the command is FINGER
+  ON THE FRAME with the same text. A press or a lift ends it. In the free window of Transitions the finger may stay, so nothing changes.
 - **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. A 180 alarm without sound
   also shows the angle. Sound, vibration
   and timing of the alarm do not depend on the command.

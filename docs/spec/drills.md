@@ -223,6 +223,7 @@ finger come first; see "Trainer" in `page.md`.
 | `go` | FIRE SIX (Bill Drill), FIRE TWO OR MORE (Box Drill), RAISE, FIRE TWO (Low Ready, Transitions) | blue |
 | `go`, finger on the trigger | PRESS STRAIGHT BACK | blue |
 | `again` | PRESS AGAIN | blue |
+| `go` or `again`, the finger has slid from the trigger onto the frame strip and stays there (`page.md`) | FINGER ON THE FRAME | blue |
 | `target` | NEXT TARGET | blue |
 | `frame` | FINGER ON THE FRAME | blue |
 | `keep` | KEEP IT THERE | green |

@@ -61,6 +61,8 @@ Do these steps after the release, on a phone that has used the trainer before.
     finger. It reads "Downrange set".
 12. Set the volume in the page to 0. With the finger on the frame, the trainer shows DEMO: NO ALARMS. Set the volume up again.
 13. Set downrange, open **Pause → Settings** and turn the phone. The angle under "180 rule" follows.
+14. Start the Bill Drill. After the beep, fire one shot, slide the finger from the trigger up to the frame and wait. The text says "Lift
+    your finger". Then do two fast runs. The text does not show before shot six.
 
 ## Pause and drill list (WQ-074)
 
