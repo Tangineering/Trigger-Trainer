@@ -5,12 +5,14 @@ Pixel 11.
 
 - **Both** in the column Phone: do the step on each phone. **iPhone** or **Android**: only on that phone. **One**: one time, with either phone
   or without one.
-- Parts 1 to 3 decide about a release. Parts 12 to 15 use the public page, so do them after the release. If a step there fails, do not release.
-- If a step of a later part fails, write down the number of the step and what you saw. Then go on.
+- Parts 1 to 3 decide about a release. If a step of Parts 1 to 3 fails, do not release.
+- Parts 12 to 15 use the public page, so do them after the release.
+- If a step of Parts 4 to 15 fails, write down the number of the step and what you saw. Then go on.
 - The parts are in this order so that the settings of a phone change as seldom as possible. The start of each part gives the setup.
 - Finish one part on one phone, then do it on the other phone.
+- To go to the start screen during a session, load the page again. Android: if the bars of the browser are hidden, use Back first.
 
-The list has 169 steps. The iPhone has 141 of them, 50 in Parts 1 to 3. The Android phone has 146, 50 in Parts 1 to 3. 12 steps are
+The list has 171 steps. The iPhone has 143 of them, 50 in Parts 1 to 3. The Android phone has 146, 50 in Parts 1 to 3. 12 steps are
 done one time.
 
 | Part | Name | iPhone | Android | One time |
@@ -29,7 +31,7 @@ done one time.
 | 12 | After the release | 4 | 4 | 0 |
 | 13 | Class room | 2 | 2 | 6 |
 | 14 | Other people | 0 | 0 | 6 |
-| 15 | Recordings | 19 | 18 | 0 |
+| 15 | Recordings | 21 | 18 | 0 |
 
 ## Part 1. First start and motion access
 
@@ -79,8 +81,8 @@ Go on from Part 1: browser, right hand, **Freestyle**, sound on.
 | 32 | Both | Move the phone with the finger off the frame. | The alarm can be heard. |
 | 33 | Both | Train for one minute, put the browser in the background, then return. | The steps for motion data do not show. |
 | 34 | Both | Set the volume in the page to 0 and put the finger on the frame. Then set the volume back. | **DEMO: NO ALARMS** shows while the volume is 0. |
-| 35 | Both | Tap **Finish** and return to the start screen. Rest a grip finger on the glass and tap **Start** with another finger. | Training starts, or the page asks for one finger. |
-| 36 | Both | Return to the start screen. Tap **Start** two times quickly. | The button under the muzzle reads **Set downrange**. |
+| 35 | Both | Load the page again. Rest a grip finger on the glass and tap **Start** with another finger. | Training starts, or the page asks for one finger. |
+| 36 | Both | Load the page again. Tap **Start** two times quickly. | The button under the muzzle reads **Set downrange**. |
 | 37 | Both | Tap **Pause**. Tap **Resume** two times quickly. | The button under the muzzle reads **Set downrange**. |
 
 ## Part 3. Drills and results
@@ -143,7 +145,7 @@ Browser, right hand, **Freestyle**.
 
 ## Part 6. Start screen, How it works, Settings, right hand
 
-Browser, right hand. Select **Freestyle** and go to the start screen.
+Browser, right hand. Load the page again and select **Freestyle**. That starts the trainer, so load the page once more.
 
 | Step | Phone | Do this | Expected result |
 |---|---|---|---|
@@ -204,7 +206,7 @@ Browser, right hand. If the first Back of the phone only brings back the bars of
 
 ## Part 9. Upright phone and rotation lock
 
-Browser, right hand, start screen.
+Browser, right hand. Load the page again, so that the start screen shows.
 
 | Step | Phone | Do this | Expected result |
 |---|---|---|---|
@@ -267,7 +269,7 @@ which the page is open.
 | 141 | One | Show **Start the trainer** on the projector. | The sign fills the picture. |
 | 142 | Both | Scan the QR code from the back of the room. | The trainer opens. Write down the distance and the width of the picture on the wall. |
 | 143 | One | From the same place, read the address under the code and the notes at the right side of **Low Ready**. | You can read them. |
-| 144 | One | Go through all signs with the presenter remote. | Each press changes the sign. If a key does nothing, write down which remote it is. |
+| 144 | One | Go through all signs with the presenter remote. Then press its button that starts a slide show, if it has one. | Each press of the first two buttons changes the sign. The last button does not load the page again. If a key does nothing, write down which remote it is. |
 
 ## Part 14. Other people
 
@@ -307,4 +309,6 @@ notes, and no names. Save the files in `tests/recordings/`, in the folder of the
 | 166 | Both | Record `drill-low-ready`. | The file is saved. |
 | 167 | Both | Record `drill-box`. | The file is saved. |
 | 168 | Both | Record `drill-transitions`. | The file is saved. |
-| 169 | iPhone | Record `free` for 3 minutes as the drift run on a jig (WQ-006 Second Phone Recordings). | Read 180 rule at each rest. The angle is below 5°. |
+| 169 | iPhone | Drift run on a jig (WQ-006 Second Phone Recordings): in **Advanced**, **Sensors**, set **Values on the trainer** to **On**. Start a recording of `free`. Put the phone on the jig and tap **Set downrange**. | The line `180` shows an angle near 0°. |
+| 170 | iPhone | Swing the phone hard, put it back on the jig, and hold it still for 10 seconds. Do this until **REC** shows 2:40. | At each rest, the line `180` is below 5°. |
+| 171 | iPhone | Tap **REC** before it shows 3:00. Then set **Values on the trainer** to **Off**. | The file is saved. |

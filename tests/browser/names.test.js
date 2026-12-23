@@ -51,6 +51,10 @@ test('motion data stops, comes back, and has no rotation', async p => {
   await p.start(); await p.wait(300); await p.sensor('none'); await p.wait(5500); await collect(p, at.motion.ov); await p.sensor('ok'); await p.wait(100); await collect(p, at.motion.ov);
   await p.sensor('null'); await p.wait(1500); await collect(p, at.motion.ov); check('three titles', ['Motion data stopped', 'Motion data is here', 'No rotation data'].every(t => known.has(t)));
 });
+test('the axis notice', async p => {                       // motion-data.test.js checks when it shows
+  await p.start(); await p.page.evaluate(() => { TDT.axisMismatch = () => 'spec'; }); await p.onFrame(); await p.wait(100); note(await p.text(at.trainer.info));
+  check('the trainer sends the student to the instructor', known.has('The 180 rule may miss a turn on this phone') && known.has('Tell your instructor'), await p.text(at.trainer.info));
+});
 test('a part of the page is missing', { site: () => ({}) }, async p => {
   p.site.fault = f => (f === 'js/icons.js' ? 404 : 0); await p.page.reload(); await p.page.waitForSelector(at.load.ov); await collect(p, at.load.ov); p.errors.length = 0; check('its message', known.has('The page did not load completely'));
 });

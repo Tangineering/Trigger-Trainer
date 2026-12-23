@@ -31,8 +31,9 @@ Read the large command at the top of the phone first. Then read the text under t
 | The student says or sees | Do this |
 |---|---|
 | **DEMO: NO ALARMS** | Tap **No motion data** under the muzzle. Do the steps on the page. If the text says **The volume is 0**, raise the volume. |
-| **Motion access is off**, **No motion data** or **Motion data stopped**, on an iPhone | Close Safari completely. Open the link again. Tap **Start**, then **Allow**. |
+| **Motion access is off**, **No motion data** or **Motion data stopped**, on an iPhone | Close the browser completely, or the app from the icon, as the page says. Open it again. Tap **Start**, then **Allow**. |
 | The same on an Android phone | Tap **⋮**, **Site controls**, **Permissions**. Allow **Motion sensors**. Tap **Reload**, then **Start**. |
+| **The 180 rule may miss a turn on this phone** | Do not rely on the 180 alarm of this phone. Watch the muzzle yourself, or use another phone. **Settings**, **Advanced**, **Sensors** tells more. |
 | It still does not work on GrapheneOS (Vanadium) | Open the settings of the phone, Apps, the browser, Permissions. Allow Sensors. |
 | **Motion data is here** | Tap **Train**. |
 | **No rotation data** | Use another phone. This one may have no gyroscope. |
@@ -42,12 +43,12 @@ Read the large command at the top of the phone first. Then read the text under t
 
 | The student says or sees | Do this |
 |---|---|
-| A student phone gives start beeps in class | Tap **Pause**, **Change drill**, **Freestyle**. |
+| A student phone gives start beeps in class | Tap **Pause**, **Change drill**, **Freestyle**. On the results, tap **Change drill**, **Freestyle**. |
 | **WAIT FOR THE BEEP**, but no beep comes | Keep the finger flat on the frame. The beep comes after 1 to 5 seconds. |
 | "I fired, but the three beeps do not come" | Fire a second shot. Then keep the finger flat on the frame. |
 | **Cancelled. Start again.** or **Cancelled. New run.** | The phone was upright, or the page was in the background. Put the finger on the frame. A new run starts. |
 | "I cannot find **Resume**" | A timed drill has none. Tap **Restart**. |
-| "How do I stop or change the drill?" | Tap **Pause**. Then tap **Finish** or **Change drill**. |
+| "How do I stop or change the drill?" | Tap **Pause**. Then tap **Finish** or **Change drill**. The results have no **Pause**: tap **Finish** or **Change drill** there. |
 
 ### 1.5 The screen is wrong
 
@@ -61,6 +62,9 @@ Read the large command at the top of the phone first. Then read the text under t
 | The flash disturbs the student | In **Settings**, set **Screen flash on each shot** to **Off**. |
 | "There is no **Set downrange** button" | **Low Ready** and **Transitions** do not need it and do not show it. |
 | **The page did not load completely** | Check the connection. Tap **Reload**. |
+| The page does not react | Close the tab and open the link again. The shots go to 0. |
+| After a phone call | Tap the screen. Put the finger on the frame. If the button reads **Set downrange**, point at the targets and tap it. |
+| **New version ready** on the start screen | Tap it. The shots go to 0. |
 
 ## 2. Prepare at home
 
@@ -74,7 +78,8 @@ Read the large command at the top of the phone first. Then read the text under t
 
 Before the class starts, do these steps in the room:
 
-1. Open the **Instructor page** while the laptop has a connection. After that it needs none.
+1. Open the **Instructor page** while the laptop has a connection. After that, the signs need none. Without a connection, do not reload
+   or close the page, and do not open **Student card**: the signs would be gone.
 2. Set the browser to full screen (F11 on Windows).
 3. Show **Start the trainer**. Scan the code from the back of the room.
 4. Press Page Down, an arrow key or the presenter remote for the next sign. Press Esc for the **Overview**.
@@ -123,6 +128,7 @@ If the button reads **Set downrange**, the student taps it. If it reads **Downra
 | **SAFE TO MOVE** | Green | The finger is on the frame. The student may move |
 | **HOLD STILL** | Amber | The finger is off the frame. The phone must not move |
 | **PRESS STRAIGHT BACK** | Blue | The finger is on the trigger |
+| **FINGER ON THE FRAME** | Blue | After a shot. The student puts the finger back, or presses again in **Freestyle** |
 | **FINGER ON THE FRAME** | Red | Alarm. It stops when the finger is flat on the frame |
 | **POINT DOWNRANGE** | Red | 180 alarm. It stops when the muzzle is back and the finger is on the frame |
 
@@ -141,7 +147,7 @@ The movement alarm sounds in these cases:
 - The phone moves while the finger is off the frame.
 - The muzzle turns slowly away from the place at which it pointed when the finger left the frame.
 - The phone moves while the finger rests on the trigger.
-- The phone moves for too long during a press. One short jerk gives a bad grade and no alarm.
+- The phone moves for too long during a press. One short jerk gives a bad grade and no alarm, unless it turns the muzzle more than 5°.
 - The student touches the trigger before the frame, after **Start** or after a pause. That shot does not count.
 
 A twist about the barrel gives no alarm.
@@ -171,7 +177,7 @@ One phone gives every beep: yours. The student phones stay in **Freestyle**. The
 3. Check that no student phone shows **Low Ready** under the muzzle. Such a phone gives beeps of its own.
 4. Turn the volume of your phone up.
 5. Tell the students to lay the finger flat on the frame and to hold the muzzle low.
-6. On your phone, tap **Change drill**, then **Low Ready**. Keep your finger off the frame until the room is quiet.
+6. On your phone, tap **Pause**, **Change drill**, **Low Ready**. On the results, tap only **Change drill**, **Low Ready**. Keep your finger off the frame until the room is quiet.
 7. Put your finger flat on the frame. The start beep sounds 2 to 5 seconds later.
 8. On the beep, everybody raises the phone, fires two and puts the finger on the frame. Do the same, because your phone waits for your shots.
 9. On the three short beeps, everybody goes back to low ready. The next start beep comes 2 to 5 seconds later.
@@ -187,7 +193,7 @@ The student phones do not measure the time to the first shot. The students can d
 ### 5.3 Bill Drill for the whole room
 
 1. Show the sign **Bill Drill**. The students stay in **Freestyle**.
-2. On your phone, tap **Change drill**, then **Bill Drill**.
+2. On your phone, tap **Pause**, **Change drill**, **Bill Drill**. On the results, tap only **Change drill**, **Bill Drill**.
 3. When the room is quiet, put your finger flat on the frame. The start beep sounds 1 to 4 seconds later.
 4. On the beep, everybody fires six and puts the finger on the frame. Do the same, because your phone waits for your six shots.
 5. Tap **Restart** for the next beep.
@@ -220,7 +226,7 @@ student. If the finger leaves the trigger between two targets, the phone must no
 
 ## 6. Give one phone to the next student
 
-1. Tap **Pause**, then **Next student**.
+1. On the trainer, tap **Pause**, then **Next student**. On the results of a drill, tap **Finish**, then **Next student**.
 2. If the page says **The volume is 0: tap for sound**, tap that line. Two rising tones play.
 3. Give the phone to the student. Say: "Tap your hand."
 4. The student taps **Left hand** or **Right hand**. The trainer starts with the same drill.
@@ -253,7 +259,7 @@ The defaults are for beginners. Try a change on your own phone first. Then tell 
 | Permit more movement | **Settings**, **Movement alarm sensitivity**, **Low** |
 | Permit less movement | **Settings**, **Movement alarm sensitivity**, **High** |
 | Permit a smaller turn than 90° | **Settings**, **Advanced**, **180 rule**, **Limit** |
-| Set one limit exactly | **Settings**, **Advanced**, **Alarm limits**. **Settings** then shows **Custom** |
+| Set one limit exactly | **Settings**, **Advanced**, **Alarm limits**. **Settings** then shows **Custom**, or only **Changed in Advanced** after a change of **Grace time** |
 | See the angle from the targets | **Settings**, **Advanced**, **180 rule** |
 | Set the shots to 0 | **Settings**, **Advanced**, **Trigger**, **Set shots and target to 0** |
 | See if the sensors work | **Settings**, **Advanced**, **Sensors**. The values move with the phone |

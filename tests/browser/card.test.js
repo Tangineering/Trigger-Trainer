@@ -3,7 +3,7 @@
 const { test, check, at } = require('../lib/page.js');
 const { audit, SIZES } = require('../lib/audit.js');
 const { withFonts } = require('../lib/fonts.js');
-const { PUBLIC, openAt, becomes, scan } = require('../lib/public.js');
+const { PUBLIC, openAt, foreign, kept, becomes, scan } = require('../lib/public.js');
 const C = at.card, PAPER = { A4: [794, 1123], Letter: [816, 1056] }, MM = 96 / 25.4;      // CSS px
 const GRAY = 'html { filter: grayscale(1); }';
 const pages = pdf => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
@@ -63,7 +63,7 @@ test('from the page for instructors and back', async p => {
   await p.page.click(at.instructor.next); await becomes(p, 'join'); check('a sign has not', !(await p.shown(at.instructor.card)));
   await p.page.click(at.instructor.overview); await becomes(p, 'overview'); await p.page.click(at.instructor.card); await p.page.waitForURL(/card\.html$/);
   await p.page.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; }); await p.page.click(C.print); check('Print opens the print window once', await p.page.evaluate(() => window.__printed) === 1);
-  check('it stores nothing', await p.page.evaluate(() => localStorage.length) === 0);
+  check('it asks no other address', p.asked.some(u => u.endsWith('card.html')) && foreign(p).length === 0, foreign(p)); check('it stores nothing', (await kept(p)).length === 0, await kept(p));
   await p.page.click(C.signs); await p.page.waitForURL(/instructor\.html$/); check('and back', await p.shown(at.instructor.app));
 });
 
