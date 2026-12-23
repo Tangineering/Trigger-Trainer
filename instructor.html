@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-release="1.0.0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>Instructor page - Trigger Discipline Trainer</title>
+<link rel="icon" href="icon.svg?v=1.0.0" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css?v=1.0.0">
+<link rel="stylesheet" href="css/instructor.css?v=1.0.0">
+</head>
+<!-- The page for the projector in class (D-185): a QR code to the trainer and one large sign for each drill. js/instructor.js draws
+     the views. It uses the words, the drills and the icons of the trainer, and it loads nothing else. -->
+<body class="page">
+<div id="app">
+  <header><h1 id="title" tabindex="-1">Instructor page</h1><p id="tag"></p></header>
+  <nav aria-label="Signs"><a class="btn" id="toCard" href="card.html">Student card</a><a class="btn" id="toOverview" href="#overview">Overview</a><a class="btn" id="toPrevious" aria-label="Previous sign"></a><a class="btn" id="toNext" aria-label="Next sign"></a></nav>
+  <main id="view"><p id="load" role="alert">The page did not load completely. Check the connection, then load it again.</p></main>
+  <footer id="foot"></footer>
+</div>
+<script src="js/drills.js?v=1.0.0"></script>
+<script src="js/icons.js?v=1.0.0"></script>
+<script src="js/command.js?v=1.0.0"></script>
+<script src="js/qr.js?v=1.0.0"></script>
+<script src="js/address.js?v=1.0.0"></script>
+<script src="js/instructor.js?v=1.0.0"></script>
+<script>
+// Only with every script here, whole and of this release; else the message above stays.
+if ([...document.querySelectorAll('script[src$="?v=' + document.documentElement.dataset.release + '"]')].every(s =>
+  (window.TDT_LOADED || {})[s.getAttribute('src').split('?')[0]] === document.documentElement.dataset.release)) TT.showInstructorPage();
+</script>
+</body>
+</html>

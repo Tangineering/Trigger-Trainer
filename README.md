@@ -17,6 +17,8 @@ pistol: keep the index finger flat on the frame while moving; go to the trigger 
 - **180 rule:** point downrange and tap **Set downrange**; pointing the muzzle more than 90° from it then sounds a
   separate alarm, finger on the frame or not.
 - **Pause** restarts a drill in two taps and changes it in three.
+- **For the class:** **About → Instructor page** shows a QR code and large signs for a projector. **Student card** on that
+  page is one page to print for each student, on A4 or US Letter.
 - **Drills:** **Change drill** on the start screen lists timed drills next to the free trainer (**Freestyle**). The
   **Bill Drill** times six shots from a random start beep and shows first shot, splits and total; **Low Ready** runs
   five reps of two shots from low ready, with a three-beep cue between reps, and shows each rep's reaction and split;
@@ -32,10 +34,16 @@ A dry, phone-only teaching aid for trigger-finger discipline. Not firearms train
 Free to use. If you want to support this work, [buy Ricky a coffee](https://ko-fi.com/rickytan4) on Ko-fi; the
 tool never asks for it and nothing is unlocked by it.
 
+<p align="center">
+  <img src="docs/screenshots/wq-082/lowready-1920x1080.png" width="58%" alt="The sign of Low Ready for a projector: five commands with their colors, and the line that the phones of the students stay in Freestyle and the instructor gives every beep.">
+  <img src="docs/screenshots/wq-083/card-letter.png" width="36%" alt="The student card on US Letter: QR code, first steps, four rules, the commands with their colors and sounds, Pause, practice at home and help.">
+</p>
+
 ## Use it
 
 Open **https://tangineering.github.io/Trigger-Trainer/** on a phone, tap **Start**, and turn the phone sideways. On iPhone, allow motion
-access when asked and turn off Silent mode if there's no sound. See `docs/CLASS_USE.md`.
+access when asked and turn off Silent mode if there's no sound. Instructors: [`docs/CLASS_USE.md`](docs/CLASS_USE.md) starts with
+a table of problems and what to do.
 After the first load the page works without a connection (WQ-043), so it still opens at a range with no signal.
 
 ### Supported browsers
@@ -70,7 +78,7 @@ not yet on the phones.
 
 1. Push this repo to GitHub.
 2. Repo **Settings → Pages → Build and deployment → Deploy from a branch**, branch `release`, folder `/ (root)`.
-3. The site appears at `https://<user>.github.io/<repo>/`. Make a QR code of that URL for class.
+3. The site appears at `https://<user>.github.io/<repo>/`. `instructor.html` and `card.html` in the same folder show a QR code of that URL for class.
 4. To release, or to return to an earlier release: [`docs/RELEASE.md`](docs/RELEASE.md). The workflow **release** runs all
    tests before it changes the public page.
 
@@ -79,7 +87,7 @@ LAN won't get motion data on iPhone.
 
 ## Develop
 
-No build step. `index.html`, `css/` and `js/` are the UI; `engine/` and `engine.js` are the logic (how they fit together:
+No build step. `index.html`, `css/` and `js/` are the UI, `instructor.html` is the page for the projector, `card.html` the student card; `engine/` and `engine.js` are the logic (how they fit together:
 `docs/ARCHITECTURE.md`). Tests:
 
 ```
@@ -132,7 +140,7 @@ Where to read more:
 - [docs/spec/](docs/spec/README.md): the current behavior by subject (alarms, drills, phones, page, tests).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is built, for contributors (engine / page split, engine
   calls and events, recordings as tests, adding a drill).
-- [docs/CLASS_USE.md](docs/CLASS_USE.md): how to run it in a class, step by step for students.
+- [docs/CLASS_USE.md](docs/CLASS_USE.md): the guide for the instructor: help for a student, preparation, the first 5 minutes, each drill in a room.
 - [docs/RECORDINGS.md](docs/RECORDINGS.md): how to record drills on a phone and the recording file format.
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision, with who made it.
 - [docs/IDEAS.md](docs/IDEAS.md): ideas for later, not committed to.

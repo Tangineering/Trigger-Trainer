@@ -1,0 +1,59 @@
+/* The student card (card.html, D-186). On paper it is one page: 186 x 252 mm at most, which A4 and US Letter both hold inside margins of
+   10 mm. Every size on the card is in em or mm, so the letters of the card alone decide its height. */
+body.page { height: auto; overflow: visible; background: #0e1013; -webkit-user-select: auto; user-select: auto; }
+html:has(body.page) { overflow: visible; background: #0e1013; }
+[hidden] { display: none !important; }
+#bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; max-width: 980px; margin: 0 auto; box-sizing: border-box;
+       padding: max(var(--padT), 14px) 14px 14px; }
+#bar p { margin: 0; font-size: 18px; } #bar .btn { box-sizing: border-box; text-decoration: none; }
+#load { padding: 0 14px; }
+a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+#card { box-sizing: border-box; max-width: 980px; margin: 0 auto 24px; padding: 26px; border-radius: 6px; background: #fff; color: #111418; font-size: 18px;
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75em 1.7em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#card p, #card li { margin: 0; font-size: 1em; line-height: 1.28; color: inherit; }
+#card h1 { margin: 0; font-size: 2.05em; line-height: 1.1; font-weight: 800; }
+#card h2 { margin: 0 0 .3em; font-size: 1.28em; line-height: 1.15; font-weight: 800; }
+#card b { font-weight: 750; }
+#card ul { list-style: none; margin: 0; padding: 0; }
+#top, #says, #help, #card footer { grid-column: 1 / 3; }
+#top { display: flex; align-items: center; justify-content: space-between; gap: 1.2em; }
+#card #lead { margin: .3em 0 .45em; font-size: 1.2em; text-wrap: balance; }
+#qr { flex: none; width: 9.6em; height: 9.6em; } #qr svg { display: block; width: 100%; height: 100%; }
+#card #address { font-size: 1.12em; font-weight: 750; } #address span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+#problem { display: flex; align-items: center; gap: .7em; margin-top: .4em; padding: .5em .7em; border: .18em solid #a3131a; border-radius: .5em; } #problem .ic { flex: none; } #problem span { display: block; }
+
+/* the steps and the rules: a number in a circle */
+#card ol { list-style: none; counter-reset: n; margin: 0; padding: 0; display: grid; gap: .28em; }
+#card ol li { counter-increment: n; position: relative; padding-left: 1.85em; }
+#card ol li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 1.45em; height: 1.45em; border-radius: 50%; background: #111418; color: #fff; font-size: .9em; line-height: 1.45em; font-weight: 800; text-align: center; }
+#hold { margin-top: .55em; padding: .3em; border-radius: .6em; background: #14171b; } #hold svg { display: block; width: 100%; height: 6.6em; }
+
+/* the commands in the colors of the trainer; the color has its name beside it, for a gray print */
+#says ul { display: grid; gap: .25em; }
+#says li { display: grid; grid-template-columns: 18.6em minmax(0, 1fr); align-items: center; gap: .9em; }
+.chip { display: flex; align-items: center; gap: .55em; box-sizing: border-box; min-height: 2.2em; padding: .2em .7em; border-radius: .5em .9em .35em .35em; }
+.chip .ic { flex: none; width: 1.5em; height: 1.5em; } #card .chip b { font-size: 1.14em; line-height: 1.1; font-weight: 800; white-space: nowrap; }
+.steel { background: var(--steel); color: #fff; } .safe { background: #2fbf71; color: var(--safe-ink); } .hold { background: var(--hold); color: var(--hold-ink); } .trig { background: var(--trig); color: #fff; }
+.bad { border: .2em solid var(--bad); color: var(--bad-ink); }      /* an outline: the two alarms differ from gray and blue also in a gray print */
+
+#pause ul, #home ul, #help ul { display: grid; gap: .16em; }
+#card #pause ul, #card #home ul { margin: .25em 0; }
+#pause li, #home li, #help li { position: relative; padding-left: .95em; } #pause li::before, #home li::before, #help li::before { content: ""; position: absolute; left: .1em; top: .5em; width: .36em; height: .36em; border-radius: 50%; background: currentColor; }
+#help ul { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25em 1.7em; }
+#card footer { padding-top: .45em; border-top: .16em solid #111418; font-weight: 750; line-height: 1.25; }
+
+@media screen { body.page { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); } }
+@media screen and (max-width: 760px) {                 /* a phone: one column */
+  #card { grid-template-columns: minmax(0, 1fr); padding: 16px; border-radius: 0; font-size: 17px; } #top, #says, #help, #card footer { grid-column: 1; }
+  #top { flex-direction: column; align-items: flex-start; } #card h1 { font-size: 1.75em; } #qr { align-self: center; width: 230px; height: 230px; }
+  #says li { grid-template-columns: minmax(0, 1fr); gap: .25em; } #says ul { gap: .7em; } #help ul { grid-template-columns: minmax(0, 1fr); }
+}
+
+@page { margin: 10mm; }
+@media print {
+  html:has(body.page), body.page { background: #fff; }
+  #bar, #load { display: none; }
+  #card { width: 186mm; max-width: 100%; margin: 0 auto; padding: 0; border-radius: 0; font-size: 10pt; }
+  #card, #card section { break-inside: avoid; }
+}

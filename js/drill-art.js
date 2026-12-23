@@ -1,16 +1,19 @@
 // The small pictures: the phone as the trainer draws it, seen from the side, right-handed. No DOM. This file has those of the
-// drill pages, of the rotate page and of Next student; js/screens/tutorial-art.js draws How it works with the same phone.
+// drill pages, of the rotate page, of Next student and of the student card; js/screens/tutorial-art.js draws How it works with the same phone.
 // Ported from docs/mockups/gui-redesign/pics.js (D-146); inline SVG, so nothing is fetched.
 (TT => {
 'use strict';
-const ART = { steel: '#3b424b', frame: '#252a31', line: '#4b535e', ink: '#f2f4f6', safe: '#2fbf71', beep: '#f5a524', trig: '#2563eb', shot: '#8db4ff', bad: '#a3131a', badDark: '#7d0d13',
+const ART = { steel: '#3b424b', frame: '#252a31', line: '#4b535e', ink: '#f2f4f6', safe: '#2fbf71', beep: '#f5a524', trig: '#2563eb', shot: '#8db4ff', bad: '#a3131a', badDark: '#7d0d13', body: '#59626d',
   finger: '#dfe4ea', edge: '#5b6570' };
+
+// The zones of the engine. card.html loads only engine/geometry.js, and so it has no TDT.
+const zones = () => globalThis.TDT || globalThis.TDT_PARTS;
 
 /** The phone in one state: `slide` = its color, `on` = where the finger is ('frame' or 'trigger'), `tilt` = degrees muzzle down.
  *  It is drawn at the size of a trainer of 852 x 398 px, with the zones of the engine, and then made smaller.
  *  `more` = the details of How it works: { bad: an alarm sounds, want: the finger is drawn to show its place, pull: the travel of the trigger in px, over: SVG on top, in px of the trainer }. */
 function phone(slide, on, tilt = 0, more = null) {
-  const W = 852, H = 398, z = n => TDT.zoneFor(n, W), box = n => { const r = z(n); return `x="${r.x * W}" y="${r.y * H}" width="${r.w * W}" height="${r.h * H}"`; };
+  const W = 852, H = 398, z = n => zones().zoneFor(n, W), box = n => { const r = z(n); return `x="${r.x * W}" y="${r.y * H}" width="${r.w * W}" height="${r.h * H}"`; };
   const g = z('guard'), t = z('trigger'), fr = z('frame'), x0 = g.x * W, x1 = (g.x + g.w) * W - 6, y0 = (fr.y + fr.h) * H - 2, y1 = (g.y + g.h) * H - 6;
   const P = x0 + g.w * W * .3, blade = (t.x + t.w) * W - 73, flat = on === 'frame', s = 420 / W;
   const { bad, want, pull, over = '' } = more || {}, aim = more && on === 'trigger' && !bad, top = t.y * H + 2, len = t.h * H * .84, dark = bad && ART.badDark;
@@ -69,6 +72,11 @@ const turnPic = () => `<svg viewBox="0 0 360 200" aria-hidden="true"><rect x="14
 /** The phone as it lies in the left or the right hand, for Next student. */
 const handPic = left => `<svg viewBox="0 0 420 196" aria-hidden="true"><g${left ? ' transform="translate(420) scale(-1 1)"' : ''}>${phone(ART.steel, 'frame')}</g></svg>`;
 
-Object.assign(TT, { ART, phone, arrow, stepPics, turnPic, handPic });
+/** The hold from the side of the screen, for How it works and for the student card. */
+const holdPic = () => `<svg viewBox="24 20 590 206" aria-hidden="true"><g fill="${ART.body}"><circle cx="86" cy="62" r="33"/><path d="M40 226V146c0-28 20-44 46-44s46 14 46 42v82z"/></g>
+  <path d="M100 132 L262 146" stroke="${ART.body}" stroke-width="34" stroke-linecap="round" fill="none"/><g transform="translate(216 56) scale(.68)">${phone(ART.safe, 'frame')}</g>
+  ${arrow(514, 106, 560, 106, ART.beep)}<path d="M594 30v190" stroke="${ART.body}" stroke-width="8" stroke-linecap="round"/><ellipse cx="594" cy="106" rx="14" ry="46" fill="#14171b" stroke="${ART.ink}" stroke-width="6"/><ellipse cx="594" cy="106" rx="4" ry="14" fill="${ART.ink}"/></svg>`;
+
+Object.assign(TT, { ART, phone, arrow, stepPics, turnPic, handPic, holdPic });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/drill-art.js'] = '1.0.0';   // written by scripts/stamp.js

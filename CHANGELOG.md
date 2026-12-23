@@ -39,6 +39,11 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   results and downrange of the last student are cleared; the drill and the settings stay. The page says when the volume is 0, with a
   button for sound, and when a recording is not saved.
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
+- **Instructor page** for a projector in class: a QR code to the trainer, and one large sign for each drill in the words of the trainer. Open it
+  from **About**. A presenter remote changes the signs.
+- **Student card**: one page to print for each student, on A4 or US Letter. It has the QR code, four rules, the commands with their colors and
+  sounds, the way to pause, restart and change drill, and the drills for practice at home. Open it from **Instructor page**.
+- The class notes are now a guide for the instructor. It starts with a table: what the student says or sees, and what to do.
 
 ### Changed
 - Settings has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on each
@@ -82,6 +87,7 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 ### Fixed
 - A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
   **Restart**, or start a drill after **Change drill**.
+- A damaged saved setting no longer stops **Start**. That setting goes back to its default, and the others stay.
 - Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
 - **Next student** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.

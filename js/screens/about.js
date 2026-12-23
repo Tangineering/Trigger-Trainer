@@ -1,5 +1,5 @@
 // About (#aboutOv): the full disclaimer, privacy, the Ko-fi and source links, the release number. Its text is in index.html.
-// The link to the page for instructors (WQ-082) belongs in its <nav>.
+// Its <nav> has the link to the page for instructors (instructor.html), which opens in the same window.
 (TT => {
 'use strict';
 const { $, onTap, go } = TT;

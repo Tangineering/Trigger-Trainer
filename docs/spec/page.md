@@ -1,7 +1,7 @@
 # Page: screens, sound, settings and storage
 
 This document describes the page (`index.html`, `css/`, `js/`) and `sw.js`. The page holds no decision about the training;
-those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
+those are in the engine. Section 11 describes the page for instructors, and section 12 the student card. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
 
 ## 1. Screens
 
@@ -139,8 +139,9 @@ everything on it that can change.
 - **Notes.** `#startNote` stands above **Start** and takes the place of the short text of the drill. `#updateNote` takes the place
   of **Ko-fi** and **Source**.
 
-**About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
-links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
+**About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, the link **Instructor page**
+(`#instructorLink`), and the Ko-fi and source
+links (D-63, D-122, D-125). All links are plain anchors. The two links to other sites open a new tab and have `rel="noopener noreferrer"`.
 
 The start screen, About, the drill list, the drill pages, Pause, Next student, Settings, Advanced, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
@@ -194,6 +195,8 @@ Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the 
   | `first` | The trigger before the frame (D-149) | Finger on the frame first, then the trigger. | Trigger before the frame (only when there was one) |
 - **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
 - **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Set shots and target to 0** and **Next student** set it again.
+- **Details** of the session show the time, the shots of each grade, the most common miss, the average movement, the steadiest shot and the
+  alarms by kind. A shot during an alarm counts as a shot and has no grade.
 - **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
 
 ## 2. Trainer
@@ -342,6 +345,8 @@ for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
   and its `pullPx` value of 35 are old defaults and are dropped.
 - A `pullPx` value of 35 in a `tdt.settings.v2` save is removed one time (WQ-064, D-157 d). A value of 35 that is chosen
   later stays.
+- A stored value of a wrong type, an unknown choice or a number outside the range of its slider counts as not stored: the default takes its
+  place. The other values stay.
 - `S` is changed in place and never replaced, because the engine holds this object.
 - Use a new settings key when the schema changes incompatibly.
 - **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots, the drill and downrange stay
@@ -496,7 +501,8 @@ stores nothing about it. It has eight steps, which is the maximum:
 and `Version 1.0.0 · engine 0.21.0` under **Sensors** on Advanced, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
-**File list.** The links in `index.html`, in the style sheets and in the manifest decide which files belong to the site.
+**File list.** The links in `index.html`, in the style sheets and in the manifest decide which files the phone keeps offline.
+The files of the page for instructors and of the student card get the release number too, but they are not in the list (D-185, D-186).
 Run `npm run stamp` after each change to a served file. It writes the list and a checksum of each file into `sw.js`.
 `tests/site/files.test.js` fails when the list, a link, a checksum or the number does not agree.
 
@@ -546,3 +552,67 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
 - The **REC** button and **Set downrange** have an `aria-label`.
 - Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
 - A `prefers-reduced-motion` rule stops the flash and the movements of the trainer. The pictures of How it works never move.
+
+## 11. Page for instructors
+
+`instructor.html` (D-185) shows signs for a projector in class. A laptop opens it from **About** → **Instructor page**, and it also works on
+a phone. It makes no sound, stores nothing, starts nothing on a phone and sends nothing.
+
+| View (after `#` in the address) | Content |
+|---|---|
+| `overview` | A tile for each sign, the links to the trainer and to the student card, and the keys |
+| `join` | Start the trainer: the QR code, the address and five steps |
+| `freestyle`, `lowready`, `bill` | The drill as five commands, marked **Whole room** |
+| `box`, `transitions` | The same, marked **One student at a time**, with the way to start the drill on the phone of that student |
+| `change` | Back to Freestyle: three small pictures of the phone with **Pause**, **Change drill** and 1 Freestyle |
+
+- **Class** (D-154, D-165). The signs of Low Ready and Bill Drill say that the phones of the students stay in Freestyle and that the instructor
+  gives the beep. No sign promises beeps of several phones at the same time.
+- **Words.** A row holds the key of a command and a note. The text, the icon and the color come from `js/command.js`.
+- **Pictures of `change`.** The buttons have the colors of the phone. On Pause of a timed drill the green button is **Restart**, so a white
+  ring marks the button to tap, and no color does (D-188).
+- **Address.** `trainerAddress()` takes the folder of the page itself, without the query and the part after `#`. A custom domain or a copy of
+  the site therefore needs no change. The text under the code leaves out `https://`.
+- **Address that students cannot use.** From the disk or from localhost no code shows. The page says "Students cannot use this address" and
+  what to do. An address without https shows the code with the warning that the alarms cannot work.
+- **QR code.** Byte mode, error correction level M, versions 1 to 10 (up to 213 bytes), the mask with the lowest penalty, 4 light modules on
+  every side, black on white. The public address needs version 4 (33 x 33 modules). Sideways on a projector the code with its margin is
+  up to 66% of the screen height.
+- **Keys.** Page Down, right and down show the next sign; Page Up, left and up the one before. Escape shows the overview. The keys add
+  nothing to the history. A reload keeps the sign, but it needs a connection. F5 and Shift+F5 do
+  nothing, because the button of a presenter remote that starts a slide show sends them (D-187). Ctrl+R still loads the page. **Overview**, **Previous sign** and **Next sign** do the same by mouse or finger.
+- **Letters.** The sizes are shares of the screen height, so that they do not depend on the projector. A capital letter is about 72% of
+  the letter size. The buttons and the overview are for the instructor and are smaller.
+
+| Letter size, share of the screen height | 16:9 (1920x1080, 1366x768) | 4:3 (1024x768) |
+|---|---|---|
+| Command | 8% | 6.6% |
+| Step of `join` | 6% | 4.5% |
+| Note beside a command, sentence at the bottom | 4% | 3.8% |
+| Note below a step | 3.8% | 3.5% |
+| Address, in two lines | 4.6% | 3.7% |
+
+- **Fit.** Nothing scrolls at these sizes and on a phone held sideways. Upright, the steps under the code can need a scroll.
+- **Load.** The page shows its signs only when every script is there and of the same release; else it says that it did not load completely.
+- **Offline.** The worker does not keep this page. It comes from the network, also on a computer that has the worker. Once open, the
+  signs need no connection. A reload and the student card need one; the overview and the class guide say so. A phone that has the trainer loads nothing more because of it.
+
+## 12. Student card
+
+`card.html` (D-186) is one page to print for each student. **Student card** on the overview of the page for instructors opens it, and
+**Print** opens the print window of the browser. It stores nothing and sends nothing.
+
+- **Contents.** The QR code and the address, the first six steps, four rules, the commands with their colors and sounds, the actions of
+  Pause, practice at home, and help for problems. The four rules are those of the trainer. They do not replace the rules for firearms that
+  an instructor teaches.
+- **Class** (D-154, D-165). The card says that the instructor gives the beep in class and that the phone gives it at home.
+- **Words.** The commands come from `js/command.js`. Each name in `<b>` and each name in capitals must be on a screen of the trainer.
+  `tests/browser/names.test.js` checks this for the card and for `docs/CLASS_USE.md`.
+- **Paper.** The card is 186 mm wide and at most 252 mm high, so it fits on A4 and on US Letter with margins of 10 mm. The letters are
+  10 pt. The height also holds with letters 8% larger (D-178).
+- **Gray print.** Each command has an icon, and the name of its color stands beside it. The two alarms have an outline and no filled
+  background. The colors are printed also when the background graphics are off in the print window (`print-color-adjust`). This was
+  checked in Chromium only.
+- **Address.** `js/address.js` gives the code and the address, as on the sign `join`. From the disk or from localhost the card has no code
+  and shows the warning.
+- **Screen.** The card shows as a white sheet, and on a narrow screen in one column.
