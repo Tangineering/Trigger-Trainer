@@ -1,45 +1,17 @@
 // The page for the instructor (instructor.html, D-185): the QR code as a phone sees it, the address, the signs, the keys, the sizes.
 // tests/site/qr.test.js checks the QR code itself.
-const fs = require('fs'), path = require('path'), jsQR = require('jsqr');
+const path = require('path');
 const { test, check, at } = require('../lib/page.js');
 const { audit, SIZES } = require('../lib/audit.js');
 const { withFonts } = require('../lib/fonts.js');
 const { ROOT } = require('../lib/server.js');
 const { release } = require('../lib/site.js');
-const I = at.instructor, PUBLIC = 'https://tangineering.github.io/Trigger-Trainer/';
+const { PUBLIC, openAt, view, becomes, scan: scanQr } = require('../lib/public.js');
+const I = at.instructor, scan = (p, style) => scanQr(p, I.qr, style);
 const VIEWS = ['overview', 'join', 'freestyle', 'lowready', 'bill', 'box', 'transitions', 'change'];
 const SCREENS = [[1920, 1080], [1366, 768], [1024, 768]];
 
-/** Opens the page at an address of the internet; the answers come from the folder of the site, and nothing leaves the computer. */
-async function openAt(p, address, view = '') {
-  const dir = new URL('./', address);
-  p.asked = [];
-  await p.ctx.route(u => u.origin === dir.origin, async route => {
-    const u = new URL(route.request().url()), f = path.join(ROOT, u.pathname.slice(dir.pathname.length) || 'index.html'); p.asked.push(u.href);
-    if (!u.pathname.startsWith(dir.pathname) || !fs.existsSync(f)) return route.fulfill({ status: 404 });
-    return route.fulfill({ path: f });
-  });
-  await p.page.goto(address + (view && '#' + view));
-}
-/** true when the view is `name`; a link changes it a moment after the click. */
-const becomes = async (p, name) => { for (let i = 0; i < 100; i++) { if (await view(p) === name) return true; await p.page.waitForTimeout(10); } return false; };
-const view = p => p.page.$eval(I.app, e => e.dataset.view);
 const goTo = (p, name) => p.page.evaluate(n => new Promise(ok => { if (location.hash === '#' + n) return ok(); addEventListener('hashchange', () => ok(), { once: true }); location.hash = n; }), name);      // the listener of the page comes first
-/** What a camera reads: the pixels of the screen, after `style` was put on the QR code. */
-async function scan(p, style = '') {
-  await p.page.$eval(I.qr, (e, s) => { e.style.cssText = s; }, style);
-  const png = (await p.page.screenshot()).toString('base64');
-  const [data, w, h] = await p.page.evaluate(async png => {
-    const m = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), c = Object.assign(document.createElement('canvas'), { width: m.width, height: m.height }).getContext('2d');
-    c.drawImage(m, 0, 0); const d = c.getImageData(0, 0, m.width, m.height).data; let s = ''; for (let i = 0; i < d.length; i += 4) s += String.fromCharCode(d[i], d[i + 1], d[i + 2]); return [btoa(s), m.width, m.height];
-  }, png);
-  const rgb = Buffer.from(data, 'base64'), rgba = new Uint8ClampedArray(w * h * 4).fill(255);
-  for (let i = 0; i < w * h; i++) rgba.set(rgb.subarray(i * 3, i * 3 + 3), i * 4);
-  const got = jsQR(rgba, w, h, { inversionAttempts: 'dontInvert' });
-  await p.page.$eval(I.qr, e => { e.style.cssText = ''; });
-  return got && got.data;
-}
-
 for (const size of [...SCREENS, [852, 340], [390, 700]]) test(`scan at ${size.join('x')}`, { size }, async p => {
   await openAt(p, PUBLIC + 'instructor.html', 'join');
   check('the whole screen, as it is', await scan(p) === PUBLIC, await scan(p));
@@ -107,7 +79,7 @@ test('the words', async p => {
 test('nothing leaves the page', async p => {
   await openAt(p, PUBLIC + 'instructor.html'); for (const id of VIEWS) await goTo(p, id);
   const files = p.asked.map(u => new URL(u).pathname.replace('/Trigger-Trainer/', '')).filter(f => f !== 'favicon.ico').sort();
-  check('it loads its own few files, and nothing of the engine or the sound', files.join() === ['css/base.css', 'css/instructor.css', 'icon.svg', 'instructor.html', 'js/command.js', 'js/drills.js', 'js/icons.js', 'js/instructor.js', 'js/qr.js'].filter(f => f !== 'icon.svg' || files.includes(f)).join(), files);
+  check('it loads its own few files, and nothing of the engine or the sound', files.join() === ['css/base.css', 'css/instructor.css', 'icon.svg', 'instructor.html', 'js/address.js', 'js/command.js', 'js/drills.js', 'js/icons.js', 'js/instructor.js', 'js/qr.js'].filter(f => f !== 'icon.svg' || files.includes(f)).join(), files);
   check('it stores nothing and starts no worker', await p.page.evaluate(async () => !localStorage.length && !(await navigator.serviceWorker?.getRegistrations?.() || []).length));
   await p.ctx.unroute(() => true).catch(() => {}); await p.ctx.setOffline(true); await goTo(p, 'join'); check('once it is open it needs no connection', await scan(p) === PUBLIC); await p.ctx.setOffline(false);
 });
@@ -121,7 +93,7 @@ test('a script is missing', { site: () => ({}) }, async p => {
 test('with the worker', { site: () => ({ root: release('1.0.0') }), real: true, serviceWorkers: 'allow' }, async p => {
   check('the worker controls the trainer', await p.workerControls());
   const cached = await p.page.evaluate(async () => (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).map(q => new URL(q.url).pathname)))).flat());
-  check('it holds the trainer and no file that only this page needs', cached.includes('/js/command.js') && !cached.some(f => /instructor|qr\.js/.test(f)), cached);
+  check('it holds the trainer and no file that only this page needs', cached.includes('/js/command.js') && !cached.some(f => /instructor|card|address|qr\.js/.test(f)), cached);
   const here = () => p.page.$eval('html', e => e.dataset.release);
   await p.page.goto(p.base + 'instructor.html#bill'); check('the page works under the worker', await view(p) === 'bill' && await here() === '1.0.0');
   p.site.root = release('1.1.0'); await p.page.goto(p.base + 'instructor.html?2#box'); check('after an update it is the new page with its new files', await view(p) === 'box' && await here() === '1.1.0', await here());

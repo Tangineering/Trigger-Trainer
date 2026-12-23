@@ -15,7 +15,7 @@ test('this repository', () => {
   check('package.json has the same number', JSON.parse(read('package.json')).version === r.release);
   check('the worker file is not in its own list', !r.files.includes('sw.js'));
   const only = r.files.filter(f => !r.offline.includes(f)).join();
-  check('the phone keeps every file offline except those of the page for instructors (D-185)', only === 'css/instructor.css,instructor.html,js/instructor.js,js/qr.js' && !/instructor|qr\.js/.test(read('sw.js').split('const FILES')[1].split('};')[0]), only);
+  check('the phone keeps every file offline except those of the pages for instructors (D-185, D-186)', only === 'card.html,css/card.css,css/instructor.css,instructor.html,js/address.js,js/card.js,js/instructor.js,js/qr.js' && !/instructor|card|address|qr\.js/.test(read('sw.js').split('const FILES')[1].split('};')[0]), only);
 });
 
 test('the check finds', () => {

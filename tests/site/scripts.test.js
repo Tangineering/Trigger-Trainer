@@ -6,7 +6,7 @@ const { ROOT } = require('../lib/server.js');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const list = text => text.replace(/=\s*\{\}/g, '').split(',').map(x => x.trim()).filter(Boolean);
 
-for (const [page, least, names] of [['index.html', 18, 60], ['instructor.html', 5, 15]]) test(`names of ${page}`, () => {
+for (const [page, least, names] of [['index.html', 18, 60], ['instructor.html', 6, 15], ['card.html', 7, 15]]) test(`names of ${page}`, () => {
   const files = [...read(page).matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1]);
   const given = new Map(), late = [], unused = [], unknown = [], twice = [], text = new Map(files.map(f => [f, read(f).replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '')]));
   for (const [f, s] of text) {

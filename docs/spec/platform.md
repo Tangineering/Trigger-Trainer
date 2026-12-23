@@ -100,6 +100,18 @@ The function exists on Android. However, nobody has felt the shot vibration on a
 Ricky, 2026-10-24). WQ-023 Android Shot Vibration covers the cause. Until it is closed, no text on the page promises a
 vibration.
 
+To check it, set **Values on the trainer** to **On** (Settings → **Advanced** → **Sensors**). The readout then has the line
+`vib: <result> (pattern <ms>)` for the last request of the page. Read it directly after a shot, whose pattern is `45`, because an alarm
+asks for a longer pattern.
+
+| Result | Meaning |
+|---|---|
+| `vib: true` | Chrome accepted the request. If nothing was felt, a setting of the phone stopped it: touch or haptic vibration, Do not disturb, or the battery saver |
+| `vib: false` | Chrome refused it, for example because the page had no tap yet or was not in the foreground |
+| `vib: n/a` | The browser has no vibration, as on every iPhone |
+| `vib: threw` | The call gave an error |
+| `vib: -` | The page has not asked yet |
+
 ## 8. Platform detection
 
 Behavior uses feature checks, never the platform (D-53). Android Chrome also provides

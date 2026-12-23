@@ -2,7 +2,7 @@
 // reload, which some presenter remotes send, keeps it. The page makes no sound and starts nothing on a phone.
 (TT => {
 'use strict';
-const { DRILL_MODES, COMMANDS, stepText, icon, qr, qrSvg } = TT;
+const { DRILL_MODES, COMMANDS, stepText, icon, addressParts } = TT;
 const $ = id => document.getElementById(id);
 
 /* The signs in the order of a class. who: how the drill runs in a class (D-165). Each row of `rows` is [command, note]; the words, the
@@ -25,34 +25,14 @@ const VIEWS = ['overview', 'join', ...Object.keys(SIGNS), 'change'];
 const drill = id => DRILL_MODES.find(m => m.id === id), number = m => DRILL_MODES.indexOf(m) + 1, label = m => `${number(m)} ${m.name}`;
 const badge = m => `<span class="num">${number(m)}</span>`;
 
-/* ======================= the address of the trainer ======================= */
-/** What the students open: the folder of this page, so that another domain or a copy of the site needs no change.
- *  { url, text: for people, problem: '' | 'local' (no phone can open it) | 'http' (phones give no motion data there) } */
-function trainerAddress(here) {
-  const dir = new URL('./', here), url = dir.protocol === 'file:' ? dir.href : dir.origin + dir.pathname, host = dir.hostname;
-  const local = !/^https?:$/.test(dir.protocol) || /^(localhost|.*\.localhost|127\.[\d.]+|0\.0\.0\.0|\[::1?\])$/.test(host);
-  return { url, text: url.replace(/^https:\/\//, ''), problem: local ? 'local' : dir.protocol === 'http:' ? 'http' : '' };
-}
-const PROBLEMS = {
-  local: ['Students cannot use this address', 'This page runs on your computer only. Open the trainer from the internet, then About, Instructor page.'],
-  http: ['The alarms cannot work', 'Phones give motion data only to an address with https.'],
-};
-/** The address in pieces that stay on one line; --n = the letters of the longest one, for the size of the letters. */
-function addressHtml({ text }) {
-  const parts = text.match(/[^/]*\/+|[^/]+/g), safe = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<p id="address" style="--n:${Math.max(...parts.map(s => s.length))}">${parts.map(s => `<span>${safe(s)}</span>`).join('<wbr>')}</p>`;
-}
-
 /* ======================= the views ======================= */
 const step = (n, text, note) => `<li><i>${n}</i><div><b>${text}</b><span>${note}</span></div></li>`;
 function join() {
-  const to = trainerAddress(location.href), code = to.problem === 'local' ? null : qr(to.url);
-  const [head, text] = PROBLEMS[to.problem] || (code ? [] : ['No QR code', 'The address is too long. Type it on the phone.']);
-  const note = head ? `<div id="problem" role="alert">${icon('alert')}<div><b>${head}</b><span>${text}</span></div></div>` : '';
+  const { code, problem, address } = addressParts();
   return { title: 'Start the trainer', tag: '', foot: 'Dry, phone-only practice. Never with a real firearm.', view: `<div id="join"><ol>
     ${step(1, 'Scan the QR code', 'With the camera of the phone')}${step(2, 'Tap your hand', 'Left hand or Right hand')}${step(3, 'Hold Test sound', 'Loud: keep the phone from your ears')}
     ${step(4, 'Tap Start', `Drill: ${label(drill('freestyle'))}. iPhone: tap Allow`)}${step(5, 'Turn the phone sideways', 'The screen faces your trigger finger')}</ol>
-    <div id="scan">${code ? `<div id="qr" role="img" aria-label="QR code of the trainer">${qrSvg(code)}</div>` : ''}${note}${addressHtml(to)}</div></div>` };
+    <div id="scan">${code && `<div id="qr" role="img" aria-label="QR code of the trainer">${code}</div>`}${problem}${address}</div></div>` };
 }
 function sign(id) {
   const m = drill(id), s = SIGNS[id];
@@ -107,6 +87,6 @@ function showInstructorPage() {
   show();
 }
 
-Object.assign(TT, { trainerAddress, showInstructorPage });
+Object.assign(TT, { showInstructorPage });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/instructor.js'] = '1.0.0';   // written by scripts/stamp.js

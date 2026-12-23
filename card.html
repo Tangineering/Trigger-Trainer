@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-release="1.0.0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>Student card - Trigger Discipline Trainer</title>
+<link rel="icon" href="icon.svg?v=1.0.0" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css?v=1.0.0">
+<link rel="stylesheet" href="css/card.css?v=1.0.0">
+</head>
+<!-- The student card (D-186): one page to print, on A4 and on US Letter. js/card.js adds the QR code, the address, the picture and the
+     commands with their colors. In this file <b> marks a name on the screen of the phone, and tests/browser/names.test.js checks each one. -->
+<body class="page">
+<header id="bar"><a class="btn" id="toSigns" href="instructor.html">Instructor page</a>
+  <p>One page, A4 or US Letter. Print it at 100%.</p><button class="btn go" id="print" type="button">Print</button></header>
+<p id="load" role="alert">The page did not load completely. Check the connection, then load it again.</p>
+<main id="card" hidden>
+  <header id="top">
+    <div><h1>Trigger Discipline Trainer</h1>
+      <p id="lead">Your phone is the side of a pistol. Learn when your finger may leave the frame.</p><div id="where"></div></div>
+    <div id="qr" role="img" aria-label="QR code of the trainer"></div>
+  </header>
+  <section id="start"><h2>Start</h2>
+    <ol>
+      <li>Scan the QR code, or type the address.</li>
+      <li>Tap <b>Left hand</b> or <b>Right hand</b>.</li>
+      <li>Hold <b>Test sound</b> and set the volume. It is loud: keep the phone away from your ears.</li>
+      <li>Tap <b>Start</b>. iPhone: tap <b>Allow</b>.</li>
+      <li>Turn the phone sideways. The screen faces your trigger finger.</li>
+      <li>Point the muzzle end at the targets. Tap <b>Set downrange</b>.</li>
+    </ol></section>
+  <section id="rules"><h2>Four rules</h2>
+    <ol>
+      <li>Finger flat on the frame before you move.</li>
+      <li>Finger off the frame? Hold the phone still.</li>
+      <li>Press straight back. Then finger on the frame.</li>
+      <li>Keep the muzzle toward the targets.</li>
+    </ol>
+    <div id="hold" aria-hidden="true"></div></section>
+  <section id="says"><h2>Do what the top bar says</h2>
+    <ul>
+      <li data-command="place"><p><strong>Gray.</strong> The phone waits. Lay your finger flat on the frame.</p></li>
+      <li data-command="safe"><p><strong>Green, two rising tones.</strong> You may move, turn and walk.</p></li>
+      <li data-command="off"><p><strong>Amber.</strong> Your finger is off the frame. Do not move.</p></li>
+      <li data-command="trigger"><p><strong>Blue.</strong> Slide your fingertip to the dashed line. Click: a shot.</p></li>
+      <li data-command="alarm"><p><strong>Red, fast high beeps.</strong> You moved, or touched the trigger before the frame. Put your finger on the frame.</p></li>
+      <li data-command="turn"><p><strong>Red, slow low wail.</strong> You turned too far from the targets. Turn back, with your finger on the frame.</p></li>
+    </ul></section>
+  <section id="pause"><h2>Pause, restart, change drill</h2>
+    <p>With your other hand, tap <b>Pause</b>. Then tap:</p>
+    <ul>
+      <li><b>Resume</b> to go on (only in <b>Freestyle</b>)</li>
+      <li><b>Restart</b> to start the drill again</li>
+      <li><b>Change drill</b>, then the drill that you want</li>
+      <li><b>Finish</b> to see your result</li>
+      <li><b>Next student</b> for another person</li>
+    </ul></section>
+  <section id="home"><h2>Practice at home</h2>
+    <p>In class, stay in <b>Freestyle</b>. The instructor gives the beep. At home, your own phone gives it:</p>
+    <ul>
+      <li><b>Low Ready</b>: raise, fire two, lower. Five times.</li>
+      <li><b>Bill Drill</b>: six fast shots.</li>
+      <li><b>Box Drill</b>: shoot and walk round four spots.</li>
+      <li><b>Transitions</b>: two shots at each target.</li>
+    </ul>
+    <p>One beep: fire. Three short beeps: lower, or walk on. Tap <b>How</b> beside a drill to see its steps.</p></section>
+  <section id="help"><h2>Does it not work?</h2>
+    <ul>
+      <li><b>TAP FOR SOUND</b>, or no sound: tap the screen. Turn the volume of the phone up. iPhone: turn Silent mode off.</li>
+      <li><b>DEMO: NO ALARMS</b>: tap <b>No motion data</b> and do the steps. If the page says <b>The volume is 0</b>, tap <b>Pause</b>, <b>Settings</b>.</li>
+      <li>The screen does not turn: switch off the rotation lock of the phone.</li>
+      <li>The finger is on the frame, and the alarm goes on: lift the finger, then lay it down flat.</li>
+    </ul></section>
+  <footer>Dry, phone-only practice. Never with a real firearm. Use it with a qualified instructor.</footer>
+</main>
+<script src="engine/settings.js?v=1.0.0"></script>
+<script src="engine/geometry.js?v=1.0.0"></script>
+<script src="js/drill-art.js?v=1.0.0"></script>
+<script src="js/drills.js?v=1.0.0"></script>
+<script src="js/icons.js?v=1.0.0"></script>
+<script src="js/command.js?v=1.0.0"></script>
+<script src="js/qr.js?v=1.0.0"></script>
+<script src="js/address.js?v=1.0.0"></script>
+<script src="js/card.js?v=1.0.0"></script>
+<script>
+// Only with every script here, whole and of this release; else the message above stays.
+if ([...document.querySelectorAll('script[src$="?v=' + document.documentElement.dataset.release + '"]')].every(s =>
+  (window.TDT_LOADED || {})[s.getAttribute('src').split('?')[0]] === document.documentElement.dataset.release)) TT.showCard();
+</script>
+</body>
+</html>

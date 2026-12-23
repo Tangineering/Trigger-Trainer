@@ -41,6 +41,9 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 - **Instructor page** for a projector in class: a QR code to the trainer, and one large sign for each drill in the words of the trainer. Open it
   from **About**. A presenter remote changes the signs.
+- **Student card**: one page to print for each student, on A4 or US Letter. It has the QR code, four rules, the commands with their colors and
+  sounds, the way to pause, restart and change drill, and the drills for practice at home. Open it from **Instructor page**.
+- The class notes are now a guide for the instructor. It starts with a table: what the student says or sees, and what to do.
 
 ### Changed
 - Settings has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on each

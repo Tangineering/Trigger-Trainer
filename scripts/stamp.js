@@ -11,7 +11,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const LINK = /(<(?:script|link|img)\b[^>]*?\s(?:src|href)=")([^"]+)(")/g, CSS_URL = /(url\(\s*["']?)([^"')]+)(["']?\s*\))/g;
 const NUMBER = /^\d+\.\d+\.\d+$/, TEXT = /\.(html|js|css|svg|webmanifest|json)$/;
 const NOT_SERVED = new Set(['docs', 'tests', 'scripts', 'node_modules', 'test-results', 'qr']);
-const PAGES = ['instructor.html'];
+const PAGES = ['instructor.html', 'card.html'];
 const isLocal = u => !/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(u);
 const plain = u => u.split(/[?#]/)[0];
 

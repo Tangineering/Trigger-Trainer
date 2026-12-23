@@ -1,7 +1,7 @@
 # Page: screens, sound, settings and storage
 
 This document describes the page (`index.html`, `css/`, `js/`) and `sw.js`. The page holds no decision about the training;
-those are in the engine. Section 11 describes the page for instructors. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
+those are in the engine. Section 11 describes the page for instructors, and section 12 the student card. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
 
 ## 1. Screens
 
@@ -195,6 +195,8 @@ Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the 
   | `first` | The trigger before the frame (D-149) | Finger on the frame first, then the trigger. | Trigger before the frame (only when there was one) |
 - **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
 - **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Set shots and target to 0** and **Next student** set it again.
+- **Details** of the session show the time, the shots of each grade, the most common miss, the average movement, the steadiest shot and the
+  alarms by kind. A shot during an alarm counts as a shot and has no grade.
 - **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
 
 ## 2. Trainer
@@ -500,7 +502,7 @@ and `Version 1.0.0 · engine 0.21.0` under **Sensors** on Advanced, with " · of
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
 **File list.** The links in `index.html`, in the style sheets and in the manifest decide which files the phone keeps offline.
-The files of the page for instructors get the release number too, but they are not in the list (D-185).
+The files of the page for instructors and of the student card get the release number too, but they are not in the list (D-185, D-186).
 Run `npm run stamp` after each change to a served file. It writes the list and a checksum of each file into `sw.js`.
 `tests/site/files.test.js` fails when the list, a link, a checksum or the number does not agree.
 
@@ -558,7 +560,7 @@ a phone. It makes no sound, stores nothing, starts nothing on a phone and sends 
 
 | View (after `#` in the address) | Content |
 |---|---|
-| `overview` | A tile for each sign, the link to the trainer, and the keys |
+| `overview` | A tile for each sign, the links to the trainer and to the student card, and the keys |
 | `join` | Start the trainer: the QR code, the address and five steps |
 | `freestyle`, `lowready`, `bill` | The drill as five commands, marked **Whole room** |
 | `box`, `transitions` | The same, marked **One student at a time**, with the way to start the drill on the phone of that student |
@@ -591,3 +593,23 @@ a phone. It makes no sound, stores nothing, starts nothing on a phone and sends 
 - **Load.** The page shows its signs only when every script is there and of the same release; else it says that it did not load completely.
 - **Offline.** The worker does not keep this page. It comes from the network, also on a computer that has the worker. Once open, it
   needs no connection. A phone that has the trainer loads nothing more because of it.
+
+## 12. Student card
+
+`card.html` (D-186) is one page to print for each student. **Student card** on the overview of the page for instructors opens it, and
+**Print** opens the print window of the browser. It stores nothing and sends nothing.
+
+- **Contents.** The QR code and the address, the first six steps, four rules, the commands with their colors and sounds, the actions of
+  Pause, practice at home, and help for problems. The four rules are those of the trainer. They do not replace the rules for firearms that
+  an instructor teaches.
+- **Class** (D-154, D-165). The card says that the instructor gives the beep in class and that the phone gives it at home.
+- **Words.** The commands come from `js/command.js`. Each name in `<b>` and each name in capitals must be on a screen of the trainer.
+  `tests/browser/names.test.js` checks this for the card and for `docs/CLASS_USE.md`.
+- **Paper.** The card is 186 mm wide and at most 252 mm high, so it fits on A4 and on US Letter with margins of 10 mm. The letters are
+  10 pt. The height also holds with letters 8% larger (D-178).
+- **Gray print.** Each command has an icon, and the name of its color stands beside it. The two alarms have an outline and no filled
+  background. The colors are printed also when the background graphics are off in the print window (`print-color-adjust`). This was
+  checked in Chromium only.
+- **Address.** `js/address.js` gives the code and the address, as on the sign `join`. From the disk or from localhost the card has no code
+  and shows the warning.
+- **Screen.** The card shows as a white sheet, and on a narrow screen in one column.

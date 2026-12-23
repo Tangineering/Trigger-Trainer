@@ -34,7 +34,7 @@ releases on one day need no suffix. Tags up to `v0.18.1` carry the engine versio
 
 Run `npm run stamp` after each change to a served file, and commit the result. The command reads the links in `index.html`.
 It then writes the release number into each link and the list of files with their checksums into `sw.js`. To add a file,
-link it and run the command. The files of `instructor.html` get the number too, but they are not in the list of `sw.js` (D-185). If two branches changed the list, merge the other files, then run the command again.
+link it and run the command. The files of `instructor.html` and `card.html` get the number too, but they are not in the list of `sw.js` (D-185, D-186). If two branches changed the list, merge the other files, then run the command again.
 
 ## 4. Release
 

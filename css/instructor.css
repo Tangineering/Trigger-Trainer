@@ -17,7 +17,7 @@ h1 .num { font-size: .78em; }
 .page #tag { font-size: max(16px, min(calc(4 * var(--u)), 2.7vw)); font-weight: 650; } #tag:empty { display: none; }
 nav { grid-area: nav; display: flex; gap: 8px; }
 .page #app a.btn { box-sizing: border-box; min-width: 52px; text-decoration: none; }
-a[aria-disabled] { opacity: .35; } [data-view=overview] #toOverview { visibility: hidden; }
+a[aria-disabled] { opacity: .35; } [data-view=overview] #toOverview, #app:not([data-view=overview]) #toCard { display: none; }
 a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #view { grid-area: view; display: grid; min-width: 0; min-height: 0; }
 #foot { grid-area: foot; font-size: var(--note); line-height: 1.15; padding: var(--gap) 0 .12em; border-top: 2px solid var(--line); }
@@ -74,7 +74,7 @@ ol, ul { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 420px) { .page #app .btn { min-height: 48px; } body.page { --gap: 5px; } #join { --w: min(calc(68 * var(--u)), 38vw); } #qr { flex: none; height: calc(48 * var(--u)); } }
 @media (max-height: 420px), (orientation: portrait) { #keys, .mini u { display: none; } .mini i { font-size: 16px; } }      /* a phone has no keys */
 @media (orientation: portrait) {                       /* a phone: one column, the buttons at the thumb */
-  .page #app { grid-template: "head" auto "view" 1fr "foot" auto "nav" auto / minmax(0, 1fr); } nav .btn { flex: 1; }
+  .page #app { grid-template: "head" auto "view" 1fr "foot" auto "nav" auto / minmax(0, 1fr); } nav .btn { flex: 1; } #toCard { flex: 2.4; }
   body.page { --title: 32px; --note: 16px; }
   #join { grid-template-columns: minmax(0, 1fr); --w: min(100%, 250px); } #scan { order: -1; align-items: center; } #qr { flex: none; width: 250px; height: 250px; } #join li { padding: 5px 0; }
   .page #address { font-size: 18px; } #join b { font-size: 21px; } #join li i { font-size: 18px; }

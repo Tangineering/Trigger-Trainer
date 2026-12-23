@@ -6,7 +6,8 @@ module.exports = {
     volume: '#startOv input[data-k="volume"]', warning: '.loud', note: '#startNote', version: '#versionLine', update: '#updateNote', updateNow: '#updateBtn',
     title: '#startTitle', safety: '#safetyLine', left: '#handLeft', right: '#handRight', about: '#aboutBtn', links: '#startLinks a' },
   about: { ov: '#aboutOv', back: '#aboutBack', release: '#aboutVersion', disclaimer: '#disclaimer', privacy: '#privacy', links: '#about a[target]', instructor: '#instructorLink' },
-  instructor: { app: '#app', title: '#title', qr: '#qr', address: '#address', problem: '#problem', rows: '#sign li', tiles: '#tiles a[href^="#"]', overview: '#toOverview', previous: '#toPrevious', next: '#toNext', trainer: '#toTrainer' },      // instructor.html
+  instructor: { app: '#app', title: '#title', qr: '#qr', address: '#address', problem: '#problem', rows: '#sign li', tiles: '#tiles a[href^="#"]', overview: '#toOverview', previous: '#toPrevious', next: '#toNext', trainer: '#toTrainer', card: '#toCard' },      // instructor.html
+  card: { card: '#card', qr: '#qr', address: '#address', problem: '#problem', print: '#print', signs: '#toSigns', chips: '.chip', bar: '#bar', load: '#load' },      // card.html
   trainer: { stage: '#stage', dial: '#dial', pause: '#pauseBtn', downrange: '#downrangeBtn', motionFix: '#motionFixBtn', rec: '#recPill', command: '#commandText', region: '#command', info: '#infoText', panel: '#panel',
     debug: '#debug', frame: '#restZone', trigger: '#trigZone', blade: '#blade', breakMark: '#breakMark', guard: '#guardBar', flash: '#flash' },
   pause: { ov: '#pauseOv', info: '#pauseInfo', change: '#pauseChange', restart: '#pauseRestart', finish: '#pauseFinish', next: '#pauseNext', resume: '#pauseResume', how: '#pauseHow',

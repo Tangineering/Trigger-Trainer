@@ -1,268 +1,263 @@
-# Using the Trainer in Class
+# Class Guide for the Instructor
 
-## Before class
-- Tell students what it is: A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).
-- Open the **Instructor page** on the laptop for the projector: on the start screen of the trainer tap **About**, then **Instructor page**. See
-  "Signs for the projector" below.
-- Check volume on a demo phone: hold **Test sound** on the start screen (also in Settings). iPhones: Silent mode off.
-- Have students hold **Test sound** and turn their volume down before starting; the alarms are loud. Do not go down to 0: the
-  trainer then shows DEMO: NO ALARMS.
-- **Settings** has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on
-  each shot**. Everything else is for you, on **Advanced**.
-- For a looser or stricter class, use **Settings → Movement alarm sensitivity**. **Low** lets the phone move more before the alarm sounds, and **High** lets it move less. They set the first three sliders of **Advanced → Alarm limits** to fixed values (Low 32.5 °/s, 1.95 m/s², 6.5°; Default 25 °/s, 1.5 m/s², 5°; High 17.5 °/s, 1.05 m/s², 3.5°). When you move one of these sliders, Settings shows **Custom**.
-- For a tighter 180 rule, use **Settings → Advanced → 180 rule → Limit**. Try your values on a demo phone and tell the students the same
-  numbers.
-- To help one student, open **Settings** and look at the title bar. "Changed in Advanced" means that this phone does not have the normal
-  settings. **Advanced → Restore defaults** brings them back; it asks first.
-- A phone keeps only the settings that were changed on it; every other setting follows the current version of the page.
-  **Restore defaults** removes all changes on that phone, also the hand and the volume; the shots and downrange stay.
-- WQ-046: the public page follows the `release` branch; `main` is the development branch. Work merged to `main` reaches
-  students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
+This guide tells the instructor how to use the trainer in a class. Section 1 gives the answer when a student needs help.
+Words in bold are the words on the screen. The trainer is a dry, phone-only aid. It does not replace an instructor.
+Never use it with a real firearm.
 
-## Signs for the projector
-The Instructor page shows a QR code and one large sign for each drill. It uses the words of the trainer and makes no sound.
+## 1. A student needs help
 
-1. Open the page before class, while the laptop has a connection. After that it needs none. Set the browser to full screen (F11 on Windows).
-2. Show **Start the trainer**. Students scan the QR code and follow the five steps. Scan it yourself from the back of the room first.
-3. Go to the next sign with Page Down, an arrow key or a presenter remote. Esc shows the overview.
+Read the large command at the top of the phone first. Then read the text under the muzzle. Find the words in this section.
+
+### 1.1 The alarm sounds
+
+| The student says or sees | Do this |
+|---|---|
+| **FINGER ON THE FRAME** on red, fast high beeps | Say: "Finger flat on the frame." The beeps stop. |
+| **Lift your finger. Then lay it on the frame.** | The finger slid from the trigger. Say: "Lift the finger. Lay it down flat." |
+| **POINT DOWNRANGE** on red, slow low wail | Say: "Muzzle to the targets. Finger on the frame." |
+| The wail sounds, but the muzzle points at the targets | Point at the targets. Hold **Downrange set** until it reads **Set again**. Put the finger on the frame. |
+| "The alarm sounds too often" | Set **Movement alarm sensitivity** to **Low** in **Settings**. |
+
+### 1.2 No sound
+
+| The student says or sees | Do this |
+|---|---|
+| **TAP FOR SOUND** | Tap the screen. |
+| **The volume is 0** | Tap **Pause**, then **Settings**. Move **Volume** up. |
+| "I hear nothing" | Turn the volume of the phone up. iPhone: turn Silent mode off. Then hold **Test sound** in **Settings**. |
+
+### 1.3 No alarms
+
+| The student says or sees | Do this |
+|---|---|
+| **DEMO: NO ALARMS** | Tap **No motion data** under the muzzle. Do the steps on the page. If the text says **The volume is 0**, raise the volume. |
+| **Motion access is off**, **No motion data** or **Motion data stopped**, on an iPhone | Close Safari completely. Open the link again. Tap **Start**, then **Allow**. |
+| The same on an Android phone | Tap **⋮**, **Site controls**, **Permissions**. Allow **Motion sensors**. Tap **Reload**, then **Start**. |
+| **Motion data is here** | Tap **Train**. |
+| **No rotation data** | Use another phone. This one may have no gyroscope. |
+| **Not graded** | The shot had no motion data. Do the steps for **DEMO: NO ALARMS**. |
+
+### 1.4 The drill does not run
+
+| The student says or sees | Do this |
+|---|---|
+| A student phone gives start beeps in class | Tap **Pause**, **Change drill**, **Freestyle**. |
+| **WAIT FOR THE BEEP**, but no beep comes | Keep the finger flat on the frame. The beep comes after 1 to 5 seconds. |
+| "I fired, but the three beeps do not come" | Fire a second shot. Then keep the finger flat on the frame. |
+| **Cancelled. Start again.** or **Cancelled. New run.** | The phone was upright, or the page was in the background. Put the finger on the frame. A new run starts. |
+| "I cannot find **Resume**" | A timed drill has none. Tap **Restart**. |
+| "How do I stop or change the drill?" | Tap **Pause**. Then tap **Finish** or **Change drill**. |
+
+### 1.5 The screen is wrong
+
+| The student says or sees | Do this |
+|---|---|
+| **Turn the phone sideways** | Turn the phone. If the screen does not turn, switch off the rotation lock. The page shows how. |
+| **LIFT EXTRA FINGER** | Lift the second finger. Only one finger touches the frame or the trigger. |
+| **Lift the other fingers. Tap Start with one finger.** | Do what the text says. |
+| The muzzle is on the wrong side | Tap **Pause**, **Settings**. Tap the other **Shooting hand**. |
+| **Changed in Advanced** in **Settings** | This phone has other limits. Tap **Advanced**, **Restore defaults**, **Yes, restore**. |
+| The flash disturbs the student | In **Settings**, set **Screen flash on each shot** to **Off**. |
+| "There is no **Set downrange** button" | **Low Ready** and **Transitions** do not need it and do not show it. |
+| **The page did not load completely** | Check the connection. Tap **Reload**. |
+
+## 2. Prepare at home
+
+1. Open the trainer on your own phone and on the laptop for the class.
+2. On the start screen, tap **About**, then **Instructor page**.
+3. Tap **Student card**, then **Print**. Print one card for each student, on A4 or US Letter.
+4. Scan the QR code on one printed card. The trainer must open.
+5. Do each drill of the class once on your phone.
+6. If the room is large, connect a speaker to your phone. Check that the start beep comes from the speaker.
+7. Set your phone so that no call comes in. A call can stop the sound of the page.
+
+Before the class starts, do these steps in the room:
+
+1. Open the **Instructor page** while the laptop has a connection. After that it needs none.
+2. Set the browser to full screen (F11 on Windows).
+3. Show **Start the trainer**. Scan the code from the back of the room.
+4. Press Page Down, an arrow key or the presenter remote for the next sign. Press Esc for the **Overview**.
+
+If the page says **Students cannot use this address**, open it from the public address and not from a file.
 
 | Sign | Use |
 |---|---|
 | **Start the trainer** | QR code, address and the first five steps |
 | **Freestyle** | The five commands that every student needs first |
-| **Low Ready**, **Bill Drill** | The whole room. The students stay in Freestyle, and your phone gives the beep |
+| **Low Ready**, **Bill Drill** | The whole room. The students stay in **Freestyle**, and your phone gives the beep |
 | **Box Drill**, **Transitions** | One student at a time, with the drill on the phone of that student |
 | **Back to Freestyle** | For a phone that is in another drill |
 
-If the page says "Students cannot use this address", it was opened from a file on the laptop. Open it from the public address.
+## 3. The first 5 minutes
 
-## Student setup (about 1 minute)
-1. Open the link, tap **Left hand** or **Right hand**, then **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt. If the page
-   shows "Motion access is off", follow its steps.
-2. Turn the phone sideways. If the screen does not turn, switch off
-   rotation lock (the page shows how).
-3. Hold the phone so the screen faces your trigger finger. The muzzle end, with **Pause** on it, points at the targets.
-4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
-   check is off. To set it again, hold the button for a second until it reads "Set again". If the page goes to the
-   background, set it again. Low Ready and Transitions do not show the button.
-5. Lay the index finger flat on the dashed strip. It turns green and plays the OK tone.
+1. Say: "This is a dry, phone-only aid. Never use it with a real firearm."
+2. Show **Start the trainer**. Give each student a card.
+3. Tell the students to scan the code and to tap **Left hand** or **Right hand**.
+4. Say: "The alarm is loud. Keep the phone away from your ears."
+5. Tell the students to hold **Test sound** and to turn the volume low, but not to 0.
+6. Tell the students to tap **Start**. iPhone: tap **Allow**. Android asks nothing.
+7. Show the hold on your phone. The screen faces the trigger finger. The muzzle end, with **Pause** on it, points at the targets.
+8. Tell the students to point at the targets and to tap **Set downrange**.
+9. Show the sign **Freestyle**. Tell the students to lay the index finger flat on the frame. **SAFE TO MOVE** shows on green.
+10. Let the students walk with the finger on the frame and the muzzle toward the targets. No alarm sounds.
+11. Tell the students to lift the finger and to move the phone. The alarm sounds. The finger on the frame stops it.
+12. Let the students press straight back until the phone clicks. Then the finger goes back on the frame.
 
-## What the trainer says
-The trainer always shows one command in large letters at the top. The student does what it says.
+**How it works** on the start screen and on **Pause** explains the same in eight pictures. To correct a hold, show its first picture.
 
-| Command | Meaning |
+Until a student taps **Set downrange**, the 180 alarm is off. Tell the students to set it again in these cases:
+
+- the page was in the background
+- the motion data stopped
+- the session is long, because the direction can move by some degrees
+
+If the button reads **Set downrange**, the student taps it. If it reads **Downrange set**, the student holds it until it reads
+**Set again**.
+
+## 4. Commands and sounds
+
+| Command | Color | Meaning |
+|---|---|---|
+| **FINGER ON THE FRAME** | Gray | The phone waits for the finger |
+| **SAFE TO MOVE** | Green | The finger is on the frame. The student may move |
+| **HOLD STILL** | Amber | The finger is off the frame. The phone must not move |
+| **PRESS STRAIGHT BACK** | Blue | The finger is on the trigger |
+| **FINGER ON THE FRAME** | Red | Alarm. It stops when the finger is flat on the frame |
+| **POINT DOWNRANGE** | Red | 180 alarm. It stops when the muzzle is back and the finger is on the frame |
+
+| Sound | Meaning |
 |---|---|
-| **FINGER ON THE FRAME** | Lay the index finger flat on the frame strip. In red: the alarm sounds until the finger is there |
-| **SAFE TO MOVE** | The finger is on the frame. The student may move |
-| **HOLD STILL** | The finger is off the frame. Do not move the phone |
-| **PRESS STRAIGHT BACK** | The finger is on the trigger |
-| **POINT DOWNRANGE** | 180 alarm. Turn the muzzle back, with the finger on the frame |
-| **LIFT EXTRA FINGER** | A second finger lies on the frame or on the trigger |
-| **TAP FOR SOUND** | The sound is off. Tap anywhere |
-| **DEMO: NO ALARMS** | The alarms cannot work. Tap **No motion data** under the muzzle for the fix |
+| Two rising tones | The finger is on the frame |
+| Click | A shot |
+| Fast high beeps | Movement alarm |
+| Slow low wail | 180 alarm |
+| One beep | Start of a timed drill |
+| Three short beeps | Back to low ready, or walk to the next spot |
+| Four rising tones | The drill is complete |
 
-To help one student, read the command first, then the text under the muzzle.
+The movement alarm sounds in these cases:
 
-- **Lift your finger. Then lay it on the frame**: the finger slid from the trigger to the frame. It counts only after a lift.
-- **The volume is 0**: the student set the volume in the page to 0, so no alarm can sound. Tap **Pause → Settings** and raise it.
+- The phone moves while the finger is off the frame.
+- The muzzle turns slowly away from the place at which it pointed when the finger left the frame.
+- The phone moves while the finger rests on the trigger.
+- The phone moves for too long during a press. One short jerk gives a bad grade and no alarm.
+- The student touches the trigger before the frame, after **Start** or after a pause. That shot does not count.
 
-## No motion access
-Without motion data the alarms cannot work. The page then shows the steps for that phone. They come at once when motion access
-is refused, 2 seconds after **Start** when no data arrives, and 5 seconds after the data stops.
+A twist about the barrel gives no alarm.
 
-- **iPhone**: close Safari completely, open the link or scan the QR code again, tap **Start**, then **Allow**. The iPhone can keep a
-  refusal until Safari is closed, so a new tab may not be enough.
-- **Android**: tap **⋮**, then **Site controls**, **Permissions**, and allow **Motion sensors**. Tap **Reload** on the page. Vanadium
-  on GrapheneOS blocks them by default; there also check Settings → Apps → the browser → Permissions → **Sensors**. Other
-  privacy browsers (Brave, Cromite, DuckDuckGo) may block them too; stock Chrome and Samsung Internet allow them by default.
-- When the data comes, the page says **Motion data is here**. Tap **Train**.
-- **Go on without alarms** shows the trainer as a demo, for example on a laptop. **No motion data** under the muzzle and on
-  **Pause** leads back to the steps.
+After a shot in **Freestyle**, a small target shows for 4 seconds. A white dot in the green ring is **Clean**. An amber triangle is
+**Moved** or **Jerked**, with the direction. Only movement during the pull counts in the grade.
 
-WQ-062: without rotation data the trainer never shows SAFE TO MOVE. It shows **DEMO: NO ALARMS** in amber, and shots are
-**Not graded**. If the page says **No rotation data**, the phone may have no gyroscope: use another phone.
+## 5. Drills in a room
 
-WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
-sounds until the finger is flat on the frame, and the shot does not count.
+### 5.1 Freestyle for the whole room
 
-To check the sensors, open Settings → **Advanced** → **Sensors**: the values move when the phone moves. **Values on the trainer** shows
-them during the training too.
+Let every student do these exercises in **Freestyle**:
 
-WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If there is no sound, turn Silent mode off
-(it can mute the page on some iOS versions).
+- Move: Walk with the finger on the frame and the muzzle toward the targets. No alarm sounds.
+- Stop: Stand still, then lift the finger to the trigger.
+- Press: Press slowly straight back. Read the target.
+- Fire again: Let the trigger forward, then press again.
+- Return: Put the finger flat on the frame after each string. Wait for the tones, then move.
+- Turn: Turn with the finger on the frame. More than 90° from the targets, the 180 alarm sounds.
 
-WQ-059: a call, Siri or the lock screen can stop the sound of the page. The trainer then shows **TAP FOR SOUND**: tap
-anywhere on the screen. An alarm that is still active starts to sound again.
+### 5.2 Low Ready for the whole room
 
-WQ-085: a shot is graded from the start of the trigger pull to the break. A student may settle with the finger on the
-trigger; only movement during the pull counts in the grade. The alarms still apply while the finger rests there.
+One phone gives every beep: yours. The student phones stay in **Freestyle**. They give their own alarms and grades, but no start beep.
 
-## Drills
-- **Ready and move:** finger on the frame, move between "targets" around the room. No alarm should sound.
-- **Finger off = freeze:** lift the finger to the trigger only when the phone is still. Any movement → alarm.
-  Slow movement counts too: once the muzzle has drifted more than 5° by default (**Advanced → Alarm limits → Muzzle
-  drift**) from where it pointed when the finger left the frame, the alarm sounds, also on the trigger and
-  during a press. Twisting the phone about the barrel axis does not count. Finger back on the frame clears it.
-- **Press, don't slap:** slow rearward press; watch the blue trace and the shot dot. Green ring = clean.
-- **Reset and follow-up:** after a shot, let the trigger forward until it re-arms, press again.
-- **Back to the frame:** after every string, finger flat on the frame → OK tone before moving.
-- **One finger at a time:** only the finger that touched first counts; a second finger on the frame or the trigger is
-  ignored until it is lifted, so the same finger must leave the frame to reach the trigger.
-- **Finger on the trigger is not a rest:** resting the fingertip on the trigger and moving alarms, and so does
-  moving during a press. One short jerk during the press is graded, not alarmed; anything longer, or
-  several wobbles adding up to more than about a third of a second (300 ms by default), alarms. A jerk
-  that moves the muzzle more than the drift limit (5° by default) alarms as well.
-- **180:** turn and move freely with the finger on the frame. Past 90° from downrange a lower "wail" alarm
-  sounds even with the finger on the frame. During the alarm the text under the muzzle
-  shows how far they are from downrange. **Settings → Advanced → 180 rule** shows the angle at any time.
+1. Show the sign **Low Ready**.
+2. Tell the students to stay in **Freestyle** and to turn the volume low.
+3. Check that no student phone shows **Low Ready** under the muzzle. Such a phone gives beeps of its own.
+4. Turn the volume of your phone up.
+5. Tell the students to lay the finger flat on the frame and to hold the muzzle low.
+6. On your phone, tap **Change drill**, then **Low Ready**. Keep your finger off the frame until the room is quiet.
+7. Put your finger flat on the frame. The start beep sounds 2 to 5 seconds later.
+8. On the beep, everybody raises the phone, fires two and puts the finger on the frame. Do the same, because your phone waits for your shots.
+9. On the three short beeps, everybody goes back to low ready. The next start beep comes 2 to 5 seconds later.
+10. After five reps your phone plays four rising tones. Tap **Restart** for five more.
 
-## Timed drills (Bill Drill, Low Ready, Box Drill, Transitions)
-The drill card on the start screen (**Change drill**, above **Start**) opens the drill list. **Freestyle** is the trainer
-described above, with no timer. Tap a drill to start it at once. Tap **How** beside it to see its three steps first. The
-phone remembers the drill, and **Start** on the start screen starts it again.
-To change the drill during training, tap **Pause → Change drill** and then the drill.
-All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 rule, except the Transitions window
-(D-111: from the first shot to the tenth, movement with the finger on the trigger does not alarm).
-- **Bill Drill:** tap **Start**, finger flat on the frame. After a random 1–4 s the start beep sounds (a high
-  shot-timer beep; it only plays with the finger on the frame). Fire six shots as fast as the phone stays still,
-  with a full trigger reset each time, then put the finger back on the frame: the completion tone plays and the
-  results open.
-- **Low Ready** (five reps): competition-style low ready — the muzzle stays pointed downrange and the gun is
-  lowered, so there is no muzzle-angle check and **Set downrange** is not needed (the 180 rule still works if it is
-  set). Tap **Start**, finger flat on the frame. After a random 2–5 s the start beep sounds: raise and fire two, then
-  put the finger back on the frame. Keep it there: 750 ms later three short beeps mean "back to low ready" (lifting
-  the finger before then restarts the wait; with only one shot fired there are no beeps, fire again). 2–5 s after
-  the three beeps the next rep's start beep sounds. After rep 5 the completion tone plays instead and the results
-  open. The time beside the verdict is the average reaction, from the beep to the first shot. Each rep shows its reaction
-  and its split (first to second shot). An alarm during a rep, between reps or still sounding at a beep marks that rep,
-  and its reaction is left out of the average.
-  At home a student runs this drill alone, with the beeps of their own phone. For a whole room, see "Low Ready with the
-  whole class" below.
-- **Box Drill** (five positions, student-paced movement): mark four spots on the floor, for example the corners of a
-  2–3 m square, numbered 1 to 4 going round clockwise from spot 1 at the lower left (facing downrange, the near spot
-  on the left). Every position faces downrange: the student walks sideways, forwards or
-  backwards, never turns the muzzle off the range, and keeps the finger flat on the frame while walking (touching the
-  trigger while walking alarms). Tap **Start** at spot 1, finger on the frame. After a random 1–4 s the start beep
-  sounds: fire two or more, then put the finger back on the frame. Three short beeps (just after the OK tone) mean
-  "move to the next spot". The phone cannot see the walk: the cue comes when the finger is back on the frame after two
-  or more shots, so with only one shot there are no beeps, fire again. Spots 2, 3, 4, then back at spot 1: after two or
-  more shots there and the finger on the frame the completion tone plays and the results open. The time beside the
-  verdict is the total, from the beep to the last shot. Each spot shows its time (from the beep or the previous cue to the
-  first shot there: the move plus the settle) and its split.
-- **Transitions** (ten shots, two at each target): set up two or three targets in view, for example left, middle and
-  right (left–middle–right–middle–left is a good order; the phone does not know where the targets are, so any order
-  works). Start from low ready as in Low Ready: no muzzle-angle check, **Set downrange** not needed. Tap **Start**,
-  finger flat on the frame. After a random 2–5 s the start beep sounds: raise and fire two at the first target, then
-  swing to the next target **with the finger on the trigger** and fire two there, and so on: five pairs, ten shots.
-  This is the only drill that allows movement with the finger on the trigger, and only from the first shot to the
-  tenth. Before the first shot (raising from low ready) and after the tenth the normal rules apply: the finger on the
-  trigger while moving alarms. Lifting the finger off the trigger mid-string (not onto the frame) is off the frame
-  again: moving then alarms as usual. The 180 rule still applies throughout when downrange is set. After the tenth
-  shot put the finger back on the frame: the completion tone plays and the results open. The time beside the
-  verdict is the total, from the beep to the tenth shot. Each pair shows its split and, after "next", the time to the first
-  shot of the next pair. Each shot is graded from the start of its pull, so the swing is not counted.
-- **Pause**, switching away from the page or holding the phone in portrait cancels the run (no tone). After **Pause**, tap
-  **Restart** for a new run. The next run starts once the finger is back on the frame.
-- Results last for this session; nothing is saved. **Next student**, **Restart** in Freestyle, and **Settings → Advanced → Trigger →
-  Set shots and target to 0** clear them.
+If the room is not ready, take your finger off the frame and hold the phone still. No beep sounds. When you put the finger back, the beep can
+sound at once.
 
-### Results of a drill
-- The large line is the verdict: how many shots were clean, or the number of alarms when an alarm went off.
-- The line below it is the one thing to work on next. An alarm comes first, then a shot before the beep, then the misses.
-  Speed comes only when every shot was clean. The tip for an alarm fits its cause: the finger was off the frame, the phone moved during
-  the press, the muzzle turned too far, or the finger left the trigger in a swing of Transitions.
-- Each shot, rep, spot or pair has its own box. A green check mark is clean. Amber with an arrow is a miss and its direction.
-  Red is an alarm.
-- **Details** shows the other figures: splits, averages, the best run of the session, the number of shots of each grade and the
-  shots before the beep. Shots fired during an alarm have no grade.
-- **Restart** starts the drill again with a new random delay. **Change drill** opens the drill list. **Finish** shows the
-  whole session.
+To stop, tap **Pause**. This cancels the run. Tap **Restart** to begin again at rep 1.
 
-## Low Ready with the whole class
-One phone gives every beep: the phone of the instructor. The student phones stay in **Freestyle** and give no start beep.
+The student phones do not measure the time to the first shot. The students can do that at home; see section 7.
 
-1. Tell the students to turn their volume low and to tap **Change drill → Freestyle** on the start screen. This starts the trainer.
-2. Check that no student phone shows the name Low Ready under the muzzle. A phone in Low Ready gives beeps of its own, and
-   they confuse the room.
-3. Turn the volume of your phone up. In a large room, connect a speaker.
-4. Tell the students to lay the finger flat on the frame and to hold low ready.
-5. Tap **Change drill → Low Ready** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
-   on the frame.
-6. Put your finger flat on the frame. The start beep sounds 2–5 s later.
-7. On the beep, everybody raises the phone, fires two and puts the finger back on the frame. Do the same on your phone,
-   because it waits for your two shots.
-8. On the three short beeps, everybody goes back to low ready. The next start beep follows 2–5 s later. If the room is
-   not ready, take your finger off the frame and hold the phone still. The beep then waits, and it can sound directly after
-   you put the finger back.
-9. After five reps your phone plays the completion tone. Tap **Restart** for five more.
+### 5.3 Bill Drill for the whole room
 
-To stop between two beeps, tap **Pause** on your phone. This cancels the run. Tap **Restart**: the run starts again at
-rep 1 when your finger is on the frame.
+1. Show the sign **Bill Drill**. The students stay in **Freestyle**.
+2. On your phone, tap **Change drill**, then **Bill Drill**.
+3. When the room is quiet, put your finger flat on the frame. The start beep sounds 1 to 4 seconds later.
+4. On the beep, everybody fires six and puts the finger on the frame. Do the same, because your phone waits for your six shots.
+5. Tap **Restart** for the next beep.
 
-Each student phone still sounds its alarms and shows the grade of each shot. It does not measure the reaction time. For that,
-students tap **Low Ready** in the drill list and practice alone at home.
+### 5.4 Box Drill for one student
 
-### Bill Drill with the whole class
-1. The students stay in **Freestyle**, as above.
-2. Tap **Change drill → Bill Drill** on your phone. Put your finger flat on the frame when the room is quiet. The start beep sounds 1–4 s later.
-3. On the beep, everybody fires six and puts the finger back on the frame. Do the same on your phone, because it waits for your six shots.
-4. Your phone shows your results. Tap **Restart** for the next beep.
+1. Mark four spots on the floor, for example a square with sides of 2 to 3 m. Remove everything on which a person can fall.
+2. Give the spots numbers. Spot 1 is the near left one, seen toward the targets. Continue clockwise.
+3. Show the sign **Box Drill**.
+4. On the phone of the student, tap **Pause**, **Change drill**, **Box Drill**.
+5. Tell the student to stand at spot 1 with the finger on the frame. The start beep sounds 1 to 4 seconds later.
+6. The student fires two or more shots, then puts the finger on the frame. Three short beeps sound.
+7. The student walks to the next spot with the finger on the frame, always with the face to the targets.
+8. The student does this at spots 2, 3, 4 and again at spot 1. Four rising tones end the drill.
 
-## Reading the target
-After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.
-- White dot in the green ring: clean press.
-- Amber triangle: not clean. The word beside it says **Moved** or **Jerked**, and the arrow and the label give the direction (for example
-  "low left"). The target on **Finished** uses the same signs.
-- Only valid once the axis check has been done on that phone (Settings → **Advanced** → **Axis check**).
+The phone does not see the walk. The three beeps come when the finger is on the frame after two shots.
 
-## Pause
-Tap **Pause** near the muzzle with the support hand. On an Android phone, Back does the same.
+### 5.5 Transitions for one student
 
-| Button | What it does |
-|---|---|
-| **Resume** | Goes on. Only in Freestyle, because a pause cancels the run of a drill |
-| **Restart** | Starts the drill again. The shots of the session stay. In Freestyle it sets the shots to 0 |
-| **Change drill** | Opens the drill list. Tap a drill to start it. The shots and downrange stay |
-| **Finish** | Shows the results of the session |
-| **Next student** | Asks for the shooting hand and starts the drill for the next student. See below |
-| **How it works**, **Settings** | Open and return to Pause |
+1. Put up two or three targets. A good order is left, middle, right, middle, left.
+2. Show the sign **Transitions**.
+3. On the phone of the student, tap **Pause**, **Change drill**, **Transitions**.
+4. Tell the student to hold the muzzle low with the finger on the frame. The start beep sounds 2 to 5 seconds later.
+5. The student raises the phone and fires two shots at the first target.
+6. The student moves to the next target with the finger on the trigger and fires two more.
+7. After ten shots, the student puts the finger on the frame. Four rising tones end the drill.
 
-### Give the phone to the next student
-Three taps start the next student in the same drill.
+Only this drill permits movement with the finger on the trigger, and only from the first shot to the tenth. Say this to the
+student. If the finger leaves the trigger between two targets, the phone must not move. The 180 alarm stays on when downrange is set.
+
+## 6. Give one phone to the next student
 
 1. Tap **Pause**, then **Next student**.
-2. If the page says that the volume is 0, tap that line. A short tone plays.
-3. Give the phone to the student. The student taps **Left hand** or **Right hand**. The trainer starts.
-4. Point the muzzle downrange and tap **Set downrange**, as at the first start.
+2. If the page says **The volume is 0: tap for sound**, tap that line. Two rising tones play.
+3. Give the phone to the student. Say: "Tap your hand."
+4. The student taps **Left hand** or **Right hand**. The trainer starts with the same drill.
+5. Tell the student to point at the targets and to tap **Set downrange**.
 
-The shots, the alarms, the drill results and downrange of the last student are cleared when a hand is tapped. The drill and all
-settings stay, also the volume. **Back** clears nothing. Show the last result, or take a screenshot of it, before you tap a hand.
+The tap on a hand clears the shots, the alarms, the results and downrange of the last student. The drill, the volume and the other settings
+stay. If you want the last result, take a screenshot before that tap. **Back** clears nothing.
 
-## End of the session
-- **Finish**, on **Pause** and on the results of a drill, shows the session: how many shots were clean, the number of alarms, one
-  tip and all the shots on one target. Students can show it to you or take a screenshot. Nothing is saved.
-- **Details** shows the time, the shots of each grade, the most common miss, the average movement and the steadiest shot, the
-  movement alarms and the 180 alarms, and how often the trigger was touched before the frame. Shots fired during an alarm count as shots, but they have no grade.
-- **Resume** (Freestyle) or **Restart** (a drill) goes on with the shots kept. **Next student** asks for the shooting
-  hand and starts the same drill from zero: use it when you hand the phone to the next student.
+## 7. Results and practice at home
 
-## Checking the shot vibration (Android, WQ-023)
-Turn on Settings → **Advanced** → **Sensors** → **Values on the trainer**. The readout has a line
-`vib: <result> (pattern <ms>)` for the last time the page asked the phone to vibrate (a shot asks for
-pattern `45`; alarms and trigger reset ask for longer ones, so read it straight after a shot):
-- `vib: true` — Chrome accepted the request. If nothing was felt, the phone's own settings muted it
-  (touch/haptic vibration off, Do not disturb, battery saver).
-- `vib: false` — Chrome refused it (typically no user activation yet, fullscreen, or page not focused).
-- `vib: n/a` — the browser has no vibration (all iPhones; expected).
-- `vib: threw` — the call raised an error. `vib: -` — the page has not asked to vibrate yet.
+- After a drill, read the large line first. It gives the clean shots or the number of alarms.
+- The line below it names the one thing to work on next. Read it to the student.
+- Each box is one shot, one rep, one spot or one pair. Green is clean, amber with an arrow is a miss, and red is an alarm.
+- The time beside the large line is the total time. In **Low Ready** it is the average time from the beep to the first shot.
+- **Details** shows all times and grades.
+- **Finish** shows the whole session and all shots on one target. Nothing is saved, so the student takes a screenshot.
+- **Restart** starts the drill again. In **Freestyle** it also sets the shots to 0. **Change drill** keeps the shots.
 
-## Shot flash (WQ-044)
-Each shot flashes the whole screen white. For a student who is sensitive to flashing light, turn it off in
-Settings → **Screen flash on each shot**: the trigger is then outlined briefly instead, and the shot sound stays. The flash is
-also replaced automatically when the phone's "reduce motion" accessibility setting is on.
+At the end of the class, tell the students to take the card home. At home, each phone gives its own beeps. The student taps **Change drill**,
+then **Low Ready**, **Bill Drill**, **Box Drill** or **Transitions**. **How** beside a drill shows its three steps. After the first load the page
+also opens without a connection.
 
-## How it works
-New students can tap **How it works** on the start screen or on **Pause**. Eight pictures show the hold, the finger on the frame, the
-alarm, the press, the target, Set downrange, **Pause** and the start. They use the words of the trainer and are mirrored for the left
-hand. **Hold to hear** plays the OK tone, the alarm, the shot and the 180 alarm. The last step has **Start**, or **Done** during
-training. To correct the hold of a student, show step 1: the screen faces the trigger finger, not the eyes.
+## 8. Change the settings
+
+The defaults are for beginners. Try a change on your own phone first. Then tell all students the same values.
+
+| Aim | Setting |
+|---|---|
+| Permit more movement | **Settings**, **Movement alarm sensitivity**, **Low** |
+| Permit less movement | **Settings**, **Movement alarm sensitivity**, **High** |
+| Permit a smaller turn than 90° | **Settings**, **Advanced**, **180 rule**, **Limit** |
+| Set one limit exactly | **Settings**, **Advanced**, **Alarm limits**. **Settings** then shows **Custom** |
+| See the angle from the targets | **Settings**, **Advanced**, **180 rule** |
+| Set the shots to 0 | **Settings**, **Advanced**, **Trigger**, **Set shots and target to 0** |
+| See if the sensors work | **Settings**, **Advanced**, **Sensors**. The values move with the phone |
+| Correct a wrong direction on the target | **Settings**, **Advanced**, **Axis check** |
+
+**Restore defaults** also resets the hand and the volume. The shots, the drill and downrange stay.
+
+If a student is sensitive to light, set **Screen flash on each shot** to **Off** before the first shot. The trigger then gets a short outline
+instead. The phone setting for reduced motion does the same.

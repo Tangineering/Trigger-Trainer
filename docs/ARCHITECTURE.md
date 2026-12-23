@@ -22,15 +22,15 @@ change alters the events for the same inputs, bump `VERSION` in `engine.js` and 
 
 The engine and the page are several plain static files (D-148), and the page and Node load the same engine files.
 
-**The page for instructors** is `instructor.html` (D-185), a second page with signs for a projector. It has no engine, no sound and no
-sensors. See "The page for instructors" below.
+**The pages for instructors** are `instructor.html` (D-185), with signs for a projector, and `card.html` (D-186), a student card to print.
+They have no sound and no sensors, and they do not run the engine. See "The page for instructors" below.
 
 ## Files served
 
 Besides `index.html`, `css/`, `js/`, `engine/` and `engine.js`, the site serves `manifest.webmanifest` (home-screen
 install, landscape, fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by `scripts/render-icons.js`:
-`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). The page for instructors adds `instructor.html`,
-`css/instructor.css`, `js/instructor.js` and `js/qr.js`. Nothing else is fetched; no data
+`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). The pages for instructors add `instructor.html`,
+`card.html`, `css/instructor.css`, `css/card.css`, `js/instructor.js`, `js/card.js`, `js/address.js` and `js/qr.js`. Nothing else is fetched; no data
 leaves the phone.
 
 `sw.js` keeps an offline copy of the site (D-121). `scripts/stamp.js` writes its file list from the links in `index.html`
@@ -155,7 +155,7 @@ last 200 shots for drawing only.
 | `js/router.js` | The screen table, `go()`, `open()` and `close()`, **Back**, the focus |
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
-| `js/drill-art.js` | `phone()`, the small drawing of the trainer, and the pictures of the drill pages, of the rotate page and of Next student. No DOM |
+| `js/drill-art.js` | `phone()`, the small drawing of the trainer, and the pictures of the drill pages, of the rotate page, of Next student and of the hold. No DOM |
 | `js/drills.js` | The names and texts of the drills. No DOM |
 | `js/icons.js` | `icon()`: the icons as SVG. No DOM |
 | `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |
@@ -214,13 +214,19 @@ a sign has the words, the icon and the color of the same command on the phone. T
 |---|---|
 | `js/drills.js`, `js/icons.js`, `js/command.js` | The drills, the icons and the command table of the trainer |
 | `js/qr.js` | `qr(text)`, the QR code as rows of modules, and `qrSvg()`. No DOM |
-| `js/instructor.js` | The signs (`SIGNS`, `VIEWS`), `trainerAddress()`, the keys, `showInstructorPage()` |
+| `js/address.js` | `trainerAddress()`, and `addressParts()`: the code, the address and the warning as HTML |
+| `js/instructor.js` | The signs (`SIGNS`, `VIEWS`), the keys, `showInstructorPage()` |
 
 - The rules for the scripts of the page (closures, `TT`, nothing at load) apply here too. The last script of `instructor.html` checks
   `TDT_LOADED` and calls `TT.showInstructorPage()`.
 - To add a sign for a drill, add an entry to `SIGNS`: who trains at one time, five rows of a command key and a note, and the sentence at
   the bottom. `tests/browser/instructor.test.js` checks the words and the sizes.
 - "Page for instructors" in `docs/spec/page.md` describes the behavior.
+
+**The student card** is `card.html`. Its text is in the HTML file. `js/card.js` adds the QR code, the address, the commands and the picture
+of the hold. The picture is `holdPic()` of `js/drill-art.js`, which needs the zones, so the card also loads `engine/settings.js` and
+`engine/geometry.js`. It loads no other file of the engine. Write a name in `<b>` only when it is a name on the screen of the phone; use
+`<strong>` for other bold text. When you change the text, run `node tests/browser/card.test.js`, which checks that the card stays on one page.
 
 ## Behavior
 
