@@ -2,10 +2,13 @@
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
 the `Version x.y.z` line on About, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
-of the engine instead, which Settings → Advanced → Sensors shows beside the release number. Format follows
+of the engine instead, which Settings → Advanced → Sensors shows beside the release number. 0.19.0 and 0.20.0 were versions of the engine
+only and were not public. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+This release also contains the changes of 0.19.0 and 0.20.0 below, which were not public before.
 
 ### Added
 - About and Settings show one version number for the whole page. A recording holds it too.
@@ -107,9 +110,9 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
 - A finger that stays on the frame while the phone is held upright for more than 3 s is no longer read as a finger on the
   trigger when the phone turns back.
-- After **New session** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
+- After **Next student** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
 - Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
-  frame, or **Again** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
+  frame, or **Restart** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
   does not press it.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.

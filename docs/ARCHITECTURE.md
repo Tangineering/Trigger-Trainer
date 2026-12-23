@@ -273,13 +273,26 @@ A drill touches the engine, the page and the tests:
    Details; extend them when the result has new keys, with a check in `tests/engine/verdict.test.js`. Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
    and a recorder label to `DRILLS` (`js/recorder.js`). Add its sign to `SIGNS` (`js/instructor.js`). `js/command.js` has a command for each existing step. Give a new
    step a command there and a row in `tests/engine/command.test.js`.
+   - Some places compare the id of the drill, not a field of its entry. Extend them when the new drill needs the same: `stateKey()`
+     (BACK TO LOW READY after the three beeps: `lowready`), `repText()` (pairs: `transitions`; spots: `box`) and `infoFor()` (the text of
+     the shot count: `box`) in `js/command.js`, and the case `drillEnd` in `onEvent()` (`js/session.js`), which delays the completion tone
+     of every drill except `lowready`. Without this a new drill loses the text silently.
+   - The page supports only `pairShots: 2`. `repText()` and `partsOf()` divide the shots by two.
+   - The overview of `instructor.html` has no room for a sixth drill on a phone. It needs a new layout in `css/instructor.css`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
    `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, its steps in `tests/engine/view.test.js`,
-   a page test in `tests/browser/`, and real phone recordings once it runs on a phone. The number of drills in
-   `tests/browser/picker.test.js` changes.
+   a page test in `tests/browser/`, and real phone recordings once it runs on a phone. These lists name
+   the drills one by one: `IDS`, `NAMES` and `STEPS` in `tests/browser/picker.test.js`, and the views, the keys and the words in
+   `tests/browser/instructor.test.js`.
 4. **Version and stamp.** The comparison with the frozen engine includes `DRILL_DEFS`. A new entry therefore needs a new
    `VERSION`, a changelog line and the statement `exports.DRILL_DEFS.<id>` in `tests/differential-intended.js` ("Comparison
-   with the frozen engine" in `docs/spec/tests.md`), although present recordings replay to the same events. Then run
-   `npm run stamp`.
+   with the frozen engine" in `docs/spec/tests.md`), although present recordings replay to the same events. The frozen engine does
+   not know the new drill, so keep this order:
+   - Make the statement and run `npm run test:diff`. It passes without a recording of the new drill.
+   - Renew the frozen engine: `node tests/differential.js --renew`.
+   - Add the synthetic recording. Before the renewal it fails with many undeclared differences.
+   - Add the drill to `newDrill()` in `tests/differential-logs.js` and to the list `need` in `tests/differential.js`, so that the random
+     sessions run it.
+   - Run `npm run stamp`.
 
 A new drill is a scope change: it needs a decision from Ricky in `docs/DECISIONS.md` first.

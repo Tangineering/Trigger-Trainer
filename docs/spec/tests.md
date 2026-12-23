@@ -143,6 +143,10 @@ state to `test-results/`.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule
   ignores the new touch.
+- **First moment of a screen.** Some buttons and every link take no tap in the first 500 ms (D-183, D-190). `p.start()` waits for it. Call
+  `p.ready()` before another tap on them.
+- **A failed test.** The runner names the requests of the page that failed. A file that does not arrive leaves **Start** disabled, and the
+  test then reports "element is not enabled". The picture and the JSON file in `test-results/` hold the rest.
 - **Command.** `p.sign()` returns the command and the text of the present moment. `p.text(at.trainer.command)` returns
   what the screen shows, which can be up to 300 ms older. Each command has a row in `tests/engine/command.test.js`.
 - **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
