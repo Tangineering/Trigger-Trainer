@@ -33,5 +33,5 @@ test('without a browser', () => {
   TT.loadSettings(); TT.loadDrillChoice();
   check('the settings are the defaults', JSON.stringify(TT.S) === JSON.stringify(TDT.DEFAULTS), TT.S);
   check('every drill has its texts and its picture', TT.DRILL_MODES.length === 5 && TT.DRILL_MODES.every(m => m.name && m.sub && m.how && /^<svg/.test(m.svg)));
-  check('the status line and a preset can be calculated', TT.drillLineText({ drill: null }) === '' && TT.sensPreset('low').moveDps === 32.5);
+  check('the status line and a preset can be calculated', TT.drillLineText(null) === '' && TT.sensPreset('low').moveDps === 32.5);
 });

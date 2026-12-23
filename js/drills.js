@@ -61,43 +61,33 @@ function transitionsRows(r) {
     ['Shots', r.shots.map(x => x.unsafe ? 'alarm' : x.grade).join(' · ')],   // D-45: shots in an alarm are not graded
   ];
 }
-function drillLineText(s) {
-  const d = s.drill;
+// The words of the status line for each step that needs its own; d = status() of the engine, whose steps are explained in
+// engine/drills.js. A step without an entry for its drill takes the text under `other`.
+const DRILL_LINE = {
+  other: {                                        // Bill
+    place: (d, name) => `${name} · finger on the frame, wait for the beep`, wait: (d, name) => `${name} · finger on the frame, wait for the beep`,
+    go: () => 'Go', again: d => `Shot ${d.shots} of ${d.need}`, frame: () => 'Finger back on the frame', keep: () => 'Hold…', done: () => 'Done',
+  },
+  lowready: {                                     // D-96
+    place: d => `Rep 1 of ${d.reps} · finger on the frame`, wait: d => `Rep ${d.rep} of ${d.reps} · wait for the beep`,
+    go: () => 'Go — raise and fire two', again: () => 'Shot 1 of 2 — fire again',
+  },
+  box: {                                          // D-95, D-107; positions are reps in the data
+    go: d => (d.rep === 1 ? `Spot 1 of ${d.reps}` : d.rep === d.reps ? 'Back at spot 1' : `Move to spot ${d.rep}`) + ` · fire ${d.need} or more`,
+    move: d => DRILL_LINE.box.go(d),
+    again: d => `${d.rep === d.reps ? 'Spot 1 (last)' : `Spot ${d.rep}`} · shot ${d.shots} of ${d.need}`,
+    frame: d => (d.rep === d.reps ? 'Finger on the frame to finish' : 'Finger on the frame to move'),
+  },
+  transitions: {                                  // D-112 k: pairs of shots, target to target
+    go: () => 'Go — two at the first target', again: d => `Target ${d.target} · fire again`,
+    target: () => 'Next target · finger may stay on the trigger',
+  },
+};
+function drillLineText(d) {
   if (!d) return '';
-  const m = DRILL_MODES.find(x => x.id === d.id), name = m ? m.name : d.id;
   if (d.phase === 'standby' && TT.drillCancelled) return 'Cancelled · finger on the frame to restart';
-  const lr = TDT.DRILL_DEFS[d.id].reps;
-  if (d.id === 'box') {                           // Box Drill (D-95, D-107); positions are reps in the data
-    const last = d.rep === lr, n = d.cur ? d.cur.shots.length : 0, k = TDT.DRILL_DEFS.box.shotsPerRep;
-    if (d.phase === 'standby') return `${name} · finger on the frame, wait for the beep`;
-    if (d.phase === 'live') {
-      if (n) return `${last ? 'Spot 1 (last)' : `Spot ${d.rep}`} · shot ${n} of ${k}`;
-      return d.rep === 1 ? `Spot 1 of ${lr} · fire ${k} or more`
-           : last ? `Back at spot 1 · fire ${k} or more` : `Move to spot ${d.rep} · fire ${k} or more`;
-    }
-    if (d.phase === 'finishing') return last ? 'Finger on the frame to finish' : 'Finger on the frame to move';
-    return 'Done';
-  }
-  if (lr) {                                       // Low Ready (D-96)
-    if (d.phase === 'standby') return d.dueAt == null ? `Rep 1 of ${lr} · finger on the frame`
-      : `Rep ${d.rep + 1} of ${lr} · wait for the beep`;
-    if (d.phase === 'live') return d.cur && d.cur.shots.length ? 'Shot 1 of 2 — fire again' : 'Go — raise and fire two';
-    if (d.phase === 'finishing') return d.cueDueAt != null ? 'Hold…' : 'Finger back on the frame';
-    return 'Done';
-  }
-  if (d.id === 'transitions') {                   // Transitions (D-112 k): pairs of shots, target to target
-    const n = d.shots.length, k = TDT.DRILL_DEFS.transitions.pairShots;
-    if (d.phase === 'standby') return `${name} · finger on the frame, wait for the beep`;
-    if (d.phase === 'live') return n === 0 ? 'Go — two at the first target'
-                                 : n % k ? `Target ${Math.floor(n / k) + 1} · fire again`
-                                 : 'Next target · finger may stay on the trigger';
-    if (d.phase === 'finishing') return 'Finger back on the frame';
-    return 'Done';
-  }
-  if (d.phase === 'standby') return `${name} · finger on the frame, wait for the beep`;
-  if (d.phase === 'live') return d.shots.length ? `Shot ${d.shots.length} of ${TDT.DRILL_DEFS[d.id].shots}` : 'Go';
-  if (d.phase === 'finishing') return 'Finger back on the frame';
-  return 'Done';
+  const m = DRILL_MODES.find(x => x.id === d.drill), own = DRILL_LINE[d.drill];
+  return ((own && own[d.step]) || DRILL_LINE.other[d.step])(d, m ? m.name : d.drill);
 }
 
 function loadDrillChoice() {

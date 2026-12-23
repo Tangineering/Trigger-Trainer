@@ -42,7 +42,7 @@ function tutSteps() {
              <p class="note">You can open this again from the start screen at any time.</p>` },
   ].slice(0, TUT_N);
 }
-function stopHearSound() { if (Snd.want && !TT.engine.state.alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
+function stopHearSound() { if (Snd.want && !TT.engine.view().alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
 function renderTutorial() {
   const steps = tutSteps(), i = TT.tutStep - 1, s = steps[i], last = TT.tutStep === steps.length;
   $('tutOf').textContent = `${TT.tutStep} of ${steps.length}`;

@@ -4,7 +4,7 @@
 const { now, $, sizeCanvas, onTap, go, home, S, drawTarget, leaveToStart, newEngine, closeSettings } = TT;
 
 function showSummary() {
-  const m = TDT.summarize(TT.engine.state);
+  const m = TDT.summarize(TT.engine.view());
   const secs = TT.sessionT0 ? Math.max(0, Math.round((now() - TT.sessionT0) / 1000)) : 0;
   // D-45: grades and movement use only the shots fired with no alarm (m.graded).
   const pct = n => m.graded ? ` (${Math.round(100 * n / m.graded)}%)` : ' (—)';
@@ -30,10 +30,10 @@ function showSummary() {
     return tr;
   }));
   go('summary');
-  const n = TT.engine.state.shots.length;
+  const n = TT.engine.view().shots.length;
   sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
-  drawTarget(TT.engine.state, $('sumTarget'), Infinity, false);
-  const plotted = TT.engine.state.shots.filter(x => x.motion).length;
+  drawTarget(TT.engine.view(), $('sumTarget'), Infinity, false);
+  const plotted = TT.engine.view().shots.filter(x => x.motion).length;
   $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
 }
 
@@ -46,7 +46,7 @@ function bindSummary() {
   onTap($('sumNew'), () => {
     leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
     newEngine(); TT.sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
-    drawTarget(TT.engine.state);
+    drawTarget(TT.engine.view());
   });
 }
 

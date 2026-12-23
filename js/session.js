@@ -18,7 +18,7 @@ function beginDrillRun(t) {
 /** Leaving the trainer for the start screen: the run is dropped ('x' row), a recording ends and is kept, the trainer stops. */
 function leaveToStart() {
   const t = now();
-  if (TT.engine.state.drill) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
+  if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
   endRecording('It ended when you left the trainer. Tap Save last recording.');
   TT.running = false;
   TT.buildSettings(); TT.renderDrillBtn(); go('start');

@@ -135,7 +135,7 @@ function bindTestSound(btn) {
     if (!held) return;
     held = false; btn.classList.remove('down');
     Snd.resume();                                   // iOS may only unlock audio on release; harmless otherwise
-    if (!TT.engine.state.alarmActive) Snd.stopAlarm();
+    if (!TT.engine.view().alarmActive) Snd.stopAlarm();
   };
   btn.addEventListener('pointerdown', down);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, up));

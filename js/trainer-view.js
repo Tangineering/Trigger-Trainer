@@ -29,7 +29,7 @@ function layout() {
   // Leave 160 px beside the dial for the shot text and the nowrap Set downrange button, so the button stays
   // clear of the guard's front edge on small phones (D-74; 140 → 160 px when the guard grew 20 px, D-83).
   sizeCanvas($('target'), Math.max(60, Math.min(tr.height - 8, tr.width * 0.55, tr.width - 160, 220)));
-  if (TT.engine) drawTarget(TT.engine.state);
+  if (TT.engine) drawTarget(TT.engine.view());
 }
 /* Blade length (D-78, D-79): the tip goes halfway between the D-71 tip (64% of the trigger zone) and the
    guard bar's inner edge (guard zone bottom minus GUARD.bar). The blade top stays at 2% of the zone.
@@ -85,12 +85,12 @@ function updateSoundNotice(t) {
   $('soundNotice').classList.toggle('show', off);
 }
 function render(t) {
-  const s = TT.engine.state;
+  const s = TT.engine.view();
   const rotOk = TDT.rotationFresh(TT.lastRotT, t);
   $('restZone').classList.toggle('on', s.restContact);
   $('restZone').classList.toggle('nodata', !rotOk);
-  $('trigZone').classList.toggle('on', !!s.trig);
-  const shift = s.trig ? Math.min(s.trig.pull, S.pullPx * 1.2) * (S.hand === 'left' ? 1 : -1) : 0;
+  $('trigZone').classList.toggle('on', s.onTrigger);
+  const shift = s.onTrigger ? Math.min(s.pull, S.pullPx * 1.2) * (S.hand === 'left' ? 1 : -1) : 0;
   $('blade').style.transform = shift ? `translateX(${shift}px)` : '';
 
   // SAFE needs rotation data (WQ-062, D-151): without it the alarms cannot sound. Demo once the no-motion banner is open;
@@ -102,9 +102,9 @@ function render(t) {
   else if (s.onRest && TT.motionBannerOpen) setStatus('warn', 'DEMO: NO ALARMS');
   else if (s.onRest && !rotOk) setStatus('', 'WAITING FOR MOTION DATA');
   else if (s.onRest) setStatus('safe', 'SAFE');
-  else if (s.trig) setStatus('trig', s.trig.fired ? 'SHOT — RESET OR RETURN TO FRAME' : 'ON TRIGGER — HOLD STILL');
+  else if (s.onTrigger) setStatus('trig', s.fired ? 'SHOT — RESET OR RETURN TO FRAME' : 'ON TRIGGER — HOLD STILL');
   else setStatus('warn', 'OFF FRAME — HOLD STILL');
-  const dtx = drillLineText(s), dle = $('drillLine');
+  const dtx = drillLineText(TT.engine.status()), dle = $('drillLine');
   if (dle.textContent !== dtx) dle.textContent = dtx;
 
   const dl = $('dirLine'), db = $('downrangeBtn');
@@ -136,7 +136,7 @@ function setStatus(cls, text) {
   statusEl.textContent = text;
 }
 function renderStats() {
-  const s = TT.engine.state, shots = s.shots;
+  const s = TT.engine.view(), shots = s.shots;
   const clean = shots.filter(x => x.grade === 'Clean').length;
   $('stats').textContent = `Shots ${shots.length} · Clean ${clean} · Alarms ${s.violations}` + (S.rule180 ? ` · 180s ${s.breaks180}` : '');
   const x = shots[shots.length - 1];
@@ -147,6 +147,7 @@ function renderStats() {
   }));
 }
 function renderDebug(s) {
+  const d = TT.engine.status();
   const tl = [...s.touches.entries()].map(([id, tc]) =>
     `  #${id} x${tc.x.toFixed(2)} y${tc.y.toFixed(2)} size ${tc.size ? tc.size.toFixed(0) + 'px' : 'n/a'}`).join('\n');
   $('debug').textContent =
@@ -158,14 +159,14 @@ function renderDebug(s) {
     `rest ${s.onRest} armed ${s.armed} alarm ${s.alarmActive ? s.alarmReason : '-'}${TT.rec ? '  REC ' + TT.rec.log.length : ''}\n` +
     `180 ${s.refSet ? s.dev180.toFixed(1) + '°' : 'unset'} (limit ${S.limit180Deg}${S.rule180 ? '' : ', off'})  press ${s.inPress}\n` +
     `drift off frame ${s.devOff.toFixed(1)}° (limit ${S.offFrameDeg})\n` +
-    `trigger ${s.trig ? 'pull ' + s.trig.pull.toFixed(0) + '/' + S.pullPx + 'px' + (s.trig.fired ? ' FIRED' : '') : '-'}\n` +
+    `trigger ${s.onTrigger ? 'pull ' + s.pull.toFixed(0) + '/' + S.pullPx + 'px' + (s.fired ? ' FIRED' : '') : '-'}\n` +
     `vib: ${TT.vibLast}${TT.vibPat ? ` (pattern ${TT.vibPat})` : ''}\n` +
-    (s.drill ? `drill ${s.drill.id} ${s.drill.phase}\n` : '') +
+    (d ? `drill ${d.drill} ${d.phase}\n` : '') +
     `touches:\n${tl || '  none'}`;
 }
 
 /* ======================= target drawing ======================= */
-// cv/count/trace: the summary reuses this to plot every kept shot without the live trace.
+// s = view() of the engine. cv/count/trace: the summary reuses this to plot every kept shot without the live trace.
 function drawTarget(s, cv = $('target'), count = 10, trace = true) {
   const ctx = cv.getContext('2d');
   const W = parseFloat(cv.style.width) || 100, c = W / 2, R = c - 3;
@@ -182,17 +183,17 @@ function drawTarget(s, cv = $('target'), count = 10, trace = true) {
     if (m > R) { x *= R / m; y *= R / m; }
     return [c + x, c + y];
   };
-  const tr = !trace ? null : (s.trig && s.trig.trace.length) ? s.trig : s.lastTrace;
-  if (tr && tr.trace.length > 1) {
-    const brk = tr.breakIdx < 0 ? tr.trace.length : tr.breakIdx;
-    const line = (pts, col) => {
+  const pts = trace ? s.trace : null;
+  if (pts && pts.length > 1) {
+    const brk = s.traceBreak < 0 ? pts.length : s.traceBreak;
+    const line = (part, col) => {
       ctx.strokeStyle = col; ctx.beginPath();
-      pts.forEach(([h, v], i) => { const [x, y] = P(h, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      part.forEach(([h, v], i) => { const [x, y] = P(h, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke();
     };
     ctx.lineWidth = 1.5;
-    line(tr.trace.slice(0, brk + 1), 'rgba(59,130,246,.9)');
-    if (brk < tr.trace.length - 1) line(tr.trace.slice(brk), 'rgba(255,255,255,.35)');
+    line(pts.slice(0, brk + 1), 'rgba(59,130,246,.9)');
+    if (brk < pts.length - 1) line(pts.slice(brk), 'rgba(255,255,255,.35)');
   }
   const newest = s.shots[s.shots.length - 1];
   s.shots.slice(-count).forEach(x => {

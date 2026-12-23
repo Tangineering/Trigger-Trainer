@@ -37,7 +37,7 @@ function updateMotionBanner(t) {
     TT.setEnginePaused(true, t);                       // now, not at the next frame
   }
 }
-const axisMismatch = () => TDT.axisMismatch(TT.engine.state.axisEst, S.axisMode);
+const axisMismatch = () => TDT.axisMismatch(TT.engine.view().axisEst, S.axisMode);
 
 Object.assign(TT, { updateMotionBanner, axisMismatch });
 })(globalThis.TT = globalThis.TT || {});

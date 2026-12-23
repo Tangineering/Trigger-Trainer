@@ -59,8 +59,8 @@ function bindSettings() {
   ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); renderStats(); }));
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
-  onTap($('axisZero'), () => { axisZero = { h: TT.engine.state.aimH, v: TT.engine.state.aimV }; });
-  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; renderStats(); drawTarget(TT.engine.state); });
+  onTap($('axisZero'), () => { axisZero = { h: TT.engine.view().aimH, v: TT.engine.view().aimV }; });
+  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; renderStats(); drawTarget(TT.engine.view()); });
   onTap($('resetDefaults'), () => {
     Object.assign(S, TDT.DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
     buildSettings(); Snd.setVolume(S.volume); layout(); renderStats();
@@ -79,7 +79,7 @@ function bindSettings() {
   onTap($('recPill'), () => stopRecording(true));
 }
 function renderLive() {
-  const s = TT.engine.state;
+  const s = TT.engine.view();
   TT.renderMotionSection();
   const rotOk = TDT.rotationFresh(TT.lastRotT, now()), est = axisMismatch();
   $('axisNotice').hidden = !est;
@@ -102,7 +102,7 @@ function drawAxis() {
   ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '11px system-ui';
   ctx.fillText('UP', c + 4, 16); ctx.fillText('RIGHT', W - 44, c - 4);
-  const s = TT.engine.state;
+  const s = TT.engine.view();
   let x = (s.aimH - axisZero.h) * scale, y = -(s.aimV - axisZero.v) * scale; const m = Math.hypot(x, y);
   if (m > R) { x *= R / m; y *= R / m; }
   ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(c + x, c + y, 7, 0, Math.PI * 2); ctx.fill();
