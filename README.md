@@ -78,7 +78,8 @@ LAN won't get motion data on iPhone.
 
 ## Develop
 
-No build step. `index.html` is the UI; `engine.js` is the logic (how they fit together: `docs/ARCHITECTURE.md`). Tests:
+No build step. `index.html`, `css/` and `js/` are the UI; `engine.js` is the logic (how they fit together:
+`docs/ARCHITECTURE.md`). Tests:
 
 ```
 npm install

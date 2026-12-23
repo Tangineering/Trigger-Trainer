@@ -29,10 +29,14 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Start screen: a **How it works** button (above **Drill**) opens an eight-step picture guide to the rules, with
   **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
   the trainer. It never opens by itself.
+- The Back key or gesture of Android closes the open screen. During training it opens Settings, which pauses. On a computer,
+  Escape does the same.
 
 ### Changed
 - The offline copy is saved when the page opens, not only after **Start**. On a weak connection the page opens from this
   copy after about 2.5 seconds, also when only a part of the page arrives or the server reports an error.
+- The trainer is not drawn while another screen covers it, so the phone has less work to do.
+- Keyboard and screen reader: an open screen takes the focus, and the controls behind it cannot be reached.
 - When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
   Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
   with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has

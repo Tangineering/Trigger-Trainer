@@ -8,7 +8,7 @@ same time. No file depends on another file.
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills; the shared run of Low Ready (replay only) |
 | `node` | `tests/differential.js` | Node | The outputs of `engine.js` against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion |
-| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault |
+| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page give each other every name that they use |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
 | `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works. The way from one release to the next |
@@ -92,7 +92,7 @@ minutes and is not part of `npm test`.
 | Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
 | Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
 | Drill | `drillSel`, `drillRuns`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, nextBeepIn, result}` |
-| Screens | `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
+| Screens | `screen` (the name in the screen table), `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 
 ## 4. Page tests
 
@@ -123,6 +123,8 @@ state to `test-results/`.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule
   ignores the new touch.
+- **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
+- **Screens.** `screens.test.js` goes to every screen and checks the pause, the focus and **Back**. Add a new screen there.
 - **Fullscreen.** `requestFullscreen` is absent, as on an iPhone, so that a test can turn the screen. The option
   `{ fullscreen: true }` keeps it.
 - **WebKit.** Playwright's WebKit is not Safari on an iPhone. It has no multi-touch input, its motion events are

@@ -1,7 +1,7 @@
 # Page: screens, sound, settings and storage
 
-This document describes `index.html` and `sw.js`. The page holds no decision about the training; those are in the
-engine.
+This document describes the page (`index.html`, `css/`, `js/`) and `sw.js`. The page holds no decision about the training;
+those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
 
 ## 1. Screens
 
@@ -17,29 +17,52 @@ The trainer is `#stage`. Seven elements can cover it.
 | `#drillResOv` | Drill results | The end of a drill run |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
-All of them are dialogs: `role="dialog"`, `aria-modal="true"`, and a label from their `h1`. The class `show` makes them
-visible. `overlayOpen()` lists the first six ids; a new dialog must be added to that list. `#drillOv` and `#tutorialOv`
-lie over the start screen (z-index 11), and `#rotateOv` lies over everything (z-index 20).
+All of them are dialogs: `role="dialog"`, `aria-modal="true"`, and a label from their `h1`.
+
+**Screen table** (D-167). One screen shows at a time, and `TT.screen` holds its name. `SCREENS` in `js/router.js` has a row
+for each screen. Only `go(name)` shows or hides a screen.
+
+| Screen | Element | Engine runs | **Back** |
+|---|---|---|---|
+| `start` | `#startOv` | no | leaves the page |
+| `picker` | `#drillOv` | no | as **Cancel** |
+| `tutorial` | `#tutorialOv` | no | as **Skip** |
+| `trainer` | `#stage` | yes | opens Settings |
+| `rotate` | `#rotateOv` | no | as **Back**: the start screen |
+| `settings` | `#settingsOv` | no | as **Resume** |
+| `results` | `#drillResOv` | no | as **Again** |
+| `summary` | `#summaryOv` | no | as **Keep training** |
+
+- **Return.** `home()` shows the trainer while a session runs, and the start screen otherwise. The picker, the tutorial,
+  Settings and the summary return through it.
+- **Covered screens.** Every other screen is `inert`. It takes no focus and no tap, and a screen reader does not read it.
+  The start screen stays visible behind the picker and the tutorial (`over`; z-index 11). The lift of a finger that is
+  already on the trainer still reaches the engine.
+- **Focus.** A dialog takes the focus when it opens. The start screen and the trainer give it back to the control that had it.
+- **Back.** Escape and the Back key or gesture of Android do what the table shows. The page uses `CloseWatcher` for the Back
+  of Android and adds no entry to the browser history. Where `CloseWatcher` is missing, for example in Safari, the Back of
+  the browser leaves the page. In full screen, Chrome is expected to use the first Back to leave full screen. This is not
+  checked on a phone.
 
 **Frame loop.** `tick()` runs once in each animation frame. It does these steps in this order:
 
-1. It updates the portrait hold and calls `setEnginePaused()`.
+1. It updates the portrait hold, changes between `trainer` and `rotate`, and calls `setEnginePaused()`.
 2. It writes the `f` row and calls `engine.tick(t)`.
 3. It limits the length of a recording.
-4. It calls `updateMotionBanner(t)` and `render(t)`.
+4. It calls `updateMotionBanner(t)` and `updateSoundNotice(t)`.
+5. It calls `render(t)` when the trainer shows, and in the frame in which another screen opens.
 
-Step 1 also shows or hides the rotate page.
+Behind another screen the trainer is not drawn. Its texts and its target keep their last state until it shows again.
 
-**Pause rule.** The engine is paused when one of these conditions is true:
+**Pause rule.** `engineRuns()` derives it from the table. The engine is paused when one of these conditions is true:
 
-- the trainer is not running, which covers the start screen, the picker and the tutorial
-- Settings, the summary or the drill results are open
-- portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60), or the phone has not been sideways since **Start**
+- the screen is not `trainer`
 - the page is hidden; a `visibilitychange` listener applies this at once, because no animation frame follows
 
-**Rotate page** (WQ-063, D-157 c). `#rotateOv` opens when the engine is paused for portrait and no other dialog is open.
-Results, the summary and Settings can therefore be read upright. The page explains how to switch off the rotation lock
-on an iPhone and on Android. **Back** calls `leaveToStart()` and keeps the session.
+**Rotate page** (WQ-063, D-157 c). `#rotateOv` replaces the trainer when portrait has persisted for `PORTRAIT_HOLD_MS` (3 s,
+D-60), or when the phone has not been sideways since **Start**. It never replaces another screen, so the results, the
+summary and Settings can be read upright. The page explains how to switch off the rotation lock on an iPhone and on
+Android. **Back** calls `leaveToStart()` and keeps the session.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
 requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.
@@ -253,7 +276,8 @@ Run `npm run stamp` after each change to a served file. It writes the list and a
 `tests/site/files.test.js` fails when the list, a link, a checksum or the number does not agree.
 
 **Load check** (D-161). `PageLoad` is an inline script at the top of `index.html`, so it works when another file is
-missing. **Start** is off until the last script has run.
+missing. **Start** is off until the last script has run. The last script is also inline. It calls `TT.main()` only when
+`PageLoad.complete()` is true, and no other file does anything before that.
 
 | Case | Result |
 |---|---|
@@ -261,9 +285,9 @@ missing. **Start** is off until the last script has run.
 | A script stops before its last line, or is of another release | The same; the page does not start |
 | The page is not ready after 10 s | "The page is still loading" with **Reload**; it goes away when the page is ready |
 
-`complete()` checks the last line of each script (`TDT_LOADED`) before the last script starts. It looks only at links with
+`complete()` checks the last line of each script (`TDT_LOADED`), and that no style sheet is missing. It looks only at links with
 the release number of the page, because a browser extension can insert scripts of its own (D-164). A new script needs only
-its link and `npm run stamp`; keep the script that calls `complete()` and `ready()` last.
+its link and `npm run stamp`; keep the inline script that calls `complete()` last.
 
 **Worker.** `sw.js` keeps an offline copy of the site (D-121, D-160).
 
@@ -290,6 +314,7 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
 
 ## 10. Accessibility
 
+- Focus, covered screens and Escape: see "Screen table" in section 1.
 - `#status`, `#drillLine` and `#motionState` are polite live regions. `#motionBanner` and `#soundNotice` have
   `role="status"`, and `#startNote` has `role="alert"`.
 - The gear, the **REC** button and **Set downrange** have an `aria-label`.

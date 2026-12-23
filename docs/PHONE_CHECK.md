@@ -32,3 +32,13 @@ Do these steps after the release, on a phone that has used the trainer before.
 8. Train for one minute with normal motion. WAITING FOR MOTION DATA does not flicker.
 9. Android: press the trigger with touch feedback on, then with it off, in the phone settings. Note when the shot
    vibration is felt.
+
+## Page split and screen table (WQ-071)
+
+1. Open the page, train, and open every screen once. Nothing looks different from the release before.
+2. Android: during training, use Back. Write down what the first and the second Back do. Settings opens at the latest with
+   the second one, and training is paused.
+3. Android: in Settings, use Back. Training goes on. On the start screen, Back leaves the page.
+4. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Again**. The trainer asks for
+   the finger on the frame.
+5. iPhone: during training, swipe from the left and the right edge of the screen. The page stays.
