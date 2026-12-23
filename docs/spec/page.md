@@ -342,6 +342,8 @@ for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
   and its `pullPx` value of 35 are old defaults and are dropped.
 - A `pullPx` value of 35 in a `tdt.settings.v2` save is removed one time (WQ-064, D-157 d). A value of 35 that is chosen
   later stays.
+- A stored value of a wrong type, an unknown choice or a number outside the range of its slider counts as not stored: the default takes its
+  place. The other values stay.
 - `S` is changed in place and never replaced, because the engine holds this object.
 - Use a new settings key when the schema changes incompatibly.
 - **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots, the drill and downrange stay

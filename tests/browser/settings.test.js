@@ -59,6 +59,25 @@ test('old saves', async p => {                            // the stored forms of
   check('v1 save with a class cycle (D-165): only the volume is kept', await p.stored(KEY) === json({ volume: 0.35 }), await p.stored(KEY));
 });
 
+// A damaged save must not reach the engine or the sound: a text as the volume made Start fail (AudioParam).
+test('damaged saves', { settings: { volume: 'loud', moveDps: { a: 1 }, hand: 'both', beepHz: 1500 } }, async p => {
+  const load = o => p.page.evaluate(([k, o]) => { localStorage.setItem(k, JSON.stringify(o)); TT.loadSettings(); return { ...TT.S }; }, [KEY, o]);
+  await p.start(); await p.onFrame(6);
+  check('Start works, and the trainer runs with its alarms', await p.sign().then(s => s.startsWith('SAFE TO MOVE')), await p.sign());
+  const NUMBERS = { moveDps: [5, 90], moveAcc: [0.3, 5], offFrameDeg: [1, 20], graceMs: [0, 1000], jerkMs: [100, 1500], limit180Deg: [30, 90], pullPx: [15, 100], steadyDeg: [0.2, 3], volume: [0, 1], beepHz: [500, 3000], beepMs: [100, 1000] };
+  const CHOICES = { hand: ['left', 'right'], axisMode: ['auto', 'spec', 'ios'], rule180: [true, false], debug: [true, false], flipH: [true, false], flipV: [true, false] };
+  check('every setting is in one of the two lists', Object.keys({ ...NUMBERS, ...CHOICES }).sort().join() === Object.keys(DEFAULTS).filter(k => k !== 'classCycleMs').sort().join());
+  const wrong = [], lost = [];
+  const see = async (k, v, ok, list) => { const s = await load({ [k]: v, flipH: k !== 'flipH' || v }), want = { ...DEFAULTS, flipH: true, [k]: ok ? v : DEFAULTS[k] }; if (json(s) !== json(want)) list.push([k, v, s[k]]); };
+  for (const k of Object.keys({ ...NUMBERS, ...CHOICES })) for (const v of ['loud', '', '25', null, {}, [], [1], ...(CHOICES[k] ? [0, 1] : [true, false])]) await see(k, v, false, wrong);
+  for (const [k, [min, max]] of Object.entries(NUMBERS)) { for (const v of [min - 1, max + 1, -1e9, 1e300]) await see(k, v, false, wrong); for (const v of [min, max, (min + max) / 2 + .013]) await see(k, v, true, lost); }
+  for (const [k, vs] of Object.entries(CHOICES)) for (const v of vs) await see(k, v, true, lost);
+  check('a wrong type or a value out of range gives the default of that setting only', wrong.length === 0, wrong);
+  check('every value that the page of 0.18.1 could store stays exactly the same', lost.length === 0, lost);
+  for (const o of ['text', 5, null, [], [1]]) check(`a save that is ${json(o)} gives the defaults`, json(await load(o)) === json(DEFAULTS));
+  await p.page.evaluate(k => localStorage.setItem(k, '{"volume":'), KEY); check('and so does one that is cut off', json(await p.page.evaluate(() => { TT.loadSettings(); return { ...TT.S }; })) === json(DEFAULTS));
+});
+
 // D-165: the class code is gone. A phone that used it starts normally, and nothing of it comes back.
 const CLASS = /class ?code|class ?cycle|· class |same code/i;
 test('stored class settings', { drill: 'lowready', settings: { volume: 0.35, classCycleMs: 12000 }, storage: { 'tdt.classCode': 'Room 7' } }, async p => {

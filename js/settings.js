@@ -5,9 +5,17 @@
 // every phone whose user never moved that setting. S itself is always the full merged object.
 const KEY = 'tdt.settings.v2', KEY_V1 = 'tdt.settings.v1';
 const REPLAY_ONLY = 'classCycleMs';           // in DEFAULTS for old recordings only (D-165): never read, never stored
-const changedFrom = (o, skip) => {            // keys of DEFAULTS whose value in o differs from the default
+const CHOICES = { hand: ['left', 'right'], axisMode: ['auto', 'spec', 'ios'] };
+/** Can the page itself have stored this value? Its type is that of the default, and a number lies in the range of its slider. */
+function valid(k, v) {
+  if (CHOICES[k]) return CHOICES[k].includes(v);
+  const r = Object.values(SLIDERS).flat().find(x => x.k === k);
+  return typeof v === typeof TDT.DEFAULTS[k] && (!r || (v >= r.min && v <= r.max));
+}
+// The valid values in o that differ from the default. A damaged value counts as not stored, so the default takes its place.
+const changedFrom = (o, skip) => {
   const d = {};
-  for (const k of Object.keys(TDT.DEFAULTS)) if (k !== REPLAY_ONLY && o && k in o && o[k] !== TDT.DEFAULTS[k] && !(skip && skip(k, o[k]))) d[k] = o[k];
+  for (const k of Object.keys(TDT.DEFAULTS)) if (k !== REPLAY_ONLY && o && k in o && o[k] !== TDT.DEFAULTS[k] && valid(k, o[k]) && !(skip && skip(k, o[k]))) d[k] = o[k];
   return d;
 };
 // The v1 migration kept a stored trigger travel of 35 px, the old default, until 2026-12-22 (WQ-064). Clear it from a v2 save
