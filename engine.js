@@ -12,7 +12,7 @@
   const VERSION = '0.20.0';
 
   // The order of index.html: a file takes names only from the files before it (tests/site/scripts.test.js checks this).
-  const FILES = ['settings', 'geometry', 'axis-estimate', 'grading', 'schedule', 'drills', 'core', 'recording'];
+  const FILES = ['settings', 'geometry', 'axis-estimate', 'grading', 'schedule', 'drills', 'view', 'core', 'recording'];
   const inNode = typeof module === 'object' && module.exports;
   if (inNode) for (const f of FILES) require(`./engine/${f}.js`);
 

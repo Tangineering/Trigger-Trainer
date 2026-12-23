@@ -1,4 +1,4 @@
-// Zones and small mathematics: hit test, rounding, freshness of the rotation data.
+// Zones and small mathematics: the hit test, rounding, freshness of the rotation data, orientation.
 (E => {
   'use strict';
   const { K } = E;
@@ -20,7 +20,7 @@
   /** Zone `name` in right-handed viewport fractions for a viewport `vw` CSS px wide, with the fixed
    *  pixel offsets applied: the trigger moves TRIGGER_FWD_PX toward the muzzle, and the guard's
    *  front edge moves with it (its rear end stays at the grip). Used by the engine's hit test and
-   *  by index.html's drawing, so touch and pixels match. */
+   *  by the drawing of the page, so touch and pixels match. */
   function zoneFor(name, vw) {
     const z = ZONES[name], d = vw > 1 ? K.TRIGGER_FWD_PX / vw : 0;
     if (name === 'trigger') return { x: z.x + d, y: z.y, w: z.w, h: z.h };
@@ -40,6 +40,31 @@
   /** Is the last sample with rotation rates (time lastRotT, null = none yet) recent enough at time t? */
   const rotationFresh = (lastRotT, t) => lastRotT != null && t - lastRotT <= K.STALE_MOTION_MS;
 
-  Object.assign(E, { ZONES, zoneFor, inZone, norm360, rt, r2, r4, hasRotation, rotationFresh });
+  /* ---------- orientation: unit quaternions [w, x, y, z], device frame -> reference frame ---------- */
+  /** Turn q in place by the body-frame rotation vector (ox, oy, oz), rad. The order of the terms decides the last digits
+   *  of every recorded angle, so do not change it. */
+  function turn(q, ox, oy, oz) {
+    const th = Math.hypot(ox, oy, oz);
+    if (!(th > 0)) return;
+    const sn = Math.sin(th / 2) / th, c = Math.cos(th / 2), dx = ox * sn, dy = oy * sn, dz = oz * sn;
+    const w = q[0], x = q[1], y = q[2], z = q[3];
+    const nw = w * c - x * dx - y * dy - z * dz, nx = w * dx + x * c + y * dz - z * dy,
+          ny = w * dy - x * dz + y * c + z * dx, nz = w * dz + x * dy - y * dx + z * c;
+    const n = Math.hypot(nw, nx, ny, nz);
+    q[0] = nw / n; q[1] = nx / n; q[2] = ny / n; q[3] = nz / n;
+  }
+  // Angle (deg) between R·ŷ and ŷ for a unit quaternion (roll about the muzzle axis ŷ leaves it unchanged).
+  function muzzleAngle(q) {
+    const x = q[1], z = q[3];
+    return Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (x * x + z * z)))) * 180 / Math.PI;
+  }
+  /** Muzzle angle (deg, roll ignored) between two orientations: that of conj(qRef) · q. */
+  function muzzleAngleFrom(qRef, q) {
+    const [aw, ax, ay, az] = qRef, [bw, bx, by, bz] = q;
+    return muzzleAngle([aw * bw + ax * bx + ay * by + az * bz, aw * bx - ax * bw - ay * bz + az * by,
+                        aw * by + ax * bz - ay * bw - az * bx, aw * bz - ax * by + ay * bx - az * bw]);
+  }
+
+  Object.assign(E, { turn, muzzleAngle, muzzleAngleFrom, ZONES, zoneFor, inZone, norm360, rt, r2, r4, hasRotation, rotationFresh });
 })(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/geometry.js'] = '1.0.0';   // written by scripts/stamp.js

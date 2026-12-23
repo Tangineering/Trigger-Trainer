@@ -1,7 +1,7 @@
 // The advisory estimate of the gyro axis order. It changes no engine output.
 (E => {
   'use strict';
-  const { K } = E;
+  const { K, turn } = E;
 
   /* ---------- run-time gyro-axis estimate (advisory, D-57) ---------- */
   // Port of estimator E-2 with fused gravity from tests/axis-estimate.js (docs/PROPOSAL_2026-10-20.md
@@ -43,21 +43,15 @@
 
     // One window [0, j] of buf: integrate each candidate's rates, rotate g0, compare with g1.
     function score(j) {
-      const g0 = buf[0].g, g1 = buf[j].g;
+      const g0 = buf[0].g, g1 = buf[j].g, q = [1, 0, 0, 0];
       for (let c = 0; c < AXIS_CANDS.length; c++) {
         const { perm, sign } = AXIS_CANDS[c];
-        let w = 1, x = 0, y = 0, z = 0;
+        q[0] = 1; q[1] = q[2] = q[3] = 0;
         for (let k = 0; k < j; k++) {
           const r = buf[k].raw, dt = Math.min(buf[k + 1].t - buf[k].t, K.MAX_DT_S);
-          const ox = sign[0] * r[perm[0]] * D2R * dt, oy = sign[1] * r[perm[1]] * D2R * dt, oz = sign[2] * r[perm[2]] * D2R * dt;
-          const th = Math.hypot(ox, oy, oz);
-          if (!(th > 0)) continue;
-          const sn = Math.sin(th / 2) / th, cs = Math.cos(th / 2), dx = ox * sn, dy = oy * sn, dz = oz * sn;
-          const nw = w * cs - x * dx - y * dy - z * dz, nx = w * dx + x * cs + y * dz - z * dy,
-                ny = w * dy - x * dz + y * cs + z * dx, nz = w * dz + x * dy - y * dx + z * cs;
-          const n = Math.hypot(nw, nx, ny, nz);
-          w = nw / n; x = nx / n; y = ny / n; z = nz / n;
+          turn(q, sign[0] * r[perm[0]] * D2R * dt, sign[1] * r[perm[1]] * D2R * dt, sign[2] * r[perm[2]] * D2R * dt);
         }
+        const [w, x, y, z] = q;
         // g0 (reference frame) expressed in the device frame at the window end: R(q)^T g0.
         const R = [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
