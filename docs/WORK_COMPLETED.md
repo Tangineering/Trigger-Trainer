@@ -35,6 +35,42 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-082 Instructor Page — Show the class setup on a projector
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 6
+- **Commits / PR:** 4bbd183, 78c3cb3; with b971a36 for damaged stored settings (on `main`, not on `release`)
+
+**What was done.** `instructor.html` shows a QR code of its own address and one large sign for each drill, with the command words of `js/command.js`. `js/qr.js` makes the code without a library. Low Ready and Bill Drill are for the whole room; Box Drill and Transitions are for one student at a time.
+
+**Why.** D-150, D-154, D-165 (Ricky).
+
+**Deviations.** An overview replaces the side column of the design. The page is not in the offline set, so it must not be reloaded without a connection. Details: D-185, D-187.
+
+**Verification.** `npm test` on aa9dfe5: 3359 checks in 42 files passed in 4 of 5 runs by the fix agent, the last three in a row, and once more before the merge. One run failed in `double-tap.test.js`, because **Start** stayed disabled after the load; the cause is not known yet. No recording changes outcome. Not run on a phone, a projector or a printer; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-185 and D-187.
+
+---
+
+### WQ-083 Class Documents — Write the student card and the instructor guide
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 6
+- **Commits / PR:** cd1550e, 3747116, aa9dfe5 (on `main`, not on `release`)
+
+**What was done.** `card.html` is a student card that prints on one page of A4 or US Letter. `docs/CLASS_USE.md` is now the guide for the instructor and starts with the problem tables. The notes for developers moved to `docs/spec/`. `docs/PHONE_CHECK.md` is one ordered list. A test compares each screen name in the card, the guide and the phone check with the live screens.
+
+**Why.** Review R9.
+
+**Deviations.** The card has two sections more than the design and no class code (D-165). Details: D-186, D-188.
+
+**Verification.** `npm test` on aa9dfe5: 3359 checks in 42 files passed in 4 of 5 runs by the fix agent, the last three in a row, and once more before the merge. One run failed in `double-tap.test.js`, because **Start** stayed disabled after the load; the cause is not known yet. No recording changes outcome. Not run on a phone, a projector or a printer; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-186 and D-188, and the four rules on the card.
+
+---
+
 ### WQ-077 Results Screens — Lead with one verdict and one tip
 
 - **Closed:** 2026-12-23 · **Outcome:** done-with-deviations

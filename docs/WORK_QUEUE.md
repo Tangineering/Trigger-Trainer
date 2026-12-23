@@ -45,9 +45,7 @@ updated: 2026-12-23
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:owner-machine | — | docs |
 | WQ-043 | Offline Service Worker | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
-| WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | — | ui |
-| WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-082 | docs |
-| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-082, WQ-083 | recordings |
+| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | — | recordings |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -410,56 +408,16 @@ records it in this item's completion entry.
 
 ---
 
-### WQ-082 Instructor Page — Show the class setup on a projector
-
-- **Status:** queued · **Priority:** P2 · **Size:** L · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: made smaller by D-165
-- **Depends on:** — · **Blocks:** WQ-083, WQ-084
-
-**Context.** D-150. Design: images 44 to 50.
-
-**Scope.**
-- A static page with a QR code to the plain address (made in the page) and the large signs for the room, from the same command table as the phones. The signs say that students stay in Freestyle and that the instructor gives the beep.
-- Drills: Low Ready and Bill Drill as room drills. Transitions and Box Drill are marked as drills for one student at a time.
-- Out of scope: a library; a class code; a class link; a beep button (I-35).
-
-**Acceptance.**
-- The QR code decodes to the address in an independent decoder (test only).
-- *Owner-verifiable:* Scan from the back of the room.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-083 Class Documents — Write the student card and the instructor guide
-
-- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** docs · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-082 · **Blocks:** WQ-084
-
-**Context.** Review R9. Design: image 51.
-
-**Scope.**
-- Printable student card, instructor guide with a problem table, developer notes moved out of `docs/CLASS_USE.md`, README text and pictures.
-- Out of scope: product code.
-
-**Acceptance.**
-- Each button name in the documents exists in the page (test).
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-084 Final Phone Pass — Check the finished app on both phones
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** recordings · **Env:** owner-machine
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-082, WQ-083 · **Blocks:** —
+- **Depends on:** — · **Blocks:** —
 
 **Context.** Plan section 5, Round 7. Takes over the open recordings of WQ-006 and the phone lines of the redesign items.
 
 **Scope.**
-- Follow `docs/PHONE_CHECK.md`. It holds the phone half of WQ-073 to WQ-080 (with WQ-045, WQ-050, WQ-054 and WQ-056). Ask the student with the Pixel 9 (GrapheneOS, Vanadium) whether the steps of the motion page work. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
+- Follow `docs/PHONE_CHECK.md`. It holds the phone half of WQ-073 to WQ-083 (with WQ-045, WQ-050, WQ-054 and WQ-056). Ask the student with the Pixel 9 (GrapheneOS, Vanadium) whether the steps of the motion page work. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
 - Out of scope: —
 
 **Acceptance.**
