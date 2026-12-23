@@ -40,26 +40,19 @@ updated: 2026-12-22
 |----|------|-------|-----|------|--------|------------|-------|
 | WQ-031 | One Finger Control | Let only one fresh touch control the engine; ignore later fingers (D-113, D-115) | P1 | M | blocked:owner-machine | — | alarm |
 | WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
-| WQ-045 | No-Motion Banner | Tell the user when no motion data arrives after Start | P1 | S | blocked:owner-machine | — | platform |
-| WQ-050 | Stale Motion Pause | Stale motion data pauses the trainer and opens Settings (D-134) | P1 | M | blocked:owner-machine | — | platform |
 | WQ-023 | Android Shot Vibration | Find out why the shot vibration never fires on Android | P2 | S | blocked:owner-machine | — | platform |
 | WQ-037 | PNG Home Icons | Add PNG home-screen icons for iOS and Android | P2 | S | blocked:owner-machine | — | ui |
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:owner-machine | — | docs |
 | WQ-043 | Offline Service Worker | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
-| WQ-054 | Android Motion Setting Hint | No-motion banner: name the browser's Motion sensors setting on Android (D-123 c) | P2 | S | blocked:owner-machine | — | platform |
 | WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
-| WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | — | ui |
-| WQ-074 | Pause and Drill List | Restart in 2 taps and change drill in 3 | P1 | L | queued | WQ-073 | ui |
-| WQ-075 | Home Screen | Fit the start screen on one screen | P1 | M | queued | — | ui |
-| WQ-076 | Problem Pages | Tell the student how to repair motion access and rotation | P1 | M | queued | — | platform |
-| WQ-077 | Results Screens | Lead with one verdict and one tip | P2 | M | queued | WQ-073 | ui |
-| WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | WQ-074 | ui |
+| WQ-077 | Results Screens | Lead with one verdict and one tip | P2 | M | queued | — | ui |
+| WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | — | ui |
 | WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | — | ui |
-| WQ-080 | Tutorial Update | Correct the hold and teach Pause | P2 | M | queued | WQ-073, WQ-074 | ui |
-| WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | WQ-073 | ui |
+| WQ-080 | Tutorial Update | Correct the hold and teach Pause | P2 | M | queued | — | ui |
+| WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | — | ui |
 | WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-080, WQ-082 | docs |
-| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 | recordings |
+| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 | recordings |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -392,48 +385,6 @@ versions seen before and after a deploy.
 
 ---
 
-### WQ-045 No-Motion Banner — Tell the user when no motion data arrives after Start
-
-- **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** S · **Track:** platform · **Env:** any
-- **Added:** 2026-10-25 by public-release review session · **Updated:** 2026-10-25 by the orchestration session (round-20261025-5, execution agent on opus): the agent half landed in 7d4cdc3 (merged on the orchestration branch): `index.html` records `lastMotionT` on the page clock in `onMotion` (an all-null `devicemotion` event does not count, D-123 e), `updateMotionBanner(t)` in `tick()` opens `#motionBanner` (rear ~46 % of the slide, `pointer-events: none`, D-123 a) after 2 s with no sample since Start or 5 s with no sample while running, visible and landscape, the first sample hides it, the engine is never paused; the fix line follows the feature check (Safari steps where `DeviceMotionEvent.requestPermission` exists in a secure context, else "Open the page over HTTPS on a phone"); the pill reads "NO MOTION · <state>" (D-124); `__tdt()` adds `motionSeen`, `motionBannerOpen`; the old `#warnLine` "No motion sensor data" text is gone (D-123 d); smoke block `// WQ-045` (10 checks); `docs/CLASS_USE.md` note; `CLAUDE.md` block. `npm test` exit 0 in the worktree (replay 46 recordings, smoke incl. the new block, roundtrip; 0 FAIL), engine `VERSION` 0.17.0 unchanged, no recording changed. Remaining, owner half: (1) iPhone 15, Safari: open the deployed page, tap Start, tap **Don't Allow** on the motion prompt → after about 2 s the banner "No motion data. The alarms cannot work." with the Safari steps, and the pill prefixed NO MOTION; follow the steps (close the tab, reopen, Allow) → no banner and the alarms work. (2) Pixel 11 or S20+, Chrome: normal use → the banner never appears, including after a return from the background. Report both in a chat line
-- **Depends on:** — · **Blocks:** —
-
-**Context.** `start()` (`index.html:1194`–1211) awaits `DeviceMotionEvent.requestPermission()` inside a try/catch and
-ignores the result, binds `onMotion` (`index.html:886`) and starts the trainer. If the student taps **Don't Allow** on
-iPhone, has Motion & Orientation Access off in Safari settings, opens the page on a laptop or over plain HTTP, no
-`devicemotion` sample ever arrives: the movement alarm, the drift limit and the 180 rule are silently inert, the
-drills still beep and count shots, and the only hint is the debug readout's "no motion data yet" line
-(`index.html:1168`). iOS remembers a denial for the site until the tab is closed (or Safari's site settings are
-reset), so the student cannot fix it by tapping Start again. The page already has an overlay pattern for a blocking
-condition (`#rotateOv`, `index.html:354`) and a status pill (`#status`, `index.html:200`).
-
-**Scope.**
-- Track the time of the last `devicemotion` sample in `index.html` (page state, not the engine). From Start, if no
-  sample has arrived within 2 s while the page is visible and landscape, show a non-modal banner over the slide:
-  "No motion data. The alarms cannot work." plus the platform-specific fix chosen by feature checks, not user agent
-  (D-53): where `DeviceMotionEvent.requestPermission` exists, "Close this tab, reopen the link and tap Allow; or
-  Settings → Safari → Motion & Orientation Access"; otherwise "Open the page over HTTPS on a phone". Hide it at the
-  first sample. Do not pause the engine (a laptop demo with the mouse fallback must keep working): the banner informs.
-- Also show the banner when samples stop for more than 5 s while running (a tab moved to the background and back
-  without motion on some Android builds); hide on the next sample.
-- Put the same state into the status pill text ("NO MOTION") while the banner shows, and into `window.__tdt()` as
-  `motionSeen` and `motionBannerOpen`.
-- `docs/CLASS_USE.md` "Student setup" gets the iPhone fix as a one-line note (append).
-- Out of scope: engine changes; the recorder; changing the permission flow itself (the prompt can only be shown once
-  per tab by iOS). Touches `index.html`: not in parallel with WQ-032, WQ-034, WQ-037, WQ-043, WQ-044.
-
-**Acceptance.**
-- Agent-verifiable: a `tests/smoke.js` section starts the trainer with no `DeviceMotionEvent` dispatched and sees the
-  banner and the pill after 2 s; dispatches one sample and sees both clear; the existing sections (which dispatch
-  motion within 2 s of Start) are unchanged and still pass. `npm test` passes; recordings unchanged; engine
-  `VERSION` unchanged.
-- Owner-verifiable: on the iPhone 15, tap **Don't Allow**: the banner appears with the Safari instructions; follow
-  them and the trainer works. On an Android phone the banner never appears in normal use.
-
-**Verification.** The smoke section; owner check recorded in the completion entry.
-
----
-
 ### WQ-047 Main Branch Protection — Protect main: require a pull request and the replay check
 
 - **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** hygiene · **Env:** owner-machine
@@ -461,119 +412,6 @@ the rule must allow the owner's own pushes.
 
 **Verification.** Owner reports the ruleset; the next orchestration round confirms its `queue:` push works and
 records it in this item's completion entry.
-
----
-
-### WQ-050 Stale Motion Pause — Stale motion data pauses the trainer and opens Settings (D-134)
-
-- **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** any
-- **Added:** 2026-10-27 by review-triage session (Ricky's decision D-134 in chat, 2026-10-27, on ChatGPT's blind review finding "missing motion must never read as stationary") · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in 9242310 and 980eb69 on `main` — stale motion (2 s / 5 s, unchanged) now stops a recording, opens Settings at a new **Motion data** section and pauses the engine; armed once per no-motion episode, re-armed only by a motion sample (D-141); 12 smoke checks; `npm test` 641 PASS / 0 FAIL, all 47 recordings identical, engine 0.18.1. Remaining, owner half: iPhone 15 Safari with **Don't Allow** → about 2 s after Start Settings opens with Motion data and the Safari steps, follow them → the trainer runs and Settings does not reopen; Pixel 11 or S20+: normal use, including a return from the background, never opens Settings by itself
-- **Depends on:** — (WQ-045's agent half landed 7d4cdc3; its owner check is independent) · **Blocks:** —
-
-**Context.** When `devicemotion` samples stop, the engine has no way to know: `motion()` is simply not called, so
-`st.rotNow`, the rate EMA, the orientation `st.q` and `devOff` all freeze at their last values (`engine.js:310`–321 run
-only per sample). The engine reads no clock of its own (CLAUDE.md, Architecture), so from its view the phone is
-perfectly still: a finger off the frame never alarms, a muzzle swing past 90° is not seen, and the OK tone still
-plays. WQ-045 (D-123, D-124) added the page-side banner `#motionBanner` ("No motion data. The alarms cannot work."),
-shown by `updateMotionBanner(t)` (`index.html:975`) after `NO_MOTION_START_MS` 2 s with no sample this run or
-`NO_MOTION_GAP_MS` 5 s after samples (`index.html:967`), with the pill prefixed "NO MOTION · "; D-123 chose to inform
-only and never pause, so a laptop demo with the mouse fallback (`onMouse`, `index.html:953`) keeps working. Ricky
-decided (D-134): once the data is stale enough that the trainer is no longer useful, the page takes the user to the
-pause / Settings screen instead of training on. The existing pause path is `setEnginePaused(...)` in `tick()`
-(`index.html:1002`), which already pauses while Settings is open (`settingsOpen`); `openSettings(section)`
-(`index.html:1294`) opens Settings scrolled to a section.
-
-**Scope.**
-- `index.html` only; the engine stays at 0.17.0 and nothing new is logged in a recording (the pause itself is already
-  logged as a `['p', t, 1]` row, so replays stay identical).
-- When `updateMotionBanner(t)` turns the banner on (both the 2 s and the 5 s condition; it already only watches while
-  running, visible and landscape), and no recording is in progress, call `openSettings('motion')`: Settings opens,
-  which pauses and disarms the engine through the existing `settingsOpen` path (alarm silenced, drill run cancelled
-  by `setPaused`, D-98 e / D-107). During a recording, stop it first (`stopRecording(false)` already reopens Settings at
-  the recorder) and then show the notice as below.
-- Settings gets a **Motion data** section at the top (`section` id `motion`): the banner's text and the feature-checked
-  fix line from `motionFixText()`; while Settings is open the live readout (`renderLive`) keeps updating it, so the
-  user sees when samples resume ("Motion data OK").
-- Closing Settings resumes as today. To keep a laptop demo (never any motion) usable, the automatic opening is armed
-  once per no-motion episode: after the user closes Settings with motion still absent, it does not reopen until a
-  sample has arrived and the data has gone stale again (new page flag, e.g. `motionPauseArmed`). The banner and the
-  pill prefix keep showing meanwhile (D-124 unchanged).
-- `window.__tdt()` adds `motionPaused` (true while Settings was opened by this path and motion is still absent).
-- Hub files (append-only blocks): `CLAUDE.md` gets a `## WQ-050` block after `## WQ-045` describing the rule and the
-  one-per-episode arming; `docs/CLASS_USE.md` student setup note (the trainer opens Settings when motion data stops;
-  follow the fix line); `docs/DECISIONS.md` rows for anything the agent decides beyond this text (`Claude (proposed)`,
-  numbers from `python scripts/wq.py next`), in particular the once-per-episode arming if kept.
-- Out of scope: engine changes; the recorder format; the thresholds (2 s / 5 s stay; a Ricky decision if they move);
-  the 180 rule's own gap handling (`ORIENT_GAP_MS`). Touches `index.html`: do not run in parallel with another item
-  that edits it.
-
-**Acceptance.**
-- Agent-verifiable: the `WQ-045` smoke section (`tests/smoke.js:1921`ff) is updated: 2 s after Start with no motion,
-  Settings is open, the engine is paused (`__tdt().paused`), the Motion data section shows the fix line and the pill
-  prefix still reads NO MOTION; closing Settings resumes and does not reopen while motion stays absent; one sample,
-  then 5 s without, reopens Settings; a drill run in standby at that moment is cancelled with no completion tone. The
-  mouse-fallback checks elsewhere in the smoke suite still pass (close Settings once where needed). `npm test` passes;
-  every recording replays to identical events; engine `VERSION` unchanged.
-- Owner-verifiable: iPhone 15, Safari, tap **Don't Allow** on the motion prompt → about 2 s after Start, Settings opens
-  with the Motion data section and the Safari steps; follow them → the trainer runs and Settings does not reopen.
-  Pixel 11 or S20+: normal use never opens Settings by itself, including after a return from the background.
-
-**Verification.** The smoke section; `npm test` output and the owner's two reports in the completion entry.
-
----
-
-### WQ-054 Android Motion Setting Hint — No-motion banner: name the browser's Motion sensors setting on Android (D-123 c)
-
-- **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** S · **Track:** platform · **Env:** any
-- **Added:** 2026-11-02 by student-support session (Ricky's report of a student's Pixel 9 on GrapheneOS with no motion data) · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in 8c5a2c0 and f3d6e93 on `main` — `isAndroidUA()` and an Android branch in `motionFixText()` (wording: "Allow Motion sensors for this site (padlock → Permissions, or the browser's Settings → Site settings → Motion sensors), then reload. On Vanadium (GrapheneOS) also check Settings → Apps → the browser → Permissions → Sensors."), shown in the banner and in Settings → Motion data; the decision is D-142 (D-140 was taken); smoke user agent `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36`; screenshots in `docs/screenshots/wq-054/`; `npm test` 646 PASS / 0 FAIL, engine 0.18.1. Remaining, owner half: Pixel 11 Chrome with Motion sensors blocked at `chrome://settings/content/sensors` → the Android line about 2 s after Start, allow and reload → no banner and the alarms work; a report from the student's Pixel 9 (Vanadium)
-- **Depends on:** — · **Blocks:** —
-
-**Context.** The first Android no-motion case has been observed: a student on a Pixel 9 running GrapheneOS and its
-Vanadium browser gets no `devicemotion` samples and never sees a permission prompt. Vanadium ships with the Chromium
-**Motion sensors** site setting off by default (a per-site toggle was added in Vanadium 144; the global toggle was always
-off), and GrapheneOS also has an OS-level per-app **Sensors** permission. Chromium on Android never prompts: `start()`
-(`index.html:1322`–1326) awaits `DeviceMotionEvent.requestPermission()` inside a try/catch, which resolves silently on
-Android, and then binds `onMotion`. The banner's fix line, `motionFixText()` (`index.html:1015`–1019), chooses the Safari
-steps ("Close this tab, reopen the link and tap Allow; or Settings → Safari → Motion & Orientation Access") whenever
-`DeviceMotionEvent.requestPermission` exists in a secure context, and Android Chromium exposes that function too (D-53),
-so this student was told to open Safari settings. D-123 c accepted that outcome "since that case has not been observed";
-it now has. `isIOS` (`index.html:422`–425) is the page's only user-agent test, used for the recorder's `device.ios` field
-and the debug readout; D-53 says behavior uses feature checks, never the platform.
-
-**Scope.**
-- In `motionFixText()` add an Android wording branch: when `window.isSecureContext !== false` and the user agent names
-  Android (`/Android/i.test(navigator.userAgent)`, or `navigator.userAgentData.platform === 'Android'` where that API
-  exists), the fix line names the browser setting instead of Safari's. Proposed text, to be shortened if it does not fit
-  the banner at 844×390 (two sentences at most): "Allow Motion sensors for this site: tap the padlock → Permissions, or
-  the browser's Settings → Site settings → Motion sensors. Vanadium on GrapheneOS blocks them by default; there also check
-  Settings → Apps → the browser → Permissions → Sensors." Order of the checks: non-secure context → HTTPS line (unchanged);
-  Android → the new line; `requestPermission` present → the Safari line; else the HTTPS line.
-- This reads the user agent to choose *wording*, not behavior; the engine, the permission call and when the banner opens
-  are unchanged. Log that as D-140 (`Claude (proposed)`, number from `python scripts/wq.py next`) in `docs/DECISIONS.md`:
-  help text may consult the user agent, D-53 still governs every behavior. Append a `## WQ-054` block to `CLAUDE.md`
-  (append-only hub file) under the WQ-045 block, and extend the WQ-045 block's "Known platform facts" claim that the
-  case had not been observed with a pointer to the new block.
-- `tests/smoke.js`: the `// WQ-045` block (`tests/smoke.js:1921`–1965) checks the fix line only against the feature check
-  (`tests/smoke.js:1944`–1945, `b.perm`). Add a context created with a Pixel-style Android `userAgent` (Playwright's
-  `browser.newContext({ userAgent })`) that starts the trainer with no motion and sees the Android line after 2 s, and
-  keep the existing check for the non-Android user agent. Both must pass in headless Chromium, whose default user agent
-  does not contain "Android".
-- Take a screenshot of the banner with the Android line at 844×390 into `docs/screenshots/wq-054/`.
-- Out of scope: pausing or opening Settings on stale motion (WQ-050 owns `updateMotionBanner` changes); the permission
-  flow itself; the engine and recordings; `docs/CLASS_USE.md` and the README (WQ-055). Touches `index.html`: not in
-  parallel with WQ-050 or any other `index.html` item.
-
-**Acceptance.**
-- Agent-verifiable: the two smoke checks (Android user agent → the Motion sensors line; default user agent → the
-  existing branch) pass; `npm test` passes; engine `VERSION` 0.18.0 unchanged; no recording changes; D-140 logged;
-  the screenshot exists.
-- Owner-verifiable: Pixel 11, Chrome: block Motion sensors at `chrome://settings/content/sensors`, open the deployed
-  page, tap Start → after about 2 s the banner with the Android line; allow the setting, reload → no banner and the
-  alarms work. The student's Pixel 9 (Vanadium): the same line appears, and after allowing Motion sensors for the site
-  the trainer works (a report from the student counts).
-
-**Verification.** `npm test`; the screenshot; the completion entry records the final wording and the user agent string
-the smoke test uses.
 
 ---
 
@@ -648,94 +486,11 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-073 Trainer Screen — Show one large command and Pause on the trainer
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-074, WQ-077, WQ-080, WQ-084, WQ-082
-
-**Context.** D-146, D-147 (Ricky). Review U-07, U-12, U-16, E3. Design: `docs/mockups/gui-redesign/` (prototype `app.js`, `style.css`, `pics.js`; images `images/NN-*.png`), images 14 to 29, 52, 53, 54.
-
-**Scope.**
-- One pure function from engine state and drill step to command, icon and tone, with a Node test for every row of image 52.
-- Slide command, frame and trigger pictures, notices for two fingers, sound and motion, Set downrange with hold to set again, shot dial after a Freestyle shot. Mirror for the left hand. Zones do not move.
-- Engine rule of D-153: a drill completes only after an active 180 alarm has cleared (replaces that part of D-104). Bump `VERSION`, state the difference in the comparison test, add a changelog line.
-- Out of scope: Pause contents (WQ-074).
-
-**Acceptance.**
-- Layout checks at 852x340, 667x331 and 892x360 for both hands. Screenshots match the draft.
-- *Owner-verifiable:* Both phones: readable at arm's length; command fits.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-074 Pause and Drill List — Restart in 2 taps and change drill in 3
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073 · **Blocks:** WQ-078, WQ-080, WQ-084
-
-**Context.** D-146 (Ricky; replaces D-145 and WQ-058). Review U-04, U-14, U-19, P5, P6. Design: images 06 to 09 and 30 to 34.
-
-**Scope.**
-- Pause: Change drill, Restart, Finish, Next student, Resume in Freestyle, How it works, Settings. Drill list starts a drill on a tap; How opens its page. Shots and downrange stay.
-- Android Back pauses during training. Drill pages use the words of the trainer.
-- Request full screen again on Resume and Again. Back on the trainer opens Pause; Settings opened from Pause returns to Pause (D-167).
-- Out of scope: Next student page (WQ-078).
-
-**Acceptance.**
-- Tap counts are tested: restart 2, other drill 3.
-- *Owner-verifiable:* Both phones: reach with the support hand; Back gesture.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-075 Home Screen — Fit the start screen on one screen
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-084
-
-**Context.** D-146. Review U-05, U-17, P16. Design: images 01 to 05.
-
-**Scope.**
-- Home for landscape and portrait, hand choice, sound line, drill card, About page with the full disclaimer, privacy, Ko-fi and source links.
-- Out of scope: the instructor page (WQ-082).
-
-**Acceptance.**
-- No scrolling at the four sizes. Start, hand and drill are visible.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-076 Problem Pages — Tell the student how to repair motion access and rotation
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-084
-
-**Context.** Review U-08; design images 10 to 13, 26, 34. Takes over the screens of WQ-045, WQ-050 and WQ-054.
-
-**Scope.**
-- A page for refused or missing motion data with steps for iPhone and Android, Go on without alarms, and a way back from Pause. The rotate page in the new style.
-- Out of scope: engine.
-
-**Acceptance.**
-- Smoke checks for denied permission, no data, and recovery.
-- *Owner-verifiable:* iPhone: Don't Allow, then follow the steps. Pixel: block Motion sensors, then follow the steps.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-077 Results Screens — Lead with one verdict and one tip
 
 - **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073 · **Blocks:** WQ-084
+- **Depends on:** — · **Blocks:** WQ-084
 
 **Context.** Review U-21; includes WQ-057 (D-144). Design: images 35 to 37.
 
@@ -754,7 +509,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-074 · **Blocks:** WQ-084
+- **Depends on:** — · **Blocks:** WQ-084
 
 **Context.** Review U-06, U-17. Design: image 38.
 
@@ -793,7 +548,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073, WQ-074 · **Blocks:** WQ-083, WQ-084
+- **Depends on:** — · **Blocks:** WQ-083, WQ-084
 
 **Context.** Review U-11, U-22; D-140, D-143, D-150. Design: images 41 to 43.
 
@@ -813,7 +568,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P2 · **Size:** L · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`) · **Updated:** 2026-12-22: made smaller by D-165
-- **Depends on:** WQ-073 · **Blocks:** WQ-083, WQ-084
+- **Depends on:** — · **Blocks:** WQ-083, WQ-084
 
 **Context.** D-150. Design: images 44 to 50.
 
@@ -853,12 +608,12 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** recordings · **Env:** owner-machine
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-073, WQ-074, WQ-075, WQ-076, WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 · **Blocks:** —
+- **Depends on:** WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 · **Blocks:** —
 
 **Context.** Plan section 5, Round 7. Takes over the open recordings of WQ-006 and the phone lines of the redesign items.
 
 **Scope.**
-- Follow `docs/PHONE_CHECK.md`. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
+- Follow `docs/PHONE_CHECK.md`. It holds the phone half of WQ-073 to WQ-076 (with WQ-045, WQ-050 and WQ-054). Ask the student with the Pixel 9 (GrapheneOS, Vanadium) whether the steps of the motion page work. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
 - Out of scope: —
 
 **Acceptance.**

@@ -35,6 +35,132 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-073 Trainer Screen — Show one large command and Pause on the trainer
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 4
+- **Commits / PR:** 854e23e, 21539a0, 3569342, aa46130, 16d21b3 (on `main`, not on `release`)
+
+**What was done.** `js/command.js` turns the engine state into one command, icon and tone, with Node tests for each row of image 52. The trainer shows that command, the frame, the trigger and the shot dial. A drill completes only after a 180 alarm has cleared (engine 0.21.0). The review found that a volume of 0 showed a green SAFE TO MOVE and that a finger that slides to the frame got no help; both are corrected.
+
+**Why.** D-146, D-147, D-153 (Ricky).
+
+**Deviations.** WAITING FOR MOTION DATA became DEMO: NO ALARMS. A hold of 0.7 s sets downrange, so a resting support hand can set it. Details: D-171, D-172, D-176, D-177.
+
+**Verification.** `npm test` on a2ae867, three times in a row, and once more before the merge: 2111 checks in 33 files passed. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-171 Drill End Details, D-172 Trainer Screen Details, D-176 Volume Zero, D-177 Slid Finger and First Hold.
+
+---
+
+### WQ-074 Pause and Drill List — Restart in 2 taps and change drill in 3
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 4
+- **Commits / PR:** 7387d57, 1836df2, b572761, a2ae867 (on `main`, not on `release`)
+
+**What was done.** Pause (`js/screens/pause.js`) offers Change drill, Restart, Finish, Next student, How it works, Settings, and Resume in Freestyle. A tap in the drill list starts the drill. Back on the trainer opens Pause.
+
+**Why.** D-146 (Ricky); review U-04, U-14, U-19.
+
+**Deviations.** Restart in Freestyle sets the shots to 0. Back on Pause acts as the green button. Details: D-173.
+
+**Verification.** `npm test` on a2ae867, three times in a row, and once more before the merge: 2111 checks in 33 files passed. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-173 Pause and Drill List Details.
+
+---
+
+### WQ-075 Home Screen — Fit the start screen on one screen
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 4
+- **Commits / PR:** badc273 (on `main`, not on `release`)
+
+**What was done.** The start screen fits at the four sizes and is mirrored for the left hand. The new About page holds the full disclaimer, the privacy text, the release number and the links.
+
+**Why.** D-146 (Ricky); review U-05, U-17, P16.
+
+**Deviations.** No Join class button (D-165). The warning about the ears moved to About. Details: D-174.
+
+**Verification.** `npm test` on a2ae867, three times in a row, and once more before the merge: 2111 checks in 33 files passed. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-174 Start Screen Details.
+
+---
+
+### WQ-076 Problem Pages — Tell the student how to repair motion access and rotation
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 4
+- **Commits / PR:** 732e699, 73ec7a0, c9ca18d (on `main`, not on `release`)
+
+**What was done.** The new screen `motion` (`js/screens/problems.js`) gives the steps for iPhone, Android, home-screen icons, a page without HTTPS and a phone without a gyroscope. It notices when data arrives. The rotate page has the new style.
+
+**Why.** Review U-08. The page takes over WQ-045, WQ-050 and WQ-054.
+
+**Deviations.** The first step on an iPhone closes Safari completely, and Android starts at Site controls. Details: D-175.
+
+**Verification.** `npm test` on a2ae867, three times in a row, and once more before the merge: 2111 checks in 33 files passed. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-175 Problem Page Details.
+
+---
+
+### WQ-054 Android Motion Setting Hint — No-motion banner: name the browser's Motion sensors setting on Android (D-123 c)
+
+- **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-076
+- **Executed by:** orchestrator (closed without new work) · **Round:** restructure Round 4
+- **Commits / PR:** see WQ-076 (on `main`, not on `release`)
+
+**What was done.** The line for Android landed on 2026-11-02. The motion page now holds these steps with the menu names of Chrome.
+
+**Why.** A student with GrapheneOS got the steps for Safari.
+
+**Deviations.** The wording changed: D-175 c.
+
+**Verification.** See WQ-076 Problem Pages. The phone checks of this item were never run.
+
+**Follow-ups.** Its phone checks moved to `docs/PHONE_CHECK.md`, "Motion access and the upright phone", which WQ-084 Final Phone Pass runs. The report from the Pixel 9 of the student is a line of WQ-084.
+
+---
+
+### WQ-050 Stale Motion Pause — Stale motion data pauses the trainer and opens Settings (D-134)
+
+- **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-076
+- **Executed by:** orchestrator (closed without new work) · **Round:** restructure Round 4
+- **Commits / PR:** see WQ-076 (on `main`, not on `release`)
+
+**What was done.** The pause for stale data landed on 2026-11-02. It now opens the motion page in place of Settings.
+
+**Why.** D-134 (Ricky).
+
+**Deviations.** The place changed: D-175 a.
+
+**Verification.** See WQ-076 Problem Pages. The phone checks of this item were never run.
+
+**Follow-ups.** Its phone checks moved to `docs/PHONE_CHECK.md`, "Motion access and the upright phone", which WQ-084 Final Phone Pass runs.
+
+---
+
+### WQ-045 No-Motion Banner — Tell the user when no motion data arrives after Start
+
+- **Closed:** 2026-12-22 · **Outcome:** superseded-by WQ-076
+- **Executed by:** orchestrator (closed without new work) · **Round:** restructure Round 4
+- **Commits / PR:** see WQ-076 (on `main`, not on `release`)
+
+**What was done.** The banner landed on 2026-10-25 and was replaced in Round 4 by the motion page and by the command DEMO: NO ALARMS.
+
+**Why.** The missing motion data must never look like a phone at rest.
+
+**Deviations.** The banner no longer exists.
+
+**Verification.** See WQ-076 Problem Pages. The phone checks of this item were never run.
+
+**Follow-ups.** Its phone checks moved to `docs/PHONE_CHECK.md`, "Motion access and the upright phone", which WQ-084 Final Phone Pass runs.
+
+---
+
 ### WQ-072 Engine Split — Split the engine and give drills one interface
 
 - **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
