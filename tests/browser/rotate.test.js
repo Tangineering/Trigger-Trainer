@@ -32,6 +32,28 @@ test('brief and long portrait while training', async p => {
   check('... lifted and put on the frame it counts', s.armed && s.onRest, s);
 });
 
+// A second finger on the glass, for example of the grip, must not stand in for the finger that has left the frame (D-189).
+const GRIP = [40, 300, 5], alarmed = s => s.alarmActive && !s.onRest && s.tone === 'bad';
+test('upright for a moment: the finger on the frame lifts and a grip finger stays', async p => {
+  await p.start(); await p.onFrame(); await p.touch('touchStart', [FRAME, GRIP]); await p.still(8); let s = await p.st();
+  check('a finger on the frame and one on the grip: safe', s.onRest && s.tone === 'safe', s);
+  await p.turnPhone('portrait'); await p.touch('touchEnd', [FRAME]); await p.motion(60, 0, 40); s = await p.st();
+  check('it lifts while the phone reports upright, and the phone turns: the alarm sounds, nothing is green', alarmed(s), s);
+  await p.turnPhone('landscape'); await p.motion(60, 0, 40); s = await p.st();
+  check('sideways again with only the grip finger on the glass: still the alarm', alarmed(s), s);
+  await p.onFrame(); s = await p.st(); check('the finger on the frame stops it', !s.alarmActive && s.onRest, s);
+  await p.touch('touchStart', [FRAME, GRIP]); await p.turnPhone('portrait'); await p.touch('touchEnd', [GRIP]); await p.motion(60, 0, 40); s = await p.st();
+  check('only the grip finger lifts: the finger on the frame still counts', s.onRest && !s.alarmActive && s.tone === 'safe', s);
+});
+test('upright for a moment: a new finger does not replace a lifted one', async p => {
+  await p.start(); await p.onFrame(); await p.turnPhone('portrait'); await p.liftAll(); await p.motion(60, 0, 40); let s = await p.st();
+  check('the only finger lifts and the phone turns: the alarm sounds', alarmed(s), s);
+  await p.touch('touchStart', [[60, 700, 6]]); await p.motion(60, 0, 40); s = await p.st();
+  check('a finger that touches the glass now does not stop it', alarmed(s), s);
+  await p.turnPhone('landscape'); await p.motion(60, 0, 40); s = await p.st();
+  check('nor when the phone is sideways again', alarmed(s), s);
+});
+
 test('Start while upright', { portrait: true }, async p => {
   await p.wait(100); await p.start(300); let s = await p.st();
   check('Start tapped upright right after the load: the rotate page shows at once, not after the 3 s hold; the engine is paused', await page(p) && s.running && s.paused, s);

@@ -38,7 +38,7 @@ const FILES = {
   'js/drill-art.js': 'db505c13a426c6a3',
   'js/drills.js': 'f12bb5336946578d',
   'js/icons.js': 'aa7c5a655113fb0e',
-  'js/input.js': '95acdd8ac8dcb966',
+  'js/input.js': '3b3a2b6c36d1e918',
   'js/main.js': 'e521c47e267b3858',
   'js/motion-check.js': 'bd5100743e6122ea',
   'js/recorder.js': '05970d58e99920c9',

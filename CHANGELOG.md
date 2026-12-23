@@ -85,6 +85,8 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 
 ### Fixed
+- When the finger leaves the frame during a hard swing, the alarm now sounds also when another finger touches the screen. The
+  trainer could show SAFE TO MOVE with no finger on the frame.
 - A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
   **Restart**, or start a drill after **Change drill**.
 - A damaged saved setting no longer stops **Start**. That setting goes back to its default, and the others stay.

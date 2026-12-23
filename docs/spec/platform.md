@@ -68,12 +68,13 @@ A web page cannot lock the orientation on iOS. **Start** and every return to the
 
 During a hard swing, iPhone Safari reports portrait for 1.5–4 s. The Pixel 11 did this once. The page therefore pauses
 only after portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60). Until then, `onMotion` and `feedTouches` give the
-engine the last landscape screen angle and touch list (D-68). The touch ids do not change, so the one-finger rule is not
-affected. A finger that lifts during this time is still reported as lifted when no other touch remains. A touch that
-starts during this time is not seen until the next touch event in landscape.
+engine the last landscape screen angle (D-68) and the last landscape touches whose fingers are still on the glass (D-189).
+The touch ids do not change, so the one-finger rule is not affected. A finger that lifts during this time is reported as
+lifted at once, also when another finger stays on the glass or touches it. A touch that starts during this time is not seen
+until the next touch event in landscape. A finger that returns to the frame while the phone still reports portrait therefore
+stops an alarm only after that event.
 
-After the 3 s, the engine keeps the last touch positions of the landscape layout, and only lifted fingers are taken away
-(D-155 b). A position on the upright screen has no meaning for the zones. A finger that is put down upright does not
+After the 3 s, the same rule for the touches applies (D-155 b). A position on the upright screen has no meaning for the zones. A finger that is put down upright does not
 count until it is lifted.
 
 `devicemotion` stops for 98–123 ms at each change of orientation on the iPhone. Without the gap bridge of section 1, a
