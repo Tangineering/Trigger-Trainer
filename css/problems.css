@@ -16,7 +16,7 @@
 .sys div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #b5b8bf; } .next .sys div { border: 0; }
 .sys div > * { padding: 11px 0; color: #0b57d0; } .sys b { border-left: 1px solid #b5b8bf; font-weight: 800; background: #d5e6ff; }
 @media (orientation: landscape) and (max-width: 700px) {
-  #motionHelp { grid-template-columns: minmax(0, 1fr) 216px; } #motionSteps { gap: 8px; } #motionSteps li { font-size: 18px; gap: 10px; }
+  #motionHelp { grid-template-columns: minmax(0, 1fr) 216px; } #motionSteps { gap: 6px; } #motionSteps li { font-size: 18px; gap: 10px; } #motionSteps small { line-height: 1.2; }
 }
 @media (orientation: portrait) {
   #motionHelp { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
