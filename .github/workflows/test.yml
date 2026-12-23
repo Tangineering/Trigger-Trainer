@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # The QR test needs its decoder (jsqr). No lockfile in the repo, so `npm install` rather than `npm ci`.
+      - name: Install dependencies
+        run: npm install
       - name: Recordings and engine rules
         run: node tests/run.js --group node
 
