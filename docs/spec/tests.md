@@ -134,7 +134,9 @@ state to `test-results/`.
   sound or service workers. Web Audio always runs in real time.
 - **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. One
   test starts from a public build of 0.17.0. In a clone without them it fetches the tag and the commit from `origin`. The option `site` gives a test its own server, which can answer
-  with an error, stop answering or cut the connection.
+  with an error, stop answering or cut the connection. A test that
+  reloads the page while a set is being installed must hold one file until the reload is complete. Otherwise the end of the
+  installation can fall into the start of the reload, and Chromium then keeps the old worker (I-36).
 - **Random delays.** `Math.random` has a fixed seed, so the delay before a start beep is the same in each run.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule

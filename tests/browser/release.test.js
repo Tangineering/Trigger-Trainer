@@ -56,7 +56,7 @@ test('from 0.18.1', opts(() => past(OLD)), async p => {
   await onOldRelease(p);
   await launch(p, { root: release('1.0.0', engine('9.0.0')) }); let s = await now(p);
   check('the first load gives the new page with the new engine', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
-  check('the new worker takes over without a tap on Start', await installed(p, '1.0.0'));
+  check('the new worker takes over without a tap on Start', await installed(p, '1.0.0'), await now(p));
   check('no message that a new version is ready: the page has it already', !(await p.shown(at.start.update)));
   await offline(p, true); await launch(p); s = await now(p);
   check('the second load, offline, gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && s.worker === 'sw.js', s);
@@ -71,15 +71,22 @@ test('from 0.18.1', opts(() => past(OLD)), async p => {
   await launch(p, { root: past(OLD) }); s = await now(p);
   check('a return to 0.18.1 gives the old page with the old engine', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
   await p.start(); await launch(p, { root: release('1.0.2', engine('9.0.2')) }); s = await now(p);
-  check('and the next release arrives after it', s.page === '1.0.2' && s.engine === '9.0.2' && s.works && await installed(p, '1.0.2'), s);
+  check('and the next release arrives after it', s.page === '1.0.2' && s.engine === '9.0.2' && s.works, s);
+  check('with its set', await installed(p, '1.0.2'), await now(p));
 });
 
+// The last file of the new set waits until the reload is complete. If the installation ends in the few milliseconds in which
+// the reload starts, Chromium restarts the old worker for it, and the new one can stay in "installed" for 30 s or, with the
+// tools of the test attached, longer (I-36).
 test('0.18.1 worker and a failed request', opts(() => past(OLD)), async p => {
+  let finish; const reloaded = new Promise(ok => { finish = ok; }), last = f => (f === 'icon-maskable-512.png' ? reloaded : 0);
   await onOldRelease(p);
-  await launch(p, { root: release('1.0.0', engine('9.0.0')), fault: f => (f === 'engine.js' ? 'drop' : 0) }); let s = await refused(p);
+  await launch(p, { root: release('1.0.0', engine('9.0.0')), fault: f => (f === 'engine.js' ? 'drop' : last(f)) }); let s = await refused(p);
   check('the old worker adds its old engine: the page refuses it and offers Reload', s.message && !s.start && !s.works, s);
-  p.site.fault = null; await Promise.all([p.page.waitForNavigation(), p.page.click(at.load.reload)]); s = await now(p);
-  check('Reload gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
+  p.site.fault = last; await Promise.all([p.page.waitForNavigation(), p.page.click(at.load.reload)]); s = await now(p);
+  check('Reload gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  check('through the old worker', s.worker === 'sw.js?v=0.18.1', s);
+  finish(0); check('then the new worker takes over', await installed(p, '1.0.0'), await now(p));
 });
 
 test('bad connection', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
@@ -114,13 +121,15 @@ test('new page, slow scripts', opts(() => release('1.0.0', engine('9.0.0'))), as
   check('an error for the script: the stored release too', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
   check('and the installation that failed has ended', await idle(p));
   await launch(p, { fault: null }); s = await now(p);
-  check('with a good connection the next load gives the new release', s.page === '1.1.0' && s.engine === '9.1.0' && s.works && await installed(p, '1.1.0'), s);
+  check('with a good connection the next load gives the new release', s.page === '1.1.0' && s.engine === '9.1.0' && s.works, s);
+  check('and its set', await installed(p, '1.1.0'), await now(p));
 });
 
 test('return after an old worker', opts(() => past(V017)), async p => {      // a phone that never ran 0.18.1
   await onOldRelease(p, '0.17.0');
   await launch(p, { root: release('1.0.0', engine('9.0.0')) }); let s = await now(p);
-  check('from 0.17.0 to the new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
+  check('from 0.17.0 to the new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  check('and the new worker takes over', await installed(p, '1.0.0'), await now(p));
   await launch(p, { root: past(OLD) }); s = await now(p);
   check('the first load after the return to 0.18.1 has the engine of 0.18.1, not the one of the old cache', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
 });
