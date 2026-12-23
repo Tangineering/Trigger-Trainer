@@ -86,17 +86,8 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   alarm" (an alarm during a rep, between reps or still sounding at a beep marks the run and that rep; its reaction
   is left out of the average), and the best average reaction of the session among runs with no alarm. **Again**
   starts a new five-rep run; **Change drill** goes back to the start screen.
-- **Low Ready with the whole class** (class code): announce a short code (a word or a number). Each student opens
-  **Drill**, highlights Low Ready, types the code in **Class code** and taps **Choose**; the button then reads
-  "Low Ready · class CODE". Every phone with the same code beeps at the same moment, from the phones' own clocks, with
-  no connection between them. Call "finger on the frame" right after a beep: every phone joins the next beep together
-  (a phone needs its finger on the frame about 1.5 s before a beep to join it). A phone whose finger is not on the
-  frame when a beep is due stays silent and waits for the next one. The drill line counts down to the next beep.
-  Beeps come every 8 s plus a shared random part of up to 3 s (Settings → Other → **Class cycle**; leave it at the default unless the instructor says otherwise,
-  since phones with different cycles never agree). The beeps are as much in step as the phones' clocks: a phone whose clock is off by a second beeps a second off. Clear the code to train alone again.
-  The code lasts for the session only: **Again** on the results repeats the class run and **Change drill** keeps it,
-  while **New session** (Settings → **Finish**) and reopening or reloading the page clear it, so the next class starts
-  from plain Low Ready.
+  At home a student runs this drill alone, with the beeps of their own phone. For a whole room, see "Low Ready with the
+  whole class" below.
 - **Box Drill** (five positions, student-paced movement): mark four spots on the floor, for example the corners of a
   2–3 m square, numbered 1 to 4 going round clockwise from spot 1 at the lower left (facing downrange, the near spot
   on the left). Every position faces downrange: the student walks sideways, forwards or
@@ -131,6 +122,30 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
 - Opening Settings, the summary, switching away from the page or holding the phone in portrait cancels the run
   (no tone); the line under the status says so, and the next run starts once the finger is back on the frame.
 - Results last for this session (**New session** or **Reset stats** clears them); nothing is saved.
+
+## Low Ready with the whole class
+One phone gives every beep: the phone of the instructor. The student phones stay in **Freestyle** and give no start beep.
+
+1. Tell the students to choose **Drill → Freestyle** and to turn their volume low.
+2. Check that the **Drill** button of every student phone reads "Drill: Freestyle". A phone in Low Ready gives beeps of its
+   own, and they confuse the room.
+3. On your phone, choose **Low Ready** and turn the volume up. In a large room, connect a speaker.
+4. Tell the students to tap **Start**, to lay the finger flat on the frame and to hold low ready.
+5. Tap **Start** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
+   on the frame.
+6. Put your finger flat on the frame. The start beep sounds 2–5 s later.
+7. On the beep, everybody raises the phone, fires two and puts the finger back on the frame. Do the same on your phone,
+   because it waits for your two shots.
+8. On the three short beeps, everybody goes back to low ready. The next start beep follows 2–5 s later. If the room is
+   not ready, take your finger off the frame and hold the phone still. The beep then waits, and it can sound directly after
+   you put the finger back.
+9. After five reps your phone plays the completion tone. Tap **Again** for five more.
+
+To stop between two beeps, open **Settings** on your phone. This cancels the run. After **Resume**, the run starts again at
+rep 1 when your finger is on the frame.
+
+Each student phone still sounds its alarms and shows the grade of each shot. It does not measure the reaction time. For that,
+students choose **Low Ready** and practice alone at home.
 
 ## Reading the target
 - Dot in the green ring: clean press.
