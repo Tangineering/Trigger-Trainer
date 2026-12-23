@@ -40,6 +40,9 @@ async function launch(p, site = {}) {
   await p.page.close(); Object.assign(p.site, site);
   p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); p.opened = Date.now(); await p.page.goto(p.base);
 }
+// No connection. Playwright's WebKit on Linux ends every navigation in its offline mode with an internal error, also when the
+// worker has the page. There the server cuts each connection instead, which the worker sees as a failed request too.
+const offline = async (p, on) => { if (WEBKIT) p.site.fault = on ? () => 'drop' : null; else await p.ctx.setOffline(on); };
 const refused = async p => ({ message: await p.page.locator(at.load.ov).count() === 1, start: await p.page.isEnabled(at.start.go), works: await p.page.evaluate(() => typeof window.__tdt === 'function') });
 
 async function onOldRelease(p, number = '0.18.1') {
@@ -55,11 +58,11 @@ test('from 0.18.1', opts(() => past(OLD)), async p => {
   check('the first load gives the new page with the new engine', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
   check('the new worker takes over without a tap on Start', await installed(p, '1.0.0'));
   check('no message that a new version is ready: the page has it already', !(await p.shown(at.start.update)));
-  await p.ctx.setOffline(true); await launch(p); s = await now(p);
+  await offline(p, true); await launch(p); s = await now(p);
   check('the second load, offline, gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && s.worker === 'sw.js', s);
   await p.start(); check('it trains offline', (await p.st()).running);
 
-  await p.ctx.setOffline(false);
+  await offline(p, false);
   await launch(p, { root: release('1.0.1', engine('9.0.1')) }); s = await now(p);
   check('the release after it arrives at the first load too', s.page === '1.0.1' && s.engine === '9.0.1' && s.works, s);
   check('its set is installed', await installed(p, '1.0.1')); s = await now(p);
@@ -128,9 +131,9 @@ test('incomplete set', opts(() => release('1.0.0', engine('9.0.0'))), async p =>
   const next = release('1.1.0', engine('9.1.0')); fs.appendFileSync(path.join(next, 'icon-192.png'), 'x');
   await launch(p, { root: next }); check('the installation has ended', await idle(p)); let s = await now(p);
   check('a set with a wrong file is not installed; the set before it stays', s.page === '1.1.0' && s.sets.join() === 'tdt-1.0.0', s);
-  await p.ctx.setOffline(true); await launch(p); s = await now(p);
+  await offline(p, true); await launch(p); s = await now(p);
   check('offline the phone runs the last whole set', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
-  await idle(p); await p.ctx.setOffline(false);
+  await idle(p); await offline(p, false);
   await launch(p, { root: release('1.1.0', engine('9.1.0')) }); check('the next load installs the set when the server is right', await installed(p, '1.1.0'), await now(p));
 });
 
