@@ -37,6 +37,8 @@ of the engine instead, which Settings shows beside the release number. Format fo
   copy after about 2.5 seconds, also when only a part of the page arrives or the server reports an error.
 - The trainer is not drawn while another screen covers it, so the phone has less work to do.
 - Keyboard and screen reader: an open screen takes the focus, and the controls behind it cannot be reached.
+- A drill ends only after a 180 alarm has stopped. After the last shot, point downrange and keep the finger on the frame; the
+  completion tone and the results then come. The time of the drill still stops at the last shot, except in Low Ready.
 - When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
   Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
   with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has

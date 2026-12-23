@@ -270,7 +270,7 @@ diagram is at the top.
 **Release number** (D-160). The page has one release number, separate from the engine `VERSION`. Its source is
 `data-release` on the `html` element. `scripts/stamp.js` copies it to every asset link (`?v=1.0.0`), to `sw.js`, to
 `package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on the start screen
-and `Version 1.0.0 · engine 0.20.0` in Settings, with " · offline ready" when the worker controls the page. A recording
+and `Version 1.0.0 · engine 0.21.0` in Settings, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
 **File list.** The links in `index.html`, in the style sheets and in the manifest decide which files belong to the site.

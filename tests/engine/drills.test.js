@@ -79,6 +79,36 @@ test('alarms in a run', async () => {
   check('result.withAlarm is true with one alarm (counted at the beep), shots graded normally', res.withAlarm === true && res.alarms === 1 && res.shots.every(x => !x.unsafe), res);
 });
 
+// D-153: no drill ends while a 180 alarm sounds. The finger is on the frame all this time, so only the muzzle is missing.
+test('the end waits for a 180 alarm', async () => {
+  const last = { bill: 6, transitions: 10, lowready: 2, box: 2 };
+  // A run up to its last shot, with the muzzle turned past the limit before (early) or after that shot, then the finger on the frame.
+  const away = async (id, early) => {
+    const r = drill(id, 3); r.still(3); r.setDownrange(); await r.onFrame(); live(r);
+    for (let rep = 1; id === 'lowready' || id === 'box' ? rep < 5 : false; rep++) { await r.presses(2); await r.onFrame(); live(r, rep + 1, 8000); }
+    if (early) { await r.presses(last[id] - 1); await r.onFrame(); r.swing(-120, s => s.dev180 > 100); await r.press(); }
+    else { await r.presses(last[id]); await r.liftAll(); r.swing(-120, s => s.dev180 > 100); }
+    await r.onFrame(); return r;
+  };
+  for (const id of Object.keys(last)) for (const early of [true, false]) {
+    const name = `${id}, muzzle away ${early ? 'before' : 'after'} the last shot`, r = await away(id, early); r.wait(3000); let s = r.st();
+    check(`${name}: finger on the frame for 3 s, alarm on: no end, no completion`, s.alarmActive && s.alarmReason === '180' && s.onRest && s.drill.phase === 'finishing' && !s.drill.cuePending && !r.types(/drillEnd/).length, s);
+    r.swing(120, s => s.dev180 < 60); r.wait(900); s = r.st();
+    const end = r.types(/drillEnd/)[0] || {}, gap = end.t - lastT(r, 'ok'), res = end.result || {};
+    check(`${name}: it ends ${id === 'lowready' ? '750 ms after' : 'in the tick in which'} the alarm clears, once, and marks the run`,
+      (id === 'lowready' ? gap >= 750 && gap <= 750 + frame : gap === 0) && r.types(/drillEnd/).length === 1 && s.drillRuns === 1 && res.withAlarm === true && res.alarms === 1, [gap, res]);
+    if (id !== 'lowready') { const shots = r.types(/^shot$/); check(`${name}: the time still stops at the last shot`, Math.abs(res.total - (shots[shots.length - 1].t - r.types(/drillBeep/)[0].t)) < 0.01, res.total); }
+  }
+  let r = await away('bill'), s; r.pause(true); s = r.st();
+  check('a pause while the end waits cancels the run', r.types(/drillCancel/).length === 1 && s.drill.phase === 'standby' && s.drillRuns === 0 && !s.alarmActive, s);
+  r = await away('box'); r.engine.cancelDrill(r.t); r.wait(200); s = r.st();
+  check('a cancel leaves the alarm on and no result', s.drill === null && s.alarmActive && s.drillRuns === 0 && r.types(/drillCancel/).length === 1, s);
+  r = await away('transitions'); for (let i = 0; i < 80; i++) { r.t += STEP_MS; r.engine.tick(r.t); } s = r.st();
+  check('the motion data stops: downrange is lost after 1 s, the alarm ends and so does the run', !s.refSet && !s.alarmActive && s.drill.phase === 'ended' && s.drillRuns === 1, s);
+  r = drill('box', 3); r.still(3); r.setDownrange(); await r.onFrame(); live(r); await r.presses(2); await r.liftAll(); r.swing(-120, s => s.dev180 > 100); await r.onFrame(); s = r.st();
+  check('a cue before the last spot does not wait (D-171)', s.alarmActive && s.drill.rep === 2 && r.types(/drillCue/).length === 1, s);
+});
+
 test('Low Ready', async () => {
   const r = drill('lowready'); let s;
   const cueAfter = async (rep, name) => {                 // the finger is already back on the frame

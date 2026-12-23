@@ -20,6 +20,9 @@ The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill D
 - **Alarm.** An alarm does not stop the run. Each alarm episode between the start beep and the end counts once. A
   movement alarm that changes to a 180 alarm is one episode. An alarm that already sounds at the beep also counts.
 - **End.** The completion tone sounds and the results open. Results last for the session only.
+- **End during a 180 alarm.** No run ends while a 180 alarm sounds (D-153). The finger on the frame is then not enough; the
+  muzzle must also point downrange again. The run stays in the phase `finishing` until the alarm has cleared. A pause in that
+  time cancels the run. The rule does not hold back a three-beep cue before the last rep (D-171).
 - **Shot marks.** A shot during an alarm shows "alarm" in the results in place of a grade (D-45, D-99).
 - **Grades.** Each shot is graded from the start of its pull ("Shot grading" in `behavior.md`, D-152). A shot without
   rotation data shows "Not measured".
@@ -40,7 +43,7 @@ check the muzzle angle and does not need **Set downrange**. It has five reps:
    frame before the cue. The student returns to low ready.
 4. The next start beep follows 2–5 s after the cue, with the finger on the frame.
 
-After rep 5 the completion tone replaces the cue. Further shots before the cue belong to the same rep.
+After rep 5 the completion tone replaces the cue. After a 180 alarm, the 750 ms of rep 5 start when the alarm has cleared. Further shots before the cue belong to the same rep.
 
 ## 4. Box Drill
 
@@ -113,7 +116,7 @@ finer than the phase:
 | `move` | live | Box Drill after a cue: walk to the spot `rep`. The step becomes `go` when the finger leaves the frame |
 | `again` | live | Fire again |
 | `target` | live | Transitions: the pair is complete; go on to target number `target` |
-| `frame` | finishing | Return the finger to the frame |
+| `frame` | finishing | Return the finger to the frame; also while a 180 alarm holds back the end |
 | `keep` | finishing | Low Ready: keep the finger on the frame until the cue |
 | `done` | ended | The run has ended |
 
