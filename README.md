@@ -17,7 +17,7 @@ pistol: keep the index finger flat on the frame while moving; go to the trigger 
 - **180 rule:** point downrange and tap **Set downrange**; pointing the muzzle more than 90° from it then sounds a
   separate alarm, finger on the frame or not.
 - **Pause** restarts a drill in two taps and changes it in three.
-- **Drills:** the **Drill** button lists timed drills next to the free trainer (**Freestyle**). The
+- **Drills:** **Change drill** on the start screen lists timed drills next to the free trainer (**Freestyle**). The
   **Bill Drill** times six shots from a random start beep and shows first shot, splits and total; **Low Ready** runs
   five reps of two shots from low ready, with a three-beep cue between reps, and shows each rep's reaction and split;
   **Box Drill** is the movement drill: two or more shots at each corner of a four-spot box, a three-beep cue to move

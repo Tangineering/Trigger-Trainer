@@ -13,9 +13,9 @@
   students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
 
 ## Student setup (about 1 minute)
-1. Open the link, tap **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
+1. Open the link, tap **Left hand** or **Right hand**, then **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
    below if the trainer shows **No motion data**).
-2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left. If the screen does not turn, switch off
+2. Turn the phone sideways. If the screen does not turn, switch off
    rotation lock (the page shows how).
 3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
 4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
@@ -84,7 +84,7 @@ trigger; only movement during the pull counts in the grade. The alarms still app
   shows how far they are from downrange. Settings shows the angle at any time.
 
 ## Timed drills (Bill Drill, Low Ready, Box Drill, Transitions)
-The **Drill** button on the start screen (above **Start**) opens the drill list. **Freestyle** is the trainer
+The drill card on the start screen (**Change drill**, above **Start**) opens the drill list. **Freestyle** is the trainer
 described above, with no timer. Tap a drill to start it at once. Tap **How** beside it to see its three steps first. The
 phone remembers the drill, and **Start** on the start screen starts it again.
 To change the drill during training, tap **Pause → Change drill** and then the drill.
@@ -145,12 +145,12 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
 ## Low Ready with the whole class
 One phone gives every beep: the phone of the instructor. The student phones stay in **Freestyle** and give no start beep.
 
-1. Tell the students to turn their volume low and to tap **Drill → Freestyle**. This starts the trainer.
+1. Tell the students to turn their volume low and to tap **Change drill → Freestyle** on the start screen. This starts the trainer.
 2. Check that no student phone shows the name Low Ready under the muzzle. A phone in Low Ready gives beeps of its own, and
    they confuse the room.
 3. Turn the volume of your phone up. In a large room, connect a speaker.
 4. Tell the students to lay the finger flat on the frame and to hold low ready.
-5. Tap **Drill → Low Ready** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
+5. Tap **Change drill → Low Ready** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
    on the frame.
 6. Put your finger flat on the frame. The start beep sounds 2–5 s later.
 7. On the beep, everybody raises the phone, fires two and puts the finger back on the frame. Do the same on your phone,
@@ -215,4 +215,4 @@ close the tab, reopen the link and tap **Allow**), then tap **Done**. Once the d
 "Motion data OK". If you tap **Done** with motion still missing (a laptop demo), the trainer runs on as a demo and
 Settings does not open again until motion has come back and stopped once more.
 
-WQ-056: new students can tap **How it works** on the start screen (above **Drill**) or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).
+WQ-056: new students can tap **How it works** on the start screen or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).

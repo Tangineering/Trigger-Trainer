@@ -1,18 +1,20 @@
 # Changelog
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
-the `Version x.y.z` line on the start screen and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
+the `Version x.y.z` line on About and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
 of the engine instead, which Settings shows beside the release number. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
 ### Added
-- The start screen and Settings show one version number for the whole page. A recording holds it too.
+- About and Settings show one version number for the whole page. A recording holds it too.
 - When a part of the page does not load, a message with a **Reload** button appears. **Start** is off until the page is
   complete.
 - The start screen says when a new version is ready on the phone.
-- Start screen: a one-line disclaimer, a privacy line and a **Source on GitHub** link.
+- **About** on the start screen holds the full disclaimer, the privacy line, the version number and the links to Ko-fi and to the
+  source on GitHub.
+- Choose **Left hand** or **Right hand** on the start screen. The screen is then mirrored at once.
 - **No motion data** under the muzzle when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
   HTTP). A tap on it opens the fix for the phone. The trainer shows DEMO: NO ALARMS meanwhile.
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
@@ -26,7 +28,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
   in GitHub Actions on every push and pull request, `docs/ARCHITECTURE.md`, README screenshots and a browser
   support / known limitations section.
-- Start screen: a **How it works** button (above **Drill**) opens an eight-step picture guide to the rules, with
+- Start screen: a **How it works** button opens an eight-step picture guide to the rules, with
   **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
   the trainer. It never opens by itself.
 - The Back key or gesture of Android closes the open screen. During training it opens **Pause**. On a computer, Escape does
@@ -36,6 +38,8 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed
+- New start screen. **Start**, the drill, the shooting hand, the volume and **Test sound** all show without scrolling, sideways and
+  upright. Tap the drill to change it.
 - A tap on a drill in the drill list starts it at once. **Choose** and **Cancel** are gone. **Change drill** on the results
   opens this list, and the session goes on.
 - **Finish** moved from Settings to **Pause**. The button that closes Settings now reads **Done** and returns to the screen

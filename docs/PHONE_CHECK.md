@@ -8,7 +8,7 @@ the step names one of them.
 Do these steps after the release, on a phone that has used the trainer before.
 
 1. Open the page as usual: from the home-screen icon on one phone, from the browser on the other. Close it and open it
-   again. The start screen shows `Version 1.0.0` at the first or the second load.
+   again. **About** on the start screen shows `Version 1.0.0` at the first or the second load.
 2. Turn on airplane mode, close the page and open it again. The page opens, and **Start** works.
 
 ## Grading (engine 0.20.0)
@@ -72,3 +72,15 @@ Do steps 1 to 4 for the right hand and for the left hand.
 9. Android: open **Pause → Settings** and use Back two times. The first Back shows Pause, and the second one goes on with the
    training.
 10. Android: open **Pause → Change drill → How** and use Back two times. Pause shows again.
+
+## Start screen (WQ-075)
+
+Do steps 1 to 3 with the phone sideways and with the phone upright.
+
+1. Open the page in the browser, with its bars. **Start**, the hand and the drill show without scrolling. The camera cutout covers
+   nothing.
+2. Hold **Test sound** and move the volume slider. The alarm becomes louder and quieter.
+3. Tap **Left hand**, then **Right hand**. With the phone sideways, **Start** changes sides. Tap **Left hand** two times quickly: the
+   training does not start.
+4. Open **About**. Read it at arm's length. Tap **Buy Ricky a coffee**: the Ko-fi page opens in a new tab.
+5. iPhone: open the page from the home-screen icon. Everything is above the home bar.

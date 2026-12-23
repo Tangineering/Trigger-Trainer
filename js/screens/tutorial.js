@@ -34,7 +34,7 @@ function tutSteps() {
              <p>From then on, pointing more than ${S.limit180Deg}° away (left, right, up or down) sounds a wailing alarm, even with the finger on the frame. Turn back downrange to clear it.</p>${chip(C.warn, '180 wail')}`, sound: '180', label: '180 wail' },
     { t: 'Drills', pic: drillPic(),
       body: `<p>Freestyle has no timer. The timed drills start with a beep, time your shots and show your results at the end.</p>
-             <p>Pick one with the <b>Drill</b> button on the start screen. Each one has a picture of how to run it.</p>` },
+             <p>Tap <b>Change drill</b> on the start screen to pick one. <b>How</b> beside a drill shows its steps.</p>` },
     { t: 'Ready', pic: screenPic({ hl: ['frame'], finger: 'frame', short: true, frameOn: true, status: 'SAFE', stc: 'safe', noRing: true }),
       body: `<ul><li>Hold <b>Test sound</b> and set the volume, phone away from your ears.</li>
              <li>Turn the phone to landscape.</li>

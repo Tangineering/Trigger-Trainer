@@ -42,7 +42,6 @@ test('shot flash', async p => {
   await p.set(at.settings.shotFlash, false); await p.press1(at.settings.restore);
   check('Restore defaults turns Shot flash back on and removes the key', await stored() === null && await on() && (await p.st()).shotFlash === true);
   await p.page.$eval(at.settings.shotFlash, e => e.scrollIntoView({ block: 'center' })); await p.shoot('wq-044', 'settings-shot-flash');
-  await p.reload(); await p.shoot('wq-044', 'start-warning');
 });
 
 test('ARIA', async p => {
@@ -63,9 +62,9 @@ test('contrast', async p => {                              // WCAG relative lumi
     const st = q(at.stage), keep = st.dataset.tone, slide = document.querySelector('.slide');
     for (const k of ['steel', 'safe', 'hold', 'bad', 'trig']) { st.dataset.tone = k; slide.style.transition = 'none'; out['command/' + k] = ratio(getComputedStyle(q(at.region)).color, getComputedStyle(slide).backgroundColor); }
     st.dataset.tone = keep; out.rec = own(q(at.rec));
-    const tip = getComputedStyle(q(at.tip)).color; out['tip/start'] = ratio(tip, getComputedStyle(q(at.ov)).backgroundColor);
+    const tip = getComputedStyle(q(at.tip)).color; out['tip/settings'] = ratio(tip, getComputedStyle(q(at.ov)).backgroundColor);
     for (const v of ['--bg', '--panel']) { probe.style.color = `var(${v})`; out['tip/' + v] = ratio(tip, getComputedStyle(probe).color); }
     return out;
-  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: at.start.tip, ov: at.start.ov });
-  check('the command in each tone, REC and .tip are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 9 && Object.values(c).every(v => v >= 4.5), c);
+  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: '.help', ov: at.settings.ov });
+  check('the command in each tone, REC and the small text of Settings are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 9 && Object.values(c).every(v => v >= 4.5), c);
 });

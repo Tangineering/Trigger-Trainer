@@ -22,20 +22,20 @@ function leaveToStart() {
   if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
   endRecording('It ended when you left the trainer. Tap Save last recording.');
   TT.running = false;
-  TT.buildSettings(); TT.renderDrillBtn(); go('start');
+  TT.buildSettings(); TT.renderStart(); go('start');
 }
 
 /** Next student: a new engine, so no shots, no downrange, no collected gyro drift (WQ-065). The hand and the drill stay. */
 function nextStudent() {
   leaveToStart();                                     // first: it ends a recording, which belongs to the old engine
-  newEngine(); TT.sessionT0 = 0;
+  newEngine(); TT.sessionT0 = 0; TT.renderStart();
 }
 /** Starts a drill of the drill list. During a session the shots and downrange stay. */
 function runDrill(id, tap) {
   if (TT.rec && id !== TT.drillSel) endRecording('It ended when you changed the drill. Tap Save last recording.');   // its label names one drill
   TT.drillSel = id;
   try { localStorage.setItem(DRILL_KEY, id); } catch (e) {}
-  TT.renderDrillBtn();
+  TT.renderStart();
   if (!TT.running) return start(tap);
   train(); beginDrillRun(now());
 }

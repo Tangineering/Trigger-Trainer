@@ -17,7 +17,6 @@ const allStored = p => p.page.evaluate(() => JSON.stringify({ ...localStorage })
 test('the eight steps', async p => {
   let l = await look(p);
   check('the start screen shows How it works; no tutorial is open at load', l.start && !l.open && !l.s.tutorialOpen && l.s.tutorialStep === null && (await p.text(at.start.how)).trim() === 'How it works', l);
-  check('How it works sits above the Drill button', await p.page.evaluate(([a, b]) => document.querySelector(a).getBoundingClientRect().bottom <= document.querySelector(b).getBoundingClientRect().top, [at.start.how, at.start.drill]));
   await p.tap(at.start.how, 32); l = await look(p);
   check('clicking it opens the tutorial at step 1 (Back hidden, Skip, Next); the start screen is hidden', l.open && !l.start && l.s.tutorialOpen && l.s.tutorialStep === 1 && l.of === '1 of 8' && l.noBack && l.skip === 'Skip' && l.next === 'Next', l);
   const per = [];

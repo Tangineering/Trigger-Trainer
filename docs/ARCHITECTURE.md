@@ -156,7 +156,7 @@ last 200 shots for drawing only.
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
 | `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (rotate page, help for missing motion data), `results`, `summary`, `tutorial` with `tutorial-art` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (rotate page, help for missing motion data), `results`, `summary`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one

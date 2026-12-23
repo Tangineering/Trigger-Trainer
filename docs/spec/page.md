@@ -5,11 +5,12 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Nine elements can cover it.
+The trainer is `#stage`. Ten elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
 | `#startOv` | Start screen | Load, **Next student**, **New session** |
+| `#aboutOv` | About | `#aboutBtn` |
 | `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause and on the drill results |
 | `#drillPageOv` | Page of one drill | **How** in the drill list |
 | `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
@@ -27,6 +28,7 @@ for each screen. Only `go(name)` shows or hides a screen.
 | Screen | Element | Engine runs | **Back** |
 |---|---|---|---|
 | `start` | `#startOv` | no | leaves the page |
+| `about` | `#aboutOv` | no | the start screen |
 | `picker` | `#drillOv` | no | the screen that opened it |
 | `drill` | `#drillPageOv` | no | the drill list |
 | `tutorial` | `#tutorialOv` | no | as **Skip**: the screen that opened it |
@@ -89,7 +91,24 @@ Android. **Back** calls `leaveToStart()` and keeps the session.
 - In landscape the green button is at the muzzle, on the side of the support hand. For the left hand, `layout()` sets the
   class `left` on `body`, and the title bar and the grid of each `.page` are mirrored. In portrait the buttons form a list.
 
-The drill list, the drill pages and Pause use the class `.page`, with the colors of the trainer. They fit without scrolling
+**Start screen** (D-146, D-174). It fits without scrolling at the four sizes below. `renderStart()` in `js/screens/start.js` draws
+everything on it that can change.
+
+- **Title bar.** The line "Dry, phone-only practice. Never with a real firearm." always shows. In landscape **About**, **Ko-fi**
+  and **Source** are on the title bar, and in portrait they are above the drill.
+- **Sound line.** It names the loud alarm and the flash. It names the flash only when a shot flashes the screen. The volume slider and
+  **Test sound** are below it.
+- **Hand.** **Left hand** and **Right hand** set `S.hand`, as **Shooting hand** in Settings does. In landscape a change mirrors the
+  screen, so **Start** can come under the finger. **Start** and the drill card therefore ignore a tap for 500 ms after a change
+  (`HAND_GUARD_MS`).
+- **Drill card** (`#drillBtn`). It shows the number, the name and the short text of the selected drill, and opens the drill list.
+- **Notes.** `#startNote` stands above **Start** and takes the place of the short text of the drill. `#updateNote` takes the place
+  of **Ko-fi** and **Source**.
+
+**About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
+links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
+
+The start screen, About, the drill list, the drill pages and Pause use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700. Their letters are at least 16 px high, and their buttons at least 48 px.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
@@ -164,8 +183,6 @@ In a drill the panel shows the number of shots. The rep, the pair or the spot st
 
 `buttonNote()` shows an answer on the button for 1.3 s. **Pause** opens the menu of the same name.
 
-The start screen carries the disclaimer, the privacy line, the Ko-fi link and the source link (D-63, D-122, D-125).
-
 ## 3. Input
 
 `onMotion`, `onTouch` and `onMouse` convert browser events with `TDT.fromDeviceMotion` and `TDT.fromTouch`. They give
@@ -201,14 +218,13 @@ and later).
 
 `bindTestSound(btn)` connects a button that sounds while it is held. The attribute `data-sound` selects `ok`, `move`,
 `shot` or `180`, and the default is `move`. The alarms sound while the button is held; `ok` and `shot` sound once. The
-two **Test sound** buttons are in the warning box of the start screen and in Settings.
+two **Test sound** buttons are beside the volume on the start screen and in Settings.
 
 `buzz()` calls `navigator.vibrate` where it exists. The debug readout shows its last result as `vib`.
 
 **Shot flash** (D-129). `flash()` lights the whole screen for each shot. The flash is replaced when the setting **Shot
 flash** is off or when the phone requests reduced motion. The trigger zone then gets a static white outline of 3 px
-for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change. The warning box on the start screen names
-the flash.
+for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
 
 **Lost sound** (WQ-059, D-147, D-157 a). The phone can stop the audio context, for example for a call.
 
@@ -346,7 +362,7 @@ false. The flash in step 4 is absent when the shot flash is off.
 
 **Release number** (D-160). The page has one release number, separate from the engine `VERSION`. Its source is
 `data-release` on the `html` element. `scripts/stamp.js` copies it to every asset link (`?v=1.0.0`), to `sw.js`, to
-`package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on the start screen
+`package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on About
 and `Version 1.0.0 · engine 0.21.0` in Settings, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
@@ -383,7 +399,8 @@ its link and `npm run stamp`; keep the inline script that calls `complete()` las
   comes from the network. An icon that the manifest asks for falls back to the set.
 - **Update.** A new worker takes over when its set is complete. The set before it stays until the next release, because a
   page of that release may still be loading. The page asks the worker for its number at load and when
-  another worker takes over. If the page is older, the start screen shows "A new version is ready" with **Load it** (`#updateNote`).
+  another worker takes over. If the page is older, the start screen shows the button **New version ready** (`#updateNote`), which loads the page
+  again. When the session has shots, the button also says "Shots go to 0".
 - **Check for a new release.** The page checks at load, and when it is shown again after more than 10 minutes. A
   home-screen app can stay open for days without a load.
 

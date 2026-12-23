@@ -23,15 +23,15 @@ function buildSettings() {
     for (const s of list) {
       const wrap = document.createElement('div'); wrap.className = 'set';
       const id = `s_${host}_${s.k}`;   // the same setting can appear in more than one place
-      wrap.innerHTML = `<label for="${id}">${s.label}</label><output></output>
-        <input type="range" id="${id}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
-        ${s.help ? `<div class="help">${s.help}</div>` : ''}`;
+      wrap.innerHTML = `${s.bare ? '' : `<label for="${id}">${s.label}</label><output></output>`}
+        <input type="range" id="${id}" ${s.bare ? `aria-label="${s.label}" ` : ''}data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
+        ${s.help && !s.bare ? `<div class="help">${s.help}</div>` : ''}`;
       el.appendChild(wrap);
       const inp = wrap.querySelector('input'), out = wrap.querySelector('output');
       const dec = s.step < 1 ? (s.step < 0.1 ? 2 : 1) : 0;
       // trim: drop trailing zeros (25 °/s, 32.5 °/s, 1.95 m/s², 6.5 °) on the half-step preset sliders (D-91)
       const num = v => s.trim ? String(+v.toFixed(dec)) : v.toFixed(dec);
-      const show = () => { out.textContent = s.fmt ? s.fmt(+S[s.k]) : num(+S[s.k]) + (s.unit ? ' ' + s.unit : ''); };
+      const show = () => { if (out) out.textContent = s.fmt ? s.fmt(+S[s.k]) : num(+S[s.k]) + (s.unit ? ' ' + s.unit : ''); };
       inp.value = S[s.k]; show();
       inp.addEventListener('input', () => {
         S[s.k] = +inp.value; show(); if (s.k === 'volume') Snd.setVolume(S.volume); save();
@@ -123,7 +123,7 @@ function settingsClosed() {
 /** Done, and Back: to the screen that Settings was opened from. */
 function closeSettings() {
   close(); settingsClosed();
-  if (TT.screen === 'trainer') fullScreen(); else if (!TT.running) buildSettings();
+  if (TT.screen === 'trainer') fullScreen(); else if (!TT.running) { buildSettings(); TT.renderStart(); }
 }
 
 Object.assign(TT, { buildSettings, openSettings, renderLive, drawAxis, closeSettings, bindSettings });

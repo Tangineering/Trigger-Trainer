@@ -101,7 +101,7 @@ function tutPics() {
       <text x="500" y="124" text-anchor="middle" font-size="13" fill="${C.muted}">downrange</text>
     </g>
     <text x="420" y="330" text-anchor="middle" font-size="16" fill="${C.ink}">Landscape, screen facing you, top edge = top of the slide.</text>
-    <text x="420" y="356" text-anchor="middle" font-size="14" fill="${C.muted}">Left-handed? Settings → Shooting hand mirrors everything.</text>`);
+    <text x="420" y="356" text-anchor="middle" font-size="14" fill="${C.muted}">Left-handed? Tap Left hand on the start screen. It mirrors everything.</text>`);
   const drillPic = () => {
     const step = (x, lbl, sub, c) => `<g transform="translate(${x},150)"><circle r="34" fill="${C.panel}" stroke="${c}" stroke-width="3"/>
        <text y="7" text-anchor="middle" font-size="20" fill="${c}" font-weight="700">${lbl}</text>

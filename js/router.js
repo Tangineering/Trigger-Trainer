@@ -12,6 +12,7 @@ const { $, now } = TT;
 // keep    true: when the user returns, the control that had the focus gets it again. Other screens take the focus themselves.
 const SCREENS = {
   start:    { el: 'startOv',    back: null, keep: true },
+  about:    { el: 'aboutOv',    back: () => go('start') },
   picker:   { el: 'drillOv',    back: () => close() },
   drill:    { el: 'drillPageOv', back: () => go('picker') },
   tutorial: { el: 'tutorialOv', back: () => TT.closeTutorial() },

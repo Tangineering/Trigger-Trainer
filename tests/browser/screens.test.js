@@ -4,6 +4,7 @@ const { test, check, at } = require('../lib/page.js');
 // The way to each screen from a fresh page, and the screen that Back gives there.
 const WAYS = {
   start: [async () => {}, 'start'],
+  about: [p => p.tap(at.start.about), 'start'],
   picker: [p => p.openPicker(), 'start'],
   tutorial: [p => p.tap(at.start.how), 'start'],
   'settings before Start': [p => p.tap(at.start.settings), 'start'],

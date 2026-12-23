@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       number:
-        description: 'Release number, as on the start screen (for example 1.2.0)'
+        description: 'Release number, as on the About screen (for example 1.2.0)'
         required: true
         type: string
       phone_check:

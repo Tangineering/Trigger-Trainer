@@ -3,7 +3,9 @@ const slider = k => `#settingsOv input[type=range][data-k="${k}"]`;
 module.exports = {
   slider,
   start: { ov: '#startOv', go: '#startBtn', settings: '#startSettingsBtn', drill: '#drillBtn', how: '#howBtn', testSound: '#testSoundStart',
-    volume: '#startOv input[data-k="volume"]', warning: '.loud', note: '#startNote', version: '#versionLine', release: '#startVersion', update: '#updateNote', updateNow: '#updateBtn', tip: '#startOv p.tip' },
+    volume: '#startOv input[data-k="volume"]', warning: '.loud', note: '#startNote', version: '#versionLine', update: '#updateNote', updateNow: '#updateBtn',
+    title: '#startTitle', safety: '#safetyLine', left: '#handLeft', right: '#handRight', about: '#aboutBtn', links: '#startLinks a' },
+  about: { ov: '#aboutOv', back: '#aboutBack', release: '#aboutVersion', disclaimer: '#disclaimer', privacy: '#privacy', links: '#about a' },
   trainer: { stage: '#stage', dial: '#dial', pause: '#pauseBtn', downrange: '#downrangeBtn', motionFix: '#motionFixBtn', rec: '#recPill', command: '#commandText', region: '#command', info: '#infoText', panel: '#panel',
     debug: '#debug', frame: '#restZone', trigger: '#trigZone', blade: '#blade', breakMark: '#breakMark', guard: '#guardBar', flash: '#flash' },
   pause: { ov: '#pauseOv', info: '#pauseInfo', change: '#pauseChange', restart: '#pauseRestart', finish: '#pauseFinish', next: '#pauseNext', resume: '#pauseResume', how: '#pauseHow',
@@ -20,4 +22,4 @@ module.exports = {
   rotate: { ov: '#rotateOv', back: '#rotateBack' },
 };
 // Every modal screen, for checks that go over all of them.
-module.exports.OVERLAYS = ['start', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'tutorial', 'rotate'];
+module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'tutorial', 'rotate'];

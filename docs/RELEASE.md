@@ -17,7 +17,7 @@ If a test fails, the public page does not change.
 
 ## 2. The release number
 
-The page has one release number, for example 1.2.0. It appears on the start screen, in Settings and in each recording. It
+The page has one release number, for example 1.2.0. It appears on About, in Settings and in each recording. It
 is separate from the engine `VERSION`, which changes only when the engine gives other results for the same input.
 
 | Part | Increase it when |
@@ -46,7 +46,7 @@ Do not release less than 24 hours before a class, except to return to an earlier
 4. Commit and push `main`.
 5. Do the phone check of `docs/PHONE_CHECK.md` with this commit, on an iPhone and on an Android phone.
 6. On GitHub, open **Actions → release → Run workflow**. Select `main`, enter the number and confirm the phone check.
-7. When the workflow is green, open the public page on a phone. The start screen shows the new number.
+7. When the workflow is green, open the public page on a phone. **About** on the start screen shows the new number.
 
 From a terminal, step 6 is `gh workflow run release.yml --ref main -f number=1.2.0 -f phone_check=true`.
 

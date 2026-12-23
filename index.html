@@ -77,6 +77,7 @@ return { release: RELEASE, complete, ready };
 <link rel="stylesheet" href="css/base.css?v=1.0.0">
 <link rel="stylesheet" href="css/trainer.css?v=1.0.0">
 <link rel="stylesheet" href="css/start.css?v=1.0.0">
+<link rel="stylesheet" href="css/about.css?v=1.0.0">
 <link rel="stylesheet" href="css/picker.css?v=1.0.0">
 <link rel="stylesheet" href="css/pause.css?v=1.0.0">
 <link rel="stylesheet" href="css/settings.css?v=1.0.0">
@@ -111,34 +112,44 @@ return { release: RELEASE, complete, ready };
   <div id="flash"></div>
 </div>
 
-<div id="startOv" class="ov show ui" role="dialog" aria-modal="true" aria-labelledby="startTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="startTitle">Trigger Discipline Trainer</h1>
-    <div class="loud" role="alert">
-      <b>⚠ Loud alarms.</b> Hold <b>Test sound</b> and set the volume before you start. Keep the phone away from your ears.
-      <b>Bright flash:</b> each shot flashes the whole screen white; turn it off in Settings → Other → Shot flash (it is also off when the phone asks for reduced motion).
-      <div id="slidersStart"></div>
-      <div class="row"><button class="btn hold" id="testSoundStart">Test sound (hold)</button></div>
-    </div>
-    <ol>
-      <li>Point the muzzle downrange and tap <b>Set downrange</b>. From then on, pointing more than 90° away triggers alarm.</li>
-      <li>Index finger flat on the frame strip = safe.</li>
-      <li>Finger off the strip or on trigger = hold still. Any movement sounds an alarm until the finger is back on the strip.</li>
-      <li>Pull the trigger straight back to fire. Return finger to frame before moving.</li>
-    </ol>
-    <p class="tip">Left-handed? Settings → Shooting hand.</p>
-    <button class="btn how" id="howBtn" type="button">How it works</button>
-    <button class="btn" id="drillBtn" type="button"></button>
-    <div class="row">
-      <button class="btn primary" id="startBtn" disabled>Start</button>
-      <button class="btn" id="startSettingsBtn">Settings</button>
-    </div>
-    <p id="updateNote" role="status" hidden>A new version is ready. <button class="btn" id="updateBtn" type="button">Load it</button> This clears the shots of the session.</p>
-    <p id="startNote" role="alert" hidden>Lift the other fingers, then tap <b>Start</b> with one finger.</p>
-    <p class="tip">Free to use. If you want to support this work, <a href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">buy Ricky a coffee</a>. <a href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
-    <p class="tip" id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
-    <p class="tip" id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
-    <p class="tip" id="startVersion"></p>
+<div id="startOv" class="ov show ui page" role="dialog" aria-modal="true" aria-labelledby="startTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="startTitle">Trigger Discipline Trainer</h1><p id="safetyLine"><span>Dry, phone-only practice.</span> <span>Never with a real firearm.</span></p></div></header>
+    <!-- On the title bar in landscape, above the drill in portrait. A new version takes the place of Ko-fi and Source, which are on About too. -->
+    <nav id="startLinks" aria-label="About this page">
+      <button class="link" id="aboutBtn" type="button">About</button>
+      <p id="updateNote" role="status" hidden><button class="btn" id="updateBtn" type="button"><span>New version ready<small id="updateText">Tap to load it</small></span></button></p>
+      <a class="link" href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">Ko-fi</a>
+      <a class="link" href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source</a>
+    </nav>
+    <main class="body mirror" id="home">
+      <div id="homeSetup">
+        <div class="loud"><p data-icon="sound" id="loudText">Loud alarm.</p>
+          <div><div id="slidersStart"></div><button class="btn hold" id="testSoundStart" type="button"><span>Test sound<small>Hold</small></span></button></div></div>
+        <div class="seg" id="handSeg" role="group" aria-label="Shooting hand"><button id="handLeft" type="button">Left hand</button><button id="handRight" type="button">Right hand</button></div>
+        <div id="homeMore"><button class="btn" id="howBtn" type="button">How it works</button><button class="btn" id="startSettingsBtn" type="button">Settings</button></div>
+      </div>
+      <div id="homeGo">
+        <button id="drillBtn" type="button"></button>
+        <p id="startNote" role="alert" hidden>Lift the other fingers. Tap Start with one finger.</p>
+        <button class="btn go" id="startBtn" type="button" disabled><b data-icon="play" data-size="34">Start</b><small>If the phone asks, tap Allow</small></button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="aboutOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="aboutTitle">About</h1><p id="aboutVersion"></p></div>
+      <button class="btn" id="aboutBack" type="button" data-icon="back">Back</button></header>
+    <main class="body" id="about">
+      <p id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
+      <p>The alarm is loud: keep the phone away from your ears. Each shot flashes the screen; Settings → Other → Shot flash turns that off.</p>
+      <p id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
+      <p>Free to use. A tip supports this work.</p>
+      <nav aria-label="Links"><a class="link" href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">Buy Ricky a coffee</a>
+        <a class="link" href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a></nav>
+    </main>
   </div>
 </div>
 
@@ -325,6 +336,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/trainer-view.js?v=1.0.0"></script>
 <script src="js/session.js?v=1.0.0"></script>
 <script src="js/screens/start.js?v=1.0.0"></script>
+<script src="js/screens/about.js?v=1.0.0"></script>
 <script src="js/screens/picker.js?v=1.0.0"></script>
 <script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>

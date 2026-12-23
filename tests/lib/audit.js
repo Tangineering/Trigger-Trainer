@@ -1,4 +1,4 @@
-// Does a screen in the style of the trainer fit? One check for the drill list, the drill pages and Pause (WQ-074).
+// Does a screen in the style of the trainer fit? One check for every screen of the class .page (WQ-074).
 // The screen sizes: an iPhone and an Android phone with their cut-outs, a small iPhone, and upright.
 const insets = i => async p => { if (i) await (await p.ctx.newCDPSession(p.page)).send('Emulation.setSafeAreaInsetsOverride', { insets: i }); };
 const SIZES = [
@@ -15,12 +15,12 @@ const audit = (p, sel) => p.page.evaluate(sel => {
   const safe = { l: side('paddingLeft'), r: innerWidth - side('paddingRight'), t: side('paddingTop'), b: innerHeight - side('paddingBottom') }; probe.remove();
   if (pad.display === 'none') bad.push('not shown');
   if (o.scrollHeight > o.clientHeight || o.scrollWidth > o.clientWidth) bad.push(['scrolls', o.scrollWidth, o.scrollHeight]);
-  const seen = e => e.getClientRects().length > 0, buttons = [...o.querySelectorAll('button')].filter(seen), box = e => e.getBoundingClientRect();
+  const seen = e => e.getClientRects().length > 0, buttons = [...o.querySelectorAll('button, a, input')].filter(seen), box = e => e.getBoundingClientRect();
   for (const b of buttons) {
-    const r = box(b), name = b.textContent;
+    const r = box(b), name = b.textContent || b.id;
     if (r.width < 48 || r.height < 48) bad.push([name, 'small', r.width, r.height]);
     if (r.left < safe.l - .5 || r.right > safe.r + .5 || r.top < safe.t - .5 || r.bottom > safe.b + .5) bad.push([name, 'under a cut-out', r.left, r.right, r.top, r.bottom]);
-    if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) bad.push([name, 'text cut off']);
+    if (b.tagName !== 'INPUT' && b.scrollWidth > b.clientWidth + 1 || b.tagName !== 'INPUT' && b.scrollHeight > b.clientHeight + 1) bad.push([name, 'text cut off']);
     for (const c of buttons) if (c !== b) { const q = box(c); if (r.left < q.right - .5 && q.left < r.right - .5 && r.top < q.bottom - .5 && q.top < r.bottom - .5) bad.push([name, 'overlaps', c.textContent]); }
   }
   const words = [], walk = document.createTreeWalker(o, NodeFilter.SHOW_TEXT);
