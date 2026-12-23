@@ -169,8 +169,8 @@ function bindSession() {
   addEventListener('resize', layout);
   if (screen.orientation) screen.orientation.addEventListener('change', layout);
   onTap($('motionFixBtn'), () => TT.openMotionHelp());
-  // Set downrange needs a tap. Once it is set, a hold sets it again (D-151), so that a touch in passing does not turn the 180
-  // rule. A keyboard and a screen reader cannot hold: their press sets it at once.
+  // A tap or a hold sets downrange. Once it is set, only a hold sets it again (D-151), so that a touch in passing does not turn
+  // the 180 rule. A keyboard and a screen reader cannot hold: their press sets it at once.
   const setDownrange = () => {
     Snd.init(); Snd.resume();
     const t = now(), again = TT.engine.view().refSet;
@@ -180,7 +180,7 @@ function bindSession() {
     if (!done || again) buttonNote(done ? 'Set again' : 'No motion data');
   };
   const isSet = () => TT.engine.view().refSet;
-  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: isSet, fn: setDownrange });
+  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: () => true, fn: setDownrange });
 }
 
 Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });

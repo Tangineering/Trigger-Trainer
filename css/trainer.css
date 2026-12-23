@@ -105,9 +105,9 @@
 #panel .btn.set { box-shadow: inset 0 0 0 3px var(--hold); color: #ffd48a; }
 #panel .btn.quiet { color: var(--soft); }
 #panel .btn.again { color: #dff5e8; }
-#panel .btn.again::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--line); }
-#panel .btn.holding::before { width: 100%; transition: width .7s linear; }       /* HOLD_MS in js/ui.js */
-@media (prefers-reduced-motion: reduce) { #panel .btn.holding::before { transition: none; } }
+#panel #downrangeBtn::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--line); }
+#panel #downrangeBtn.holding::before { width: 100%; transition: width .7s linear; }       /* HOLD_MS in js/ui.js */
+@media (prefers-reduced-motion: reduce) { #panel #downrangeBtn.holding::before { transition: none; } }
 #panel #motionFixBtn { background: var(--hold); box-shadow: none; color: var(--hold-ink); } #panel #motionFixBtn small { color: var(--hold-ink); }
 
 /* --- the tones --- */
@@ -118,7 +118,7 @@
 #stage[data-tone=bad] { background: var(--bad); }
 [data-tone=bad] .slide, [data-tone=bad] .nub { background: #fff; } [data-tone=bad] #command { color: var(--bad-ink); }
 [data-tone=bad] .frame, [data-tone=bad] .grip { background: var(--bad-dark); }
-[data-tone=bad] #guardBar { stroke: var(--bad-dark); } [data-tone=bad] #guardFill { fill: none; }
+[data-tone=bad] #guardBar { stroke: var(--bad-dark); } #stage[data-tone=bad] #trigArt #guardFill { fill: none; }
 [data-tone=bad] #trigArt #blade { fill: #c9595e; } [data-tone=bad] #breakMark { display: none; }
 [data-tone=bad] #infoText small { color: #fff; }
 #stage[data-tone=bad] #panel .btn { background: var(--bad-dark); box-shadow: inset 0 0 0 3px #fff; color: #fff; } #stage[data-tone=bad] #panel .btn small { color: #fff; }

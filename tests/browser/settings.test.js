@@ -92,6 +92,12 @@ test('no text or control names a class code', { drill: 'lowready' }, async p => 
   check('the Other section ends with the start-beep length', keys === 'volume,beepHz,beepMs', keys);
 });
 
+test('the angle from downrange is live', async p => {       // the engine is paused in Settings, but the instructor turns the phone there
+  await p.start(); await p.setDownrange(); await p.openSettings(); const angle = async () => +((await p.text(at.settings.live180)).match(/^muzzle (\d+)° from downrange$/) || [])[1], was = await angle();
+  await p.motion(60, 0, 62); const turned = await angle(); await p.resume(); const s = await p.st();
+  check('it follows the phone, and agrees with the trainer', was === 0 && turned > 50 && turned < 70 && Math.abs(s.dev180 - turned) < 2, [was, turned, s.dev180]);
+});
+
 test('sensitivity', async p => {                          // D-91: a preset writes three sliders
   const keys = ['moveDps', 'moveAcc', 'offFrameDeg'], sens = () => p.value(at.settings.sensitivity);
   const values = async () => (await Promise.all(keys.map(k => p.value(at.slider(k))))).join('/'), texts = async () => (await Promise.all(keys.map(k => p.sliderText(k)))).join(' ');

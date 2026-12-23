@@ -9,7 +9,7 @@ const SIZES = [
   { name: 'small iPhone', size: [667, 331], insets: null },
   { name: 'Android', size: [892, 360], insets: { left: 28, right: 28, top: 0, bottom: 16 } },
 ];
-const PICTURES = { 'right852': ['place', 'safe', 'off', 'trigger', 'shot-clean', 'shot-moved', 'alarm', 'turn', 'turn-finger-off', 'two', 'no-sound', 'demo', 'bill-wait', 'bill-again', 'low-cue', 'box-move', 'recording'], 'left852': ['trigger', 'alarm'], 'right667': ['alarm', 'shot-moved'], 'left667': ['place'], 'right892': ['turn'] };
+const PICTURES = { 'right852': ['place', 'safe', 'off', 'trigger', 'shot-clean', 'shot-moved', 'shot-lift', 'alarm', 'alarm-trigger', 'alarm-lift', 'turn-no-sound', 'volume-0', 'turn', 'turn-finger-off', 'two', 'no-sound', 'demo', 'bill-wait', 'bill-again', 'low-cue', 'box-move', 'recording'], 'left852': ['trigger', 'alarm'], 'right667': ['alarm', 'alarm-lift', 'turn-no-sound', 'shot-moved'], 'left667': ['place'], 'right892': ['turn'] };
 
 // Runs in the page. One line for each thing that is wrong.
 const audit = ([sel, insets, hand]) => {
@@ -51,13 +51,15 @@ const audit = ([sel, insets, hand]) => {
 };
 
 for (const { name, size, insets } of SIZES) for (const hand of ['right', 'left']) test(`${name}, ${size.join(' x ')}, ${hand} hand`, { size }, async p => {
-  let n = 0; const texts = new Set();
+  let n = 0, guard = ''; const texts = new Set();
   await tour(p, { hand, size, insets }, async state => {
     const bad = await p.page.evaluate(audit, [at.trainer, insets, hand]); n++;
     if (bad.length) check(state, false, bad);
+    if (state === 'alarm-trigger') guard = await p.page.$eval('#guardFill', e => getComputedStyle(e).fill);
     const s = await p.st(), sign = await p.text(at.trainer.command); texts.add(sign);
     if (s.command !== sign) check(`${state}: the screen shows the command of the moment`, false, [sign, s.command]);
     if ((PICTURES[hand + size[0]] || []).includes(state)) { if (process.env.WQ_SCREENSHOTS) await p.page.waitForTimeout(200); await p.shoot('wq-073', `${state}-${hand}-${size.join('x')}`); }
   });
-  check('every state fits', n === 30 && texts.size === 17, [n, [...texts]]);
+  check('the guard has no blue fill in an alarm with the finger on the trigger', guard === 'none', guard);
+  check('every state fits', n === 36 && texts.size === 17, [n, [...texts]]);
 });

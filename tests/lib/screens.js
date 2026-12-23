@@ -11,7 +11,7 @@ module.exports = {
   pause: { ov: '#pauseOv', info: '#pauseInfo', change: '#pauseChange', restart: '#pauseRestart', finish: '#pauseFinish', next: '#pauseNext', resume: '#pauseResume', how: '#pauseHow',
     settings: '#pauseSettings', fix: '#pauseFix' },
   settings: { ov: '#settingsOv', done: '#doneBtn', restore: '#resetDefaults', hand: '#hand', sensitivity: '#sensitivity', axisMode: '#axisMode',
-    axisNotice: '#axisNotice', shotFlash: '#shotFlashChk', debug: '#debugChk', firstSliders: '#sliders1', otherSliders: '#sliders4', recorder: '#recSection',
+    axisNotice: '#axisNotice', shotFlash: '#shotFlashChk', debug: '#debugChk', firstSliders: '#sliders1', otherSliders: '#sliders4', recorder: '#recSection', live180: '#live180',
     label: '#recLabel', notes: '#recNotes', record: '#recStart', save: '#recSave', recInfo: '#recInfo' },
   picker: { ov: '#drillOv', option: '#drillList .drillOpt', selected: '#drillList .sel .drillOpt', back: '#drillBack', run: id => `#drillList .drillOpt[data-id="${id}"]`, how: id => `#drillList .drillHow[data-id="${id}"]` },
   drill: { ov: '#drillPageOv', title: '#drillPageTitle', steps: '#drillSteps li', note: '#drillNote', go: '#drillGo', back: '#drillPageBack' },

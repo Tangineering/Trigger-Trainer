@@ -93,6 +93,24 @@ test('not a tap', { init }, async p => {
   check('the keyboard still presses a button', !(await p.shown(at.pause.ov)));
 });
 
+// The button is drawn again while the finger is on it. The end of the touch must still arrive (a lost one kept the hold running).
+test('the button changes under the finger', { init }, async p => {
+  const h = hand(p); await p.start(); await h.hold(FRAME); await h.tap(at.trainer.downrange); await p.motion(60, 0, 40); const was = (await p.st()).dev180;
+  await h.tap(at.trainer.downrange); await p.wait(900); await h.tap(at.trainer.downrange, { ms: 400 }); await p.wait(600); const s = await p.st();
+  check('its note ends during a press of 0.4 s: downrange stays', was > 15 && Math.abs(s.dev180 - was) < 1, [was, s.dev180]);
+});
+test('Set downrange, held', { init }, async p => {
+  const h = hand(p); await p.start(); await h.hold(FRAME); await h.tap(at.trainer.downrange, { ms: 900 });
+  check('for 0.9 s the first time: set', (await p.st()).refSet && await p.text(at.trainer.downrange) === 'Downrange setHold to set again', await p.text(at.trainer.downrange));
+  await p.sensor('none'); await p.wait(1300); const lost = !(await p.st()).refSet; await p.sensor('ok'); await p.wait(300);
+  await h.tap(at.trainer.downrange, { ms: 100 }); const s = await p.st(); check('downrange is lost after a hold: the next tap sets it', lost && s.refSet, [lost, s.refSet]);
+});
+test('a tap across the start beep', { init, drill: 'bill' }, async p => {
+  const h = hand(p); await p.start(); await h.hold(FRAME); const s0 = await p.st(); await p.wait(s0.drill.nextBeepIn - 60);
+  const early = (await p.st()).drill.phase; await h.tap(at.trainer.downrange, { ms: 140 }); const s = await p.st();
+  check('it sets downrange', early === 'standby' && s.drill.phase === 'live' && s.refSet, [early, s.drill, s.refSet]);
+});
+
 test('session controls', { init }, async p => {
   const h = hand(p); await p.start(); await p.openSettings(); await p.tap(at.settings.record);
   await h.hold(FRAME);

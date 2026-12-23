@@ -86,7 +86,7 @@ how to switch off the rotation lock on an iPhone and on Android. **Back** calls 
 | **Finish** | Shows the summary | stay | stays |
 | **Next student** | `nextStudent()`: the start screen and a new engine; the hand and the drill stay | 0 | cleared |
 
-- The title names the drill, the number of shots and a running recording.
+- The title names the drill, the number of shots and a running recording. It follows a change while Pause shows.
 - A pause cancels the run of a drill, so a timed drill has no **Resume**. Its green button is **Restart**.
 - **No motion data: tap to fix** (`#pauseFix`) shows while `motionBannerOpen` is true.
 - From the trainer, a restart takes two taps, and another drill takes three.
@@ -161,15 +161,22 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
 | The same, but an alarm could not sound | DEMO: NO ALARMS | amber |
 | Freestyle, finger off the frame | HOLD STILL | amber |
 | Freestyle, finger on the trigger | PRESS STRAIGHT BACK | blue |
+| The same finger has slid onto the frame strip without a shot | FINGER ON THE FRAME | blue |
 | Freestyle, after a shot, until the finger leaves the trigger | FINGER ON THE FRAME | blue |
 | A drill runs | See "Page" in `drills.md` | |
 
-- **Green.** A command is green only while rotation data is fresh and the sound runs. A drill command that is otherwise
+- **Green.** A command is green only while rotation data is fresh, the sound runs and the volume of the page is above 0 (D-176). A drill command that is otherwise
   green is then grey. The frame strip follows the same rule.
 - **Color.** Each command has words and an icon, so the color is never the only sign.
 - **Minimum time.** `steady()` keeps a command for at least 300 ms (`SHOW_MS`), so that a quick change can be read. An
   alarm, the end of a green command and the command of the start beep do not wait. Commands in between are not shown.
-- **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. Sound, vibration
+- **Volume 0.** The text is "The volume is 0. Tap Pause, Settings.", also before the start beep of a drill. The page cannot read the
+  volume of the phone.
+- **Slid finger.** The finger that came onto the trigger does not count on the frame until it is lifted (D-75). When it lies on the
+  frame strip and the command is FINGER ON THE FRAME, the text is "Lift your finger. Then lay it on the frame." (D-177). This text
+  comes before the result of the shot and before the text for missing sound.
+- **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. A 180 alarm without sound
+  also shows the angle. Sound, vibration
   and timing of the alarm do not depend on the command.
 
 **Panel.** `infoFor()` selects the text. After a Freestyle shot the panel shows the **dial** for 4 s (`RESULT_MS`), or
@@ -179,7 +186,8 @@ In a drill the panel shows the number of shots. The rep, the pair or the spot st
 
 `buttonFor()` selects the button:
 
-- **Set downrange** while downrange is not set. The button is amber before the training and quiet during a drill. Low
+- **Set downrange** while downrange is not set. A tap sets it, and so does a hold of 0.7 s (D-177). The button is amber before the training and
+  quiet during a drill. Low
   Ready and Transitions do not show it, because they start at low ready (`lowStart`).
 - **Downrange set, Hold to set again** after that (D-151). A hold of 0.7 s (`HOLD_MS`) sets downrange again, and the button
   then reads "Set again". A shorter tap changes nothing and reads "Hold it longer". A press on the keyboard or by a screen
@@ -207,6 +215,9 @@ another finger. The page therefore takes such a tap from its `touchend`:
 - A tap with one finger, the mouse, the keyboard and a screen reader use the `click` of the browser.
 - `onTap(el, fn, hold)` adds a hold: `hold.fn` runs after a finger or the mouse has stayed on the button for 700 ms
   (`HOLD_MS`). The class `holding` shows the progress. The end of that press is not a tap.
+- The hold does nothing when its button is hidden or covered by another screen at that moment.
+- The parts of a button take no touch (`button *` in `css/base.css`). The page can draw a button again under a finger, and a part
+  that leaves the document would take the end of the touch with it.
 - `fn` receives `{multi}`, which is true for a tap beside another finger.
 
 ## 4. Sound, vibration and flash
@@ -266,7 +277,7 @@ for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
 - The page removes the class code settings of earlier releases at load (D-165); see `class-code.md`.
 
 `SLIDERS` defines the sliders of Settings and of the start screen. `syncSliders(k)` keeps two sliders of the same
-setting equal. Settings also shows live sensor values, the axis check `#axisCanvas` and the recorder.
+setting equal. Settings also shows live sensor values, the angle from downrange (`muzzleDeg`, which goes on while the engine is paused), the axis check `#axisCanvas` and the recorder.
 
 **Overall sensitivity** (D-89, D-91, D-92). This list is a preset of the page. `SENS_PRESETS` holds the factors, and
 `applySensitivity` writes the results into three sliders, rounded to the slider step:
@@ -314,7 +325,7 @@ detects this with its own clock, and this time is never an engine input (D-123).
   back when the samples stop for 1 s.
 - **Go on without alarms** leads to the trainer as a demo. **Reload** shows on Android only, and it says when the shots go to 0.
 - **Back.** After a refusal at **Start** it leads to the start screen. When the page opened by itself it leads to Pause. From the
-  trainer and from Pause it returns there.
+  trainer and from Pause it returns there. On the way to the trainer it requests full screen again.
 - **Full screen.** On Android the page ends full screen, because the steps need the menu of the browser.
 
 `stepsKind()` selects the steps. It checks these conditions in this order:

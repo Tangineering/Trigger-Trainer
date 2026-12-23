@@ -4,7 +4,8 @@
 //
 // x = { v: view(), d: status(), t: time of the frame, limit180: Settings → 180 rule is on,
 //       motion: 'ok' | 'late' (rotation data is not fresh) | 'none' (missing so long that the trainer is a demo),
-//       sound: 'on' | 'starting' (stopped for less than SOUND_OFF_MS) | 'off' (a tap can start it) | 'none' (no Web Audio),
+//       sound: 'on' | 'starting' (stopped for less than SOUND_OFF_MS) | 'off' (a tap can start it) | 'mute' (the volume of the page is 0) |
+//              'none' (no Web Audio),
 //       cancelled: a pause has cancelled the run of the drill, warn: a message of the page or '' }
 (TT => {
 'use strict';
@@ -37,7 +38,7 @@ function stateKey(x) {
   if (x.sound === 'off') return 'nosound';
   if (v.extraFinger) return 'two';
   if (!v.armed) return 'place';
-  if (!d) return v.onRest ? 'safe' : v.shotOnTouch ? 'shot' : v.onTrigger ? 'trigger' : 'off';
+  if (!d) return v.onRest ? 'safe' : v.shotOnTouch ? 'shot' : v.triggerOnFrame ? 'back' : v.onTrigger ? 'trigger' : 'off';
   switch (d.step) {
     case 'place': case 'wait':                         // before the beep the finger belongs on the frame, not on the trigger
       if (!v.onRest) return v.onTrigger ? 'back' : 'off';
@@ -89,6 +90,7 @@ function resultFor(s) {
   const clean = s.grade === 'Clean';
   return { word: s.grade, dir: clean ? '' : s.dir.replace('-', ' '), note: s.unsafe ? 'Shot in an alarm' : clean ? 'Or press again' : 'Press straight back' };
 }
+const MUTED = ['The volume is 0.', 'Tap Pause, Settings.'];
 /** The text under the muzzle. It has one of these forms:
  *    { say: [lines], small }              sentences; small = in the smaller letters
  *    { num, name, small }                 number (0 = none) and name of the drill, a line below
@@ -98,20 +100,23 @@ function resultFor(s) {
 function infoFor(key, x) {
   const { v } = x, d = running(x.d), m = mode(x.d), s = lastShot(v), say = (...lines) => ({ say: lines });
   const name = small => ({ num: DRILL_MODES.indexOf(m) + 1, name: m.name, small: small || '' });
+  // A finger that slid from the trigger onto the frame does what the command says, and still nothing changes (D-75, D-177).
+  if (v.triggerOnFrame && !v.extraFinger && ['alarm', 'turned', 'shot', 'back'].includes(key)) return say('Lift your finger.', 'Then lay it', 'on the frame.');
   if (showsResult(key, x)) return { shot: s, ...resultFor(s) };
   switch (key) {
     case 'alarm': case 'turned':
       if (v.extraFinger) return say('Lift all fingers.', 'Put one on the frame.');
-      if (x.sound !== 'on') return say('No sound.', x.sound === 'none' ? 'Finger on the frame.' : 'Tap the screen.');
+      if (x.sound !== 'on') return say('No sound.', x.sound === 'none' ? 'Finger on the frame.' : x.sound === 'mute' ? 'The volume is 0.' : 'Tap the screen.');
       if (key === 'turned') return say('Finger on the frame', 'stops the alarm.');
       return say(v.armed ? 'The phone moved.' : 'The frame comes first.', 'Finger on the frame', 'stops the alarm.');
     case 'turn': {
       const deg = `${Math.round(v.dev180)}°`;
+      if (x.sound !== 'on') return say(`No sound. ${deg} away.`, ...(x.sound === 'none' ? [] : [x.sound === 'mute' ? 'The volume is 0.' : 'Tap the screen.']), 'Turn back.');
       return v.onRest ? say(`You are ${deg} away.`, 'Turn back.') : say(`${deg} away. Turn back,`, 'finger on the frame.');
     }
     case 'nosound': return say('Tap the screen.', 'iPhone: Silent mode off.');
-    case 'two': return say('Only one finger on the frame or trigger.');
-    case 'demo': return say(x.motion === 'late' ? 'Waiting for motion data.' : 'The alarm cannot sound.');
+    case 'two': return v.onRest || v.onTrigger ? say('Only one finger on the frame or trigger.') : say('Lift all fingers.', 'Put one on the frame.');
+    case 'demo': return x.motion === 'ok' && x.sound === 'mute' ? say(...MUTED) : say(x.motion === 'late' ? 'Waiting for motion data.' : 'The alarm cannot sound.');
     case 'go': case 'again': case 'target': case 'back':
       if (!d) return name();
       if (d.phase === 'standby') return say('Finger on the frame.', 'Then wait for the beep.');
@@ -123,6 +128,7 @@ function infoFor(key, x) {
   }
   // place, safe, wait
   if (x.warn) return { say: [x.warn], small: true };
+  if (x.sound === 'mute' && x.motion !== 'none') return say(...MUTED);      // in a drill the beep is missing too
   if (d && x.cancelled) return name(key === 'place' ? 'Cancelled. Start again.' : 'Cancelled. New run.');
   if (asksDownrange(key, x)) return { say: ['Point at the targets,', 'then tap:'], small: true };
   if (d) return name(repText(d) && d.reps > 1 ? repText(d) : `${d.need} shots`);

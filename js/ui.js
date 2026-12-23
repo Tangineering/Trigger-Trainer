@@ -25,7 +25,7 @@ const now = () => TDT.rt(performance.now());
 // Touch events and not pointer events: a touch stays with the button it started on, and Safari grants nothing on pointerup.
 // A finger that only rests on a button beside another finger and is lifted later is not a tap (TAP_MAX_MS).
 // hold = { on(): is it a hold button now?, fn } makes the button also react to a finger, or the mouse, that stays on it for
-// HOLD_MS. A shorter press is a tap as usual. The class `holding` on the button lets the style sheet show the progress.
+// HOLD_MS. A shorter press is a tap as usual. A hold does nothing when its button has gone meanwhile. The class `holding` on the button lets the style sheet show the progress.
 const TAP_SLOP_PX = 15, TAP_CLICK_GUARD_MS = 500, TAP_MAX_MS = 700, HOLD_MS = 700;
 const taps = new WeakMap(), presses = new Map();       // button -> its handler; touch id -> the press in progress
 function onTap(el, fn, hold = null) {
@@ -43,7 +43,7 @@ function startHold(el) {
   const b = taps.get(el);
   if (!b.hold || !b.hold.on()) return;
   endHold(el); el.classList.add('holding');
-  b.timer = setTimeout(() => { endHold(el); b.held = true; b.hold.fn(); }, HOLD_MS);
+  b.timer = setTimeout(() => { endHold(el); b.held = true; if (el.getClientRects().length && !el.closest('[inert]')) b.hold.fn(); }, HOLD_MS);
 }
 /** Ends the press of a hold button. The click that follows a complete hold is not a tap. */
 function endHold(el) {

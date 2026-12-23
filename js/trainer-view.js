@@ -84,7 +84,7 @@ function updateSoundNotice(t) {
   else if (soundOffT === null) soundOffT = t;
   TT.soundOff = soundOffT !== null && t - soundOffT >= SOUND_OFF_MS;
 }
-const soundState = () => (!Snd.ctx ? 'none' : Snd.on() ? 'on' : TT.soundOff ? 'off' : 'starting');
+const soundState = () => (!Snd.ctx ? 'none' : Snd.on() ? (S.volume > 0 ? 'on' : 'mute') : TT.soundOff ? 'off' : 'starting');
 
 /* ======================= one frame ======================= */
 /** What the command, the text and the button are calculated from (js/command.js). */
@@ -132,7 +132,7 @@ function drawFrameStrip(x, c) {
   const wanted = ['place', 'off', 'shot', 'back'].includes(c.key);
   const cls = bad ? (on ? 'keep' : 'alarm') : on ? (works ? 'on' : 'on demo') : wanted ? 'want' : 'dim';
   part('strip', cls, () => { $('restZone').className = 'z rest ' + cls; });
-  part('stripText', bad ? (on ? 'Keep your finger here' : c.key === 'turn' ? 'And your finger here' : 'Put your finger here') : c.key === 'place' && !on ? 'Index finger, flat' : '',
+  part('stripText', bad ? (on ? 'Keep your finger here' : x.v.triggerOnFrame ? 'Lift your finger first' : c.key === 'turn' ? 'And your finger here' : 'Put your finger here') : c.key === 'place' && !on ? 'Index finger, flat' : '',
     s => { $('restText').textContent = s; });
   part('finger', on ? '' : bad ? 'red' : c.key === 'place' ? 'calm' : '', s => { $('fingerArt').dataset.show = s; });
 }
@@ -177,7 +177,7 @@ function drawButton([kind]) {
   $('motionFixBtn').hidden = kind !== 'motion';
   b.hidden = !kind || kind === 'motion';
   if (b.hidden) return;
-  b.className = 'btn ui ' + kind;
+  b.className = 'btn ui ' + kind + (b.classList.contains('holding') ? ' holding' : '');
   b.setAttribute('aria-label', kind === 'again' ? 'Downrange is set. Hold to set it again.' : 'Set downrange: point the muzzle at the targets first');
   b.innerHTML = note ? `<span>${escHtml(note)}</span>` : kind === 'again' ? icon('check') + '<span>Downrange set<small>Hold to set again</small></span>' : icon('up', 20) + '<span>Set downrange</span>';
 }

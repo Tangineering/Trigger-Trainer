@@ -50,6 +50,8 @@ of the engine instead, which Settings shows beside the release number. Format fo
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
 - **Set downrange**: when downrange is set, hold the button to set it again. A short tap no longer changes it. Low Ready and
   Transitions do not show the button until downrange is set.
+- When the finger slides from the trigger to the frame, the trainer says to lift it first, because it counts only after a lift.
+- With the volume in the page at 0 the trainer shows **DEMO: NO ALARMS** and says why, because no alarm can be heard.
 - **Pause** replaces the gear on the trainer. While you record, **REC** with the time takes its place.
 - The offline copy is saved when the page opens, not only after **Start**. On a weak connection the page opens from this
   copy after about 2.5 seconds, also when only a part of the page arrives or the server reports an error.
@@ -65,6 +67,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - The page that asks to turn the phone has a picture and the new look.
 
 ### Fixed
+- Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
 - **New session** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.
 - A recording ends when you leave the trainer (**Next student**, or **Back** on the page that asks to turn the phone) and is

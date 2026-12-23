@@ -120,6 +120,46 @@ test('Set downrange', async p => {
   await p.liftAll();
 });
 
+// Held for longer than a tap, the first press sets it too: the button says "hold" from then on.
+test('Set downrange, held the first time', async p => {
+  await p.start(); const b = await (await p.page.$(at.trainer.downrange)).boundingBox();
+  await p.touch('touchStart', [[b.x + b.width / 2, b.y + b.height / 2, 7]]); await p.wait(650); const before = (await p.st()).refSet; await p.wait(100); const held = (await p.st()).refSet; await p.wait(150); await p.liftAll(); await p.wait(50);
+  check('it is set after 0.7 s, before the finger lifts', !before && held && (await p.st()).refSet && await p.text(at.trainer.downrange) === 'Downrange setHold to set again', await p.text(at.trainer.downrange));
+});
+
+test('a hold whose button goes away', async p => {
+  await p.start(); await p.setDownrange(); await p.onFrame(); await p.motion(60, 0, 40); await p.liftAll(); const was = (await p.st()).dev180;
+  const r = await (await p.page.$(at.trainer.downrange)).boundingBox(), b = [r.x + r.width / 2, r.y + r.height / 2, 7];
+  await p.touch('touchStart', [b]); await p.wait(300); await p.page.keyboard.press('Escape'); await p.wait(600); let s = await p.st();
+  check('Pause opens during the hold: downrange stays', s.screen === 'pause' && Math.abs(s.dev180 - was) < 1, [s.screen, s.dev180, was]);
+  await p.touch('touchMove', [[b[0], b[1] - 60, 7]]); await p.liftAll(); await p.tap(at.pause.resume); await p.onFrame(); await p.liftAll(); await p.still(25);
+  await p.touch('touchStart', [b]); await p.motion(60, 0, 50); s = await p.st(); const hidden = !(await p.shown(at.trainer.downrange)); await p.liftAll(); await p.wait(50); const end = (await p.st()).dev180;
+  check('an alarm hides the button during the hold: downrange stays', s.alarmActive && hidden && s.dev180 > was + 20 && Math.abs(end - s.dev180) < 1, [was, s.dev180, end, hidden]);
+});
+
+test('volume 0', { settings: { volume: 0 } }, async p => {
+  await p.start(); await p.onFrame(); let s = await p.st();
+  check('the alarm cannot be heard: DEMO: NO ALARMS, nothing green, and the text says why', s.command === 'DEMO: NO ALARMS' && s.tone === 'hold' && await p.sign() === 'DEMO: NO ALARMS | The volume is 0. Tap Pause, Settings.' && await p.page.$eval(at.trainer.frame, e => e.classList.contains('demo')), s);
+  await p.openSettings(); await p.setSlider('volume', 0.5); await p.resume(); await p.onFrame();
+  check('with the volume up it is SAFE TO MOVE', (await p.st()).command === 'SAFE TO MOVE', await p.sign());
+});
+
+// What the drawing says must agree with the words: the place of the mark, its form and the arrow.
+test('the dial', { settings: { axisMode: 'spec' } }, async p => {      // under `spec`, alpha raises the muzzle and beta turns it left
+  await p.start();
+  const fire = async (up, right) => { await p.onFrame(); await p.offFrame(); await p.onTrigger(); await p.pull(30); await p.motion(up, -right, 6); await p.pull(70); await p.wait(350); return look(); };
+  const look = () => p.page.evaluate(at => {
+    const cv = document.querySelector(at.dial), k = cv.width / 100, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    const mark = near => { let n = 0, x = 0, y = 0; for (let i = 0; i < d.length; i += 4) if (near.every((c, j) => Math.abs(d[i + j] - c) < 12)) { n++; x += (i / 4) % cv.width; y += Math.floor(i / 4 / cv.width); } return n > 5 ? [Math.round(x / n / k - 50), Math.round(y / n / k - 50)] : null; };
+    const dir = document.querySelector(at.info + ' .dir svg'), m = dir && new DOMMatrix(getComputedStyle(dir).transform);     // the icon points up when it is not turned
+    return { words: document.querySelector(at.info).textContent, triangle: mark([245, 165, 36]), dot: mark([255, 255, 255]), arrow: m && [Math.round(m.c * -10), Math.round(m.d * -10)] };
+  }, at.trainer);
+  let s = await fire(10, 10); check('high right: a triangle at the top right, and an arrow to there', /high right/.test(s.words) && s.triangle && s.triangle[0] > 12 && s.triangle[1] < -12 && !s.dot && s.arrow.join() === '7,-7', s);
+  s = await fire(-10, -10); check('low left: a triangle at the bottom left, and an arrow to there', /low left/.test(s.words) && s.triangle && s.triangle[0] < -12 && s.triangle[1] > 12 && !s.dot && s.arrow.join() === '-7,7', s);
+  s = await fire(10, 0); check('high: the arrow points up', /high/.test(s.words) && s.triangle && Math.abs(s.triangle[0]) < 4 && s.triangle[1] < -12 && s.arrow.join() === '0,-10', s);
+  s = await fire(3, 3); check('clean: a white dot inside the ring, toward the place where the muzzle went; no arrow', /^Clean/.test(s.words) && !s.triangle && s.dot && Math.hypot(...s.dot) < 20 && s.dot[0] > 2 && s.dot[1] < -2 && !s.arrow, s);
+});
+
 test('a command stays long enough to read', async p => {
   await p.start(); await p.onFrame(30); const shows = () => p.text(at.trainer.command);
   check('SAFE TO MOVE on the frame, with a check mark and a green slide', await shows() === 'SAFE TO MOVE' && await p.page.$eval(at.trainer.stage, e => e.dataset.tone) === 'safe');

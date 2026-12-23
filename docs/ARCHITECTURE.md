@@ -104,10 +104,11 @@ The engine starts paused.
 | Subject | Fields of `view()` |
 |---|---|
 | Finger | `armed`, `onRest`, `restContact`, `onTrigger`, `pull`, `fired`, `shotOnTouch` (a shot has counted since this finger came onto the trigger), `inPress`, `ignored` (a count), `touches` |
+| Slid finger | `triggerOnFrame`: the finger that came onto the trigger now lies on the frame strip, where it does not count (D-75) |
 | Extra finger | `extraFinger`: an ignored finger (D-115) lies on the frame strip or on the trigger |
 | Alarm | `alarmActive`, `alarmReason`, `violations`, `breaks180`, `drillFree` |
 | 180 alarm | `muzzleBack`: the muzzle is back inside the limit, so the alarm waits only for the finger |
-| Motion | `refSet`, `dev180`, `devOff`, `aimH`, `aimV`, `rotEMA`, `linEMA`, `motionEvents`, `axisEst` |
+| Motion | `refSet`, `dev180` (of the last tick), `muzzleDeg` (the same angle at this moment, also while the engine is paused), `devOff`, `aimH`, `aimV`, `rotEMA`, `linEMA`, `motionEvents`, `axisEst` |
 | Shots | `shots`, `tally`, `trace`, `traceBreak` (index of the break in the trace, or −1), `drillRuns` |
 | Clock | `tickT`: time of the last tick, `null` after a pause |
 

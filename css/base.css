@@ -20,6 +20,9 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A finger touches the button and never a part of it: a part that is drawn again under the finger would take the end of the touch with it. */
+button * { pointer-events: none; }
+
 /* --- overlays --- */
 .ov { position: fixed; inset: 0; background: #0f1113; z-index: 10; display: none;
       overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }

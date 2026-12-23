@@ -37,6 +37,13 @@ test('180 rows', async () => {
   await r.onFrame(); at('and the alarm ends', r, { alarm: null, onRest: true });
 });
 
+test('the angle while the engine is paused', async () => {       // Settings shows it (D-172 h)
+  const r = new Rig(); check('0 while downrange is not set', r.engine.view().muzzleDeg === 0);
+  await r.onFrame(); r.setDownrange(); await r.turn(1, 30); const v = r.engine.view(); check('it is dev180 while the engine runs', v.muzzleDeg === v.dev180 && v.dev180 > 25, [v.muzzleDeg, v.dev180]);
+  r.pause(true); const was = v.muzzleDeg; r.motion(60, 0, 40);
+  check('it goes on in a pause, and dev180 waits for the next tick', Math.abs(v.muzzleDeg - was) > 20 && v.dev180 === was, [was, v.muzzleDeg, v.dev180]);
+});
+
 test('LIFT EXTRA FINGER', async () => {
   const strip = [FRAME[0] + 60, FRAME[1], 7], grip = [30, 300, 8], r = new Rig(); await r.onFrame();
   r.touch('touchStart', [grip]); r.still(3); at('a finger on the grip does no harm', r, { onRest: true, extraFinger: false });

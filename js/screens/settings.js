@@ -88,7 +88,7 @@ function renderLive() {
     : 'no motion data yet (start the trainer first; needs HTTPS and, on iPhone, permission)';
   $('live180').textContent = !s.refSet ? 'downrange not set — 180 check off'
     : !rotOk ? 'muzzle direction unknown — no motion data'
-    : `muzzle ${s.dev180.toFixed(0)}° from downrange`;
+    : `muzzle ${s.muzzleDeg.toFixed(0)}° from downrange`;
 }
 function drawAxis() {
   const cv = $('axisCanvas'), W = Math.min(260, cv.parentElement.clientWidth);

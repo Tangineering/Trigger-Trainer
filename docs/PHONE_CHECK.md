@@ -52,9 +52,15 @@ Do these steps after the release, on a phone that has used the trainer before.
 6. Turn the muzzle past 90°. The trainer shows POINT DOWNRANGE. Turn back with the finger off the frame. It then shows FINGER ON
    THE FRAME.
 7. Do one run of each drill. Every command is readable before the next one replaces it.
-8. Fire the last shot of the Bill Drill, put the finger on the frame, and turn past 90° at once. The results show only after the
-   alarm has stopped.
+8. Set downrange. Start the Bill Drill and fire six shots. Keep the finger off the frame and turn past 90°. The alarm sounds. Put the
+   finger on the frame. The results show only after you turn back.
 9. Turn on reduced motion in the phone settings. The trainer has no flash and no moving parts except the trigger.
+10. Put the finger on the trigger before the frame and slide it up to the frame. The text says "Lift your finger". Lift it and lay it on
+    the frame. The alarm stops.
+11. Tap **Next student** on Pause, then **Start**. With the index finger on the frame, hold **Set downrange** for a second with another
+    finger. It reads "Downrange set".
+12. Set the volume in the page to 0. With the finger on the frame, the trainer shows DEMO: NO ALARMS. Set the volume up again.
+13. Set downrange, open **Pause → Settings** and turn the phone. The angle under "180 rule" follows.
 
 ## Pause and drill list (WQ-074)
 

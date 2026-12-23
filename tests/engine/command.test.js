@@ -4,7 +4,7 @@
 const path = require('path');
 const { test, check } = require('../lib/test.js');
 const { Rig, TDT } = require('../lib/rig.js');
-const { FRAME } = require('../lib/geometry.js'), words = require('../lib/words.js');
+const { FRAME, TRIGGER } = require('../lib/geometry.js'), words = require('../lib/words.js');
 globalThis.TDT = TDT;
 for (const f of ['drill-art', 'drills', 'icons', 'command']) require(path.join(__dirname, '../../js', f + '.js'));
 const TT = globalThis.TT;
@@ -41,9 +41,27 @@ test('the trigger before the frame', async () => {
   is(r, 'bad alert FINGER ON THE FRAME | The frame comes first. Finger on the frame stops the alarm. | ');
 });
 
+// The touch that engaged the trigger never counts on the frame (D-75), so a student who slides it there must hear: lift.
+test('a finger that slides from the trigger onto the frame', async () => {
+  const LIFT = 'Lift your finger. Then lay it on the frame.', slide = r => { r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(8); };
+  let r = new Rig(); r.still(3); r.setDownrange(); await r.onTrigger(); slide(r); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, {}, 'in the alarm of the trigger before the frame');
+  is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, { sound: 'off' }, 'also without sound: the lift is a tap');
+  await r.onFrame(); is(r, 'safe check SAFE TO MOVE | 1 Freestyle | again', {}, 'lifted and laid down again');
+  await r.press(); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | `, {}, 'after a shot');
+  r.wait(5000); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | `, {}, 'however long that takes');
+  r.wobble(80, 30); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, {}, 'in a movement alarm');
+  await r.onFrame(); await r.offFrame(6); await r.onTrigger(); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'without a shot');
+  await r.onFrame(); r.wait(4000); await r.turn(1, 100); await r.onTrigger(); slide(r); r.swing(-80, s => s.dev180 < 80); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a 180 alarm');
+  r = await drill('bill'); await r.presses(5); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a drill');
+});
+
 test('180 alarm', async () => {
   const r = new Rig(); await r.onFrame(); r.setDownrange(); await r.turn(1, 100); const deg = Math.round(r.engine.view().dev180);
   is(r, `bad turn POINT DOWNRANGE | You are ${deg}° away. Turn back. | again`);
+  is(r, `bad turn POINT DOWNRANGE | No sound. ${deg}° away. Tap the screen. Turn back. | again`, { sound: 'off' }, 'without sound');
+  is(r, `bad turn POINT DOWNRANGE | No sound. ${deg}° away. Tap the screen. Turn back. | again`, { sound: 'starting' }, 'in its first moment too');
+  is(r, `bad turn POINT DOWNRANGE | No sound. ${deg}° away. The volume is 0. Turn back. | again`, { sound: 'mute' }, 'with the volume at 0');
+  is(r, `bad turn POINT DOWNRANGE | No sound. ${deg}° away. Turn back. | again`, { sound: 'none' }, 'a browser without Web Audio');
   await r.offFrame(6); is(r, `bad turn POINT DOWNRANGE | ${deg}° away. Turn back, finger on the frame. | again`);
   r.swing(-80, s => s.dev180 < 80); is(r, 'bad alert FINGER ON THE FRAME | Finger on the frame stops the alarm. | again', {}, 'then, with the muzzle back');
 });
@@ -51,7 +69,8 @@ test('180 alarm', async () => {
 test('two fingers', async () => {
   const strip = [FRAME[0] + 60, FRAME[1], 7], r = new Rig(); await r.onFrame(); r.setDownrange();
   r.touch('touchStart', [strip]); r.still(3); is(r, 'hold two LIFT EXTRA FINGER | Only one finger on the frame or trigger. | again');
-  r.touch('touchEnd', [FRAME]); r.still(25); r.wobble(80); is(r, 'bad alert FINGER ON THE FRAME | Lift all fingers. Put one on the frame. | ', {}, 'the finger that stays does not count');
+  r.touch('touchEnd', [FRAME]); r.still(8); is(r, 'hold two LIFT EXTRA FINGER | Lift all fingers. Put one on the frame. | again', {}, 'the first finger lifts, and the one that stays does not count');
+  r.still(17); r.wobble(80); is(r, 'bad alert FINGER ON THE FRAME | Lift all fingers. Put one on the frame. | ', {}, 'the finger that stays does not count');
 });
 
 test('no sound, no motion data', async () => {
@@ -60,7 +79,10 @@ test('no sound, no motion data', async () => {
   is(r, 'hold alert DEMO: NO ALARMS | The alarm cannot sound. | motion', { motion: 'none' });
   is(r, 'hold alert DEMO: NO ALARMS | Waiting for motion data. | again', { motion: 'late' });
   is(r, 'hold alert DEMO: NO ALARMS | The alarm cannot sound. | again', { sound: 'none' }, 'a browser without Web Audio');
+  is(r, 'hold alert DEMO: NO ALARMS | The volume is 0. Tap Pause, Settings. | again', { sound: 'mute' }, 'the volume of the page at 0');
+  is(r, 'hold alert DEMO: NO ALARMS | The alarm cannot sound. | motion', { sound: 'mute', motion: 'none' }, 'the motion data comes first');
   await r.offFrame(); r.wobble(80);
+  is(r, 'bad alert FINGER ON THE FRAME | No sound. The volume is 0. | ', { sound: 'mute' }, 'an alarm at volume 0');
   is(r, 'bad alert FINGER ON THE FRAME | No sound. Tap the screen. | ', { sound: 'off' }, 'an alarm that cannot sound');
 });
 
@@ -115,12 +137,13 @@ test('never green without alarms', async () => {
   const seen = [], bad = [];
   for (const id of ['', ...Object.keys(TDT.DRILL_DEFS)]) {
     const r = new Rig(); if (id) r.startDrill(id, 1);
-    const look = () => { for (const more of [{ motion: 'late' }, { motion: 'none' }, { sound: 'starting' }, { sound: 'off' }, { sound: 'none' }]) { const c = TT.commandFor(state(r, more)); seen.push(c.key); if (c.tone === 'safe' || c.text === 'SAFE TO MOVE') bad.push([id, more, c]); } };
+    const look = () => { for (const more of [{ motion: 'late' }, { motion: 'none' }, { sound: 'starting' }, { sound: 'off' }, { sound: 'mute' }, { sound: 'none' }]) { const c = TT.commandFor(state(r, more)); seen.push(c.key); if (c.tone === 'safe' || c.text === 'SAFE TO MOVE') bad.push([id, more, c]); } };
     look(); await r.onFrame(); look(); if (id) r.until(s => s.drill.phase === 'live', 6000); look();
     for (let i = 0; i < 2; i++) { await r.press(); look(); } await r.onFrame(4); look(); r.wait(1000); look();
   }
-  check('no state of any drill is green or says SAFE TO MOVE', bad.length === 0 && seen.length === 175, [seen.length, bad.slice(0, 3)]);
+  check('no state of any drill is green or says SAFE TO MOVE', bad.length === 0 && seen.length === 210, [seen.length, bad.slice(0, 3)]);
   const r = await drill('bill', false); is(r, 'steel sound WAIT FOR THE BEEP | 4 Bill Drill, 6 shots | motion', { motion: 'none' }, 'a drill without motion data');
+  is(r, 'steel sound WAIT FOR THE BEEP | The volume is 0. Tap Pause, Settings. | again', { sound: 'mute' }, 'a drill at volume 0, where the beep is missing too');
   check('the sound that is only starting asks for a tap at once, before the 0.5 s of the other states', TT.commandFor(state(r, { sound: 'starting' })).key === 'nosound');
 });
 

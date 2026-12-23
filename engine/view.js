@@ -5,7 +5,7 @@
   /** One read-only object for the life of the engine: each field reads the present state, so a frame allocates nothing. The
    *  lists (shots, trace, drillRuns), tally, touches and axisEst are those of the engine: read them, never change or keep them.
    *  The names are those of the state where the value is the same. docs/ARCHITECTURE.md lists the fields. */
-  function createView(st, { muzzleBack, extraFinger, shotOnTouch }) {
+  function createView(st, { muzzleBack, muzzleDeg, extraFinger, triggerOnFrame, shotOnTouch }) {
     const traced = () => (st.trig && st.trig.trace.length ? st.trig : st.lastTrace);
     return Object.freeze({
       // finger
@@ -16,6 +16,7 @@
       get pull() { return st.trig ? st.trig.pull : 0; },
       get fired() { return !!st.trig && st.trig.fired; },
       get shotOnTouch() { return shotOnTouch(); },
+      get triggerOnFrame() { return triggerOnFrame(); },
       get inPress() { return st.inPress; },
       get ignored() { return st.ignored.size; },
       get extraFinger() { return extraFinger(); },
@@ -30,6 +31,7 @@
       // motion
       get refSet() { return st.refSet; },
       get dev180() { return st.dev180; },
+      get muzzleDeg() { return muzzleDeg(); },
       get devOff() { return st.devOff; },
       get aimH() { return st.aimH; },
       get aimV() { return st.aimV; },

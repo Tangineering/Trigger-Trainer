@@ -4,7 +4,8 @@
 - Tell students what it is: A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).
 - Scan-to-open QR code for the site URL on a slide or handout.
 - Check volume on a demo phone: hold **Test sound** on the start screen (also in Settings). iPhones: Silent mode off.
-- Have students hold **Test sound** and turn their volume down before starting; the alarms are loud.
+- Have students hold **Test sound** and turn their volume down before starting; the alarms are loud. Do not go down to 0: the
+  trainer then shows DEMO: NO ALARMS.
 - Pick starting thresholds in Settings on your demo phone and tell students the same numbers if they need tuning.
 - For a quick looser or stricter class setting, use Settings → Movement alarm → **Overall sensitivity**: Low, Default and High set the rotation, linear and max-drift sliders to fixed values (Low 32.5 °/s, 1.95 m/s², 6.5°; Default 25 °/s, 1.5 m/s², 5°; High 17.5 °/s, 1.05 m/s², 3.5°). You can fine-tune any of the three sliders afterwards; the drop-down then shows **Custom**.
 - A phone keeps only the settings that were changed on it; every other setting follows the current version of the page.
@@ -17,7 +18,7 @@
    shows "Motion access is off", follow its steps.
 2. Turn the phone sideways. If the screen does not turn, switch off
    rotation lock (the page shows how).
-3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
+3. Hold the phone so the screen faces your trigger finger. The muzzle end, with **Pause** on it, points at the targets.
 4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
    check is off. To set it again, hold the button for a second until it reads "Set again". If the page goes to the
    background, set it again. Low Ready and Transitions do not show the button.
@@ -38,6 +39,9 @@ The trainer always shows one command in large letters at the top. The student do
 | **DEMO: NO ALARMS** | The alarms cannot work. Tap **No motion data** under the muzzle for the fix |
 
 To help one student, read the command first, then the text under the muzzle.
+
+- **Lift your finger. Then lay it on the frame**: the finger slid from the trigger to the frame. It counts only after a lift.
+- **The volume is 0**: the student set the volume in the page to 0, so no alarm can sound. Tap **Pause → Settings** and raise it.
 
 ## No motion access
 Without motion data the alarms cannot work. The page then shows the steps for that phone. They come at once when motion access
@@ -173,8 +177,9 @@ students tap **Low Ready** in the drill list and practice alone at home.
 
 ## Reading the target
 After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.
-- Dot in the green ring: clean press.
-- Amber: the muzzle moved. Red: jerked. The label gives the direction (e.g. "low-left").
+- White dot in the green ring: clean press.
+- Amber triangle: not clean. The word beside it says **Moved** or **Jerked**, and the arrow and the label give the direction (for example
+  "low left"). On the summary, moved shots are amber and jerked shots are red.
 - Only valid once the axis check has been done on that phone (Settings → Aim trace axis check).
 
 ## Pause
