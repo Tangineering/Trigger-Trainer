@@ -1,4 +1,4 @@
-// Box Drill on the page: five positions, the drill line, the results. Rules: tests/engine/drills.test.js.
+// Box Drill on the page: five positions, the command, the results. Rules: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
 const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', near = (shown, ms) => Math.abs(parseFloat(shown) - ms / 1000) <= 0.022;
 const TOTAL = 'Total (beep to last shot)', BEST = 'Best clean total this session';
@@ -12,34 +12,34 @@ async function spot(p, rep, n = 2) {
 
 // Position 1 plain, 2 three shots after a shaky walk, 3 finger back after one shot, 4 with an alarm, 5 plain.
 test('a run with every variation', { drill: 'box' }, async p => {
-  const line = async (name, want, more = true) => { const l = await p.drillLine(); check(`${name}: line "${want}"`, l === want && more, [l, (await p.st()).drill]); };
+  const line = async (name, want, more = true) => { const l = await p.sign(); check(`${name}: "${want}"`, l === want && more, [l, (await p.st()).drill]); };
   await p.start(); await p.observe(); let d = await p.st();
-  await line('after Start: standby, rep 0, nothing done', 'Box Drill · finger on the frame, wait for the beep', d.drill.id === 'box' && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drillRuns === 0);
+  await line('after Start: standby, rep 0, nothing done', 'FINGER ON THE FRAME | Point at the targets, then tap:', d.drill.id === 'box' && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drillRuns === 0);
   await p.onFrame(1); await p.live(1); let o = await p.seen(); const g = o.at('beep') - o.at('rest');
-  await line('the beep came 1000-4000 ms (+ one frame) after the finger came onto the frame', 'Spot 1 of 5 · fire 2 or more', g >= 1000 - FRAME_MS && g <= 4000 + FRAME_MS);
+  await line('the beep came 1000-4000 ms (+ one frame) after the finger came onto the frame', 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5', g >= 1000 - FRAME_MS && g <= 4000 + FRAME_MS);
   await p.wait(1500); await p.offFrame(3); await p.press(); d = await p.st();
-  await line('spot 1 after one shot: still live', 'Spot 1 · shot 1 of 2', d.drill.phase === 'live' && d.drill.rep === 1 && d.drill.curShots === 1);
+  await line('spot 1 after one shot: still live', 'PRESS AGAIN | 1 of 2 or more, Spot 1 of 5', d.drill.phase === 'live' && d.drill.rep === 1 && d.drill.curShots === 1);
   await p.press(); d = await p.st();
-  await line('spot 1 after the second shot: finishing, no cue yet', 'Finger on the frame to move', d.drill.phase === 'finishing' && d.drill.curShots === 2 && d.drill.repsDone === 0);
+  await line('spot 1 after the second shot: finishing, no cue yet', 'FINGER ON THE FRAME | 2 shots, Spot 1 of 5', d.drill.phase === 'finishing' && d.drill.curShots === 2 && d.drill.repsDone === 0);
   await p.onFrame(3); d = await p.st(); o = await p.seen();
   check('spot 1: the cue frame is the finger-return frame', o.at('cue', { rep: 1 }) === o.last('rest'), o.ev);
-  await line('after cue 1: spot 2 is live at once (rep 2, 0 shots, nothing pending)', 'Move to spot 2 · fire 2 or more', d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0 && d.drill.repsDone === 1 && !d.drill.cuePending && !d.drillResOpen);
+  await line('after cue 1: spot 2 is live at once (rep 2, 0 shots, nothing pending)', 'MOVE TO SPOT 2 | Spot 2 of 5', d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0 && d.drill.repsDone === 1 && !d.drill.cuePending && !d.drillResOpen);
   await p.wobble(80); d = await p.st();
   check('walking to spot 2 (phone shaking, finger on the frame): no alarm, still live with no shots', !d.alarmActive && d.drill.phase === 'live' && d.drill.rep === 2 && d.drill.curShots === 0, d);
   await p.wait(800); await spot(p, 2, 3); d = await p.st();
-  await line('after cue 2: spot 3 live', 'Move to spot 3 · fire 2 or more', d.drill.rep === 3 && d.drill.phase === 'live' && d.drill.repsDone === 2);
+  await line('after cue 2: spot 3 live', 'MOVE TO SPOT 3 | Spot 3 of 5', d.drill.rep === 3 && d.drill.phase === 'live' && d.drill.repsDone === 2);
   await p.wait(800); await p.offFrame(3); await p.press(); await p.onFrame(1); await p.wait(1200); d = await p.st();
-  await line('spot 3: finger back on the frame after ONE shot, held 1.2 s: no cue, still live', 'Spot 3 · shot 1 of 2', d.drill.phase === 'live' && d.drill.curShots === 1 && !d.drill.cuePending && d.drill.repsDone === 2 && d.drill.rep === 3);
+  await line('spot 3: finger back on the frame after ONE shot, held 1.2 s: no cue, still live', 'PRESS AGAIN | 1 of 2 or more, Spot 3 of 5', d.drill.phase === 'live' && d.drill.curShots === 1 && !d.drill.cuePending && d.drill.repsDone === 2 && d.drill.rep === 3);
   await p.press(); await p.onFrame(3); d = await p.st(); o = await p.seen();
   check('spot 3: the second shot and the finger back give the cue', d.drill.repsDone === 3 && o.at('cue', { rep: 3 }) === o.last('rest'), d.drill);
   await p.wait(600); await p.offFrame(18); await p.wobble(80); await p.presses(2); d = await p.st();
   check('spot 4: two shots in the alarm, finishing, alarm still on', d.drill.phase === 'finishing' && d.drill.rep === 4 && d.drill.curShots === 2 && d.alarmActive && d.alarmReason === 'move', d);
   await p.onFrame(3); d = await p.st();
-  await line('spot 4: the finger back on the frame silences the alarm; spot 5 live', 'Back at spot 1 · fire 2 or more', !d.alarmActive && d.drill.rep === 5 && d.drill.phase === 'live');
+  await line('spot 4: the finger back on the frame silences the alarm; spot 5 live', 'BACK TO SPOT 1 | Spot 1, last', !d.alarmActive && d.drill.rep === 5 && d.drill.phase === 'live');
   await p.wait(800); await p.offFrame(3); await p.press();
-  await line('spot 5 after one shot', 'Spot 1 (last) · shot 1 of 2');
+  await line('spot 5 after one shot', 'PRESS AGAIN | 1 of 2 or more, Spot 1, last');
   await p.press(); d = await p.st();
-  await line('spot 5 after two shots: finishing, no results yet', 'Finger on the frame to finish', d.drill.phase === 'finishing' && !d.drillResOpen);
+  await line('spot 5 after two shots: finishing, no results yet', 'FINGER ON THE FRAME | 2 shots, Spot 1, last', d.drill.phase === 'finishing' && !d.drillResOpen);
   await p.onFrame(4); d = await p.st(); o = await p.seen();
   check('finger back at spot 5: results open, 1 run, engine paused, phase ended, five positions done, position 5 in the frame the results opened', d.drillResOpen && d.drillRuns === 1 && d.paused && d.drill.phase === 'ended' && d.drill.repsDone === 5 &&
     d.drill.result.reps.length === 5 && o.all('cue').map(e => e.rep).join() === '1,2,3,4,5' && Math.abs(o.at('cue', { rep: 5 }) - o.at('res')) <= FRAME_MS, [d, o.ev]);
@@ -78,22 +78,22 @@ test('clean runs, cancel, change drill', { drill: 'box' }, async p => {
       await spot(p, 1); await p.wait(300); await p.offFrame(3); await p.press(); await p.onFrame(3); let d = await p.st();
       check('spot 2 with one shot fired, finger on the frame (rep 2, 1 shot, one position done)', d.drill.rep === 2 && d.drill.curShots === 1 && d.drill.repsDone === 1, d.drill);
       await p.openSettings(); d = await p.st();
-      check('gear mid-run cancels: engine paused, standby, rep 0, no positions done, no shots, no result, run count unchanged', await p.shown(at.settings.ov) && d.paused && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drill.result === null && d.drillRuns === 1, d);
+      check('Pause mid-run cancels: engine paused, standby, rep 0, no positions done, no shots, no result, run count unchanged', await p.shown(at.settings.ov) && d.paused && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drill.result === null && d.drillRuns === 1, d);
       await p.resume();
-      check('after Resume the line says Cancelled and to restart', /^Cancelled/.test(await p.drillLine()) && /restart/i.test(await p.drillLine()), await p.drillLine());
+      check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
       await p.observe(); await p.onFrame(1); d = await p.live(1);
-      check('the run restarts at spot 1: a fresh beep, rep 1, no positions done, line "Spot 1 of 5 · fire 2 or more" (no Cancelled)', d.drill.rep === 1 && d.drill.repsDone === 0 && d.drill.curShots === 0 && await p.drillLine() === 'Spot 1 of 5 · fire 2 or more', await p.drillLine());
+      check('the run restarts at spot 1: a fresh beep, rep 1, no positions done, FIRE TWO OR MORE, no Cancelled', d.drill.rep === 1 && d.drill.repsDone === 0 && d.drill.curShots === 0 && await p.sign() === 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5', await p.sign());
     }
     for (let rep = 1; rep <= 5; rep++) { if (rep > 1) await p.wait(pause); await spot(p, rep); }
     const d = await p.st(), rows = await p.rows(), res = d.drill.result, o = await p.seen(); totals.push(res.total);
     check(`run ${totals.length} ends: results open, paused, clean (no With alarm row, no alarms), five positions`, d.drillResOpen && d.drillRuns === totals.length && d.paused && !res.withAlarm && res.alarms === 0 && !rows.of('With alarm') && res.reps.length === 5, rows);
     check(`run ${totals.length}: Total matches the observed frames; Best clean total is the smaller total so far`, Math.abs(res.total - (o.at('shot', { rep: 5, i: 2 }) - o.at('beep'))) <= FRAME_MS && rows.of(TOTAL) === secs(res.total) && rows.of(BEST) === secs(Math.min(...totals)), [rows, totals]);
     if (totals.length === 1) {
-      check('the drill line named spot 4 in turn', o.lines.includes('Move to spot 4 · fire 2 or more') && o.lines.includes('Spot 4 · shot 1 of 2') && o.lines.includes('Spot 2 · shot 1 of 2'), o.lines);
+      check('the trainer named spot 4 in turn', ['MOVE TO SPOT 2', 'MOVE TO SPOT 3', 'MOVE TO SPOT 4'].every(x => o.signs.includes(x)), o.signs);
       await p.again(); const a = await p.st();
       check('Again hides the results and starts a new run in standby (rep 0); the run count stays 1', !a.drillResOpen && a.drill.phase === 'standby' && a.drill.rep === 0 && a.drillRuns === 1 && a.running, a);
     }
   }
   await p.changeDrill(); const d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, results closed, drill is null; the stored choice stays Box', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov) && await p.stored('tdt.drill') === 'box', d);
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'box' && d.running && d.paused && !d.drillResOpen, d);
 });

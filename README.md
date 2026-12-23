@@ -4,18 +4,20 @@ A free, phone-only drill aid for teaching trigger finger discipline. The phone s
 pistol: keep the index finger flat on the frame while moving; go to the trigger only when still.
 
 <p align="center">
-  <img src="docs/screenshots/readme/armed.png" width="49%" alt="The trainer in landscape with the index finger flat on the frame strip: green SAFE pill, a green frame strip and the shot radar showing a short blue aim trace after one clean shot.">
-  <img src="docs/screenshots/readme/picker.png" width="49%" alt="The drill picker listing Freestyle, Low Ready, Box Drill, Bill Drill and Transitions, with a diagram of moving with the finger on the frame versus firing when still.">
+  <img src="docs/screenshots/readme/armed.png" width="49%" alt="The trainer in landscape with the index finger flat on the frame strip: the command SAFE TO MOVE on a green slide, a green frame strip, the trigger, and the button that says downrange is set.">
+  <img src="docs/screenshots/readme/picker.png" width="49%" alt="The drill list with Freestyle, Low Ready, Box Drill, Bill Drill and Transitions. A tap on a drill starts it, and How beside it shows its steps.">
 </p>
 
 - **Finger flat on the frame strip** → safe; move freely.
 - **Finger off the frame and the phone moves** → alarm until the finger is back on the frame.
 - **Trigger** (rear of the screen): press and pull back to fire. The shot is a click and a flash.
-  The mini target shows how much the muzzle drifted during the press.
+  A small target then shows how much the muzzle drifted during the press.
 - **Finger back on the frame** → OK tone.
+- **One command at a time:** large letters on the slide say what to do now, for example SAFE TO MOVE or HOLD STILL.
 - **180 rule:** point downrange and tap **Set downrange**; pointing the muzzle more than 90° from it then sounds a
   separate alarm, finger on the frame or not.
-- **Drills:** the start screen's **Drill** picker adds timed drills next to the free trainer (**Freestyle**). The
+- **Pause** restarts a drill in two taps and changes it in three.
+- **Drills:** **Change drill** on the start screen lists timed drills next to the free trainer (**Freestyle**). The
   **Bill Drill** times six shots from a random start beep and shows first shot, splits and total; **Low Ready** runs
   five reps of two shots from low ready, with a three-beep cue between reps, and shows each rep's reaction and split;
   **Box Drill** is the movement drill: two or more shots at each corner of a four-spot box, a three-beep cue to move
@@ -44,9 +46,9 @@ Chrome 155). Other phones and browsers may work but have not been checked.
 ### Known limitations
 
 - **HTTPS only.** Motion sensors work only on the https link; a file opened from disk or plain HTTP gets no motion data.
-- **Laptops and desktops** get a mouse demo with no motion data, so the alarms cannot work. A **No motion data**
-  banner appears a couple of seconds after Start when no motion arrives (also on an iPhone if you tap **Don't Allow**).
-  The status then reads **DEMO: NO ALARMS**, and shots are not graded. A phone without a gyroscope behaves the same way.
+- **Laptops and desktops** get a mouse demo with no motion data, so the alarms cannot work. A page
+  with the fix opens a couple of seconds after Start when no motion arrives, and at once on an iPhone if you refuse motion
+  access. The trainer then shows **DEMO: NO ALARMS**, and shots are not graded. A phone without a gyroscope behaves the same way.
 - **No vibration on iPhone**, and the shot vibration has not been felt on the Android phones tried so far. The shot is
   a click and a flash.
 - **Silent mode on iPhone** can mute the page on some iOS versions. If there is no sound, turn Silent mode off.
@@ -56,9 +58,8 @@ Chrome 155). Other phones and browsers may work but have not been checked.
   downrange again now and then in a long session.
 - **Portrait swings on iPhone:** in a hard swing Safari can report portrait for up to about 4 seconds. The page waits
   3 seconds before it pauses and shows **Turn the phone sideways**, so a very hard swing can still pause it.
-- **Motion sensors blocked on some Android browsers** (WQ-055). Android shows no prompt. If the **No motion data**
-  banner appears, allow **Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings →
-  Site settings → Motion sensors, then reload. Vanadium on GrapheneOS blocks them by default; there also check
+- **Motion sensors blocked on some Android browsers** (WQ-055). The page then shows the steps: **⋮ → Site
+  controls → Permissions → Motion sensors**, then **Reload**. Vanadium on GrapheneOS blocks them by default; there also check
   Settings → Apps → the browser → Permissions → **Sensors**. Other privacy browsers (Brave, Cromite, DuckDuckGo) may
   block them too; stock Chrome and Samsung Internet allow them by default.
 

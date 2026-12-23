@@ -1,7 +1,7 @@
 // Drill results (#drillResOv).
 (TT => {
 'use strict';
-const { $, onTap, now, go, DRILL_MODES, boxRows, lowReadyRows, transitionsRows, secs2, beginDrillRun, leaveToStart } = TT;
+const { $, onTap, now, go, DRILL_MODES, boxRows, lowReadyRows, transitionsRows, secs2, beginDrillRun, train } = TT;
 
 function showDrillResult(r) {
   const m = DRILL_MODES.find(x => x.id === r.drill);
@@ -29,11 +29,11 @@ function showDrillResult(r) {
   go('results'); $('drillResOv').scrollTop = 0;
 }
 
-function drillAgain() { go('trainer'); beginDrillRun(now()); }
+function drillAgain() { train(); beginDrillRun(now()); }
 
 function bindResults() {
   onTap($('drillAgain'), drillAgain);
-  onTap($('drillChange'), leaveToStart);
+  onTap($('drillChange'), TT.openPicker);
 }
 
 Object.assign(TT, { showDrillResult, drillAgain, bindResults });

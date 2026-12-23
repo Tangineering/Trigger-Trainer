@@ -1,76 +1,75 @@
-// The drill picker: its list, the diagrams, what Choose and Cancel do, and that everything fits (docs/spec/drills.md).
+// The drill list and the page of each drill: what they say, that a tap starts the drill, and that everything fits (docs/spec/drills.md).
 const { test, check, at } = require('../lib/page.js');
+const { audit, SIZES } = require('../lib/audit.js');
 const IDS = ['freestyle', 'lowready', 'box', 'bill', 'transitions'], NAMES = ['Freestyle', 'Low Ready', 'Box Drill', 'Bill Drill', 'Transitions'];
 
-test('list and diagrams', async p => {
+test('list', async p => {
   check('Drill button reads Freestyle by default', /Freestyle/.test(await p.text(at.start.drill)));
   await p.openPicker();
-  check('tapping Drill opens the picker', (await p.st()).pickerOpen === true);
-  const list = await p.page.$$eval(at.picker.option, els => els.map(e => ({ id: e.dataset.id, text: e.textContent, off: e.disabled || e.classList.contains('disabled') })));
-  check("picker lists exactly ['freestyle','lowready','box','bill','transitions'], all selectable", list.map(x => x.id).join() === IDS.join() && list.every(x => !x.off), list);
-  check('every entry carries its name; subtitles: Five reps, Four corners, Five pairs target to target', list.every((x, i) => x.text.includes(NAMES[i])) && /Five reps/.test(list[1].text) && /Four corners/.test(list[2].text) && /Five pairs, target to target/.test(list[4].text), list);
-  check('the picker highlights the current selection (Freestyle) and shows an <svg> diagram', await p.highlighted() === 'freestyle' && await p.page.$eval(at.picker.diagram, e => !!e.querySelector('svg')));
-  const svg = {}, how = {};
-  for (const id of IDS) {
-    await p.highlight(id);
-    svg[id] = await p.page.$eval(at.picker.diagram, e => e.innerHTML.trim()); how[id] = await p.text(at.picker.how);
-    check(`highlighting ${id} moves .sel`, await p.highlighted() === id);
-  }
-  check('each drill has its own <svg> diagram', new Set(Object.values(svg)).size === 5 && IDS.every(id => svg[id].startsWith('<svg')));
-  check('the how-to lines: Bill names the beep; Low Ready the three beeps and five reps; Box the four spots, three beeps and spot 1; Transitions the trigger, five pairs and the frame',
-    /beep/i.test(how.bill) && /three beeps/i.test(how.lowready) && /five reps/i.test(how.lowready) && /four spots/i.test(how.box) && /three beeps/i.test(how.box) && /spot 1/i.test(how.box) &&
-    /trigger/i.test(how.transitions) && /five pairs/i.test(how.transitions) && /finger back on the frame/i.test(how.transitions), how);
-  check('the diagrams say what to do: Box "fire 2 or more", Transitions the trigger', /fire 2 or more/.test(svg.box) && /trigger/i.test(svg.transitions));
-  await p.highlight('box');                               // D-133: 1·5 is the lower left spot
-  const spots = await p.page.$$eval(at.picker.diagram + ' circle[r="15"]', els => els.map(e => ({ cx: +e.getAttribute('cx'), cy: +e.getAttribute('cy'), label: e.nextElementSibling.textContent })));
-  const s15 = spots.find(s => s.label === '1·5');
-  check('the Box diagram has four spots and 1·5 sits at the largest cy and the smallest cx (lower left; 2, 3, 4 follow clockwise)', spots.length === 4 && !!s15 && spots.every(s => s.cy <= s15.cy && s.cx >= s15.cx), spots);
+  check('tapping Drill opens the drill list', (await p.st()).pickerOpen === true);
+  const list = await p.page.$$eval(at.picker.option, els => els.map(e => ({ id: e.dataset.id, text: e.textContent, off: e.disabled, now: e.getAttribute('aria-current') })));
+  check('the list has the five drills in order, all selectable', list.map(x => x.id).join() === IDS.join() && list.every(x => !x.off), list);
+  check('every entry carries its number, its name and one short line', list.every((x, i) => x.text.startsWith(`${i + 1}${NAMES[i]}`) && x.text.length > NAMES[i].length + 8), list);
+  check('the current drill is marked, for a screen reader too', await p.highlighted() === 'freestyle' && list.map(x => x.now).join() === 'true,,,,', list);
 });
 
-test('choice', async p => {
-  const drill = () => p.stored('tdt.drill'), button = () => p.text(at.start.drill);
-  check('no tdt.drill stored yet', await drill() === null);
-  await p.openPicker(); await p.highlight('bill'); await p.tap(at.picker.cancel);
-  let s = await p.st();
-  check('Cancel closes the picker, stores nothing and keeps Freestyle', !s.pickerOpen && await drill() === null && /Freestyle/.test(await button()) && s.drillSel === 'freestyle', s);
-  await p.start(); await p.onFrame(5); s = await p.st();
-  check('Freestyle run: drill is null, the drill line is empty and the page still arms', s.drill === null && s.armed && await p.drillLine() === '', s);
-  await p.reload(); await p.openPicker();
-  check('reopening the picker after a reload highlights Freestyle', await p.highlighted() === 'freestyle');
-  await p.tap(at.picker.cancel);
+// The page of a drill says the same words as the trainer (js/command.js).
+const STEPS = {
+  freestyle: ['SAFE TO MOVE', 'PRESS STRAIGHT BACK', 'FINGER ON THE FRAME'], lowready: ['WAIT FOR THE BEEP', 'RAISE, FIRE TWO', 'FINGER ON THE FRAME'],
+  box: ['FIRE TWO OR MORE', 'FINGER ON THE FRAME', 'MOVE TO SPOT 2'], bill: ['WAIT FOR THE BEEP', 'FIRE SIX', 'FINGER ON THE FRAME'],
+  transitions: ['WAIT FOR THE BEEP', 'RAISE, FIRE TWO', 'NEXT TARGET'] };
+test('drill pages', async p => {
+  await p.openPicker(); const text = {}, pics = {};
   for (const [i, id] of IDS.entries()) {
-    await p.choose(id); s = await p.st();
-    check(`Choose ${id} stores it and the button names ${NAMES[i]}`, await drill() === id && (await button()).includes(NAMES[i]) && !s.pickerOpen && s.drillSel === id, [await drill(), await button()]);
+    await p.tap(at.picker.how(id));
+    const page = await p.page.evaluate(([steps, title, note, go]) => { const q = s => document.querySelector(s).textContent; return {
+      heads: [...document.querySelectorAll(steps + ' h2')].map(e => e.textContent), pics: [...document.querySelectorAll(steps + ' svg')].map(e => e.innerHTML),
+      title: q(title), go: q(go), all: [...document.querySelectorAll(steps + ' p')].map(e => e.textContent).join(' ') + ' ' + q(note) }; }, [at.drill.steps, at.drill.title, at.drill.note, at.drill.go]);
+    text[id] = page.all; pics[id] = page.pics.join();
+    check(`How of ${id}: its name, three numbered steps in the words of the trainer, Start`, page.title === NAMES[i] && page.go === 'Start' + NAMES[i] && page.heads.join() === STEPS[id].map((s, n) => `${n + 1}. ${s}`).join() && page.pics.length === 3, page);
+    await p.tap(at.drill.back); check('... Back leads to the list, and nothing has started', (await p.st()).pickerOpen && !(await p.st()).running && await p.stored('tdt.drill') === null);
+  }
+  check('the pictures of the drills differ', new Set(Object.values(pics)).size === 5);
+  check('the pages say what a student must know: three beeps, the spots, five times, the timer, the free finger and its end',
+    /three beeps/i.test(text.lowready) && /five times/i.test(text.lowready) && /four spots/i.test(text.box) && /three beeps/i.test(text.box) && /spot 1/i.test(text.box) && /face the targets/i.test(text.box) &&
+    /shot six/i.test(text.bill) && /stay on the trigger/i.test(text.transitions) && /five pairs/i.test(text.transitions) && /after shot ten, put your finger on the frame/i.test(text.transitions), text);
+  await p.tap(at.picker.how('box'));                       // D-133: spot 1 is the lower left one, then clockwise
+  const spots = await p.page.$$eval(at.drill.steps + ' svg text', es => es.map(e => [+e.textContent, +e.getAttribute('x'), +e.getAttribute('y')]).sort((a, b) => a[0] - b[0]));
+  const [s1, s2, s3, s4] = spots;
+  check('the Box picture has spot 1 at the lower left; 2, 3 and 4 follow clockwise', spots.length === 4 && s1[1] === s2[1] && s2[2] < s1[2] && s3[1] > s2[1] && s3[2] === s2[2] && s4[1] === s3[1] && s4[2] === s1[2], spots);
+  await p.click(at.drill.go); await p.started(); await p.wait(150);
+  check('Start on the drill page starts that drill', (await p.st()).screen === 'trainer' && (await p.st()).drill.id === 'box' && await p.stored('tdt.drill') === 'box', await p.st());
+});
+
+test('a tap starts the drill', async p => {
+  const drill = () => p.stored('tdt.drill'), button = () => p.text(at.start.drill);
+  await p.openPicker(); await p.tap(at.picker.back); let s = await p.st();
+  check('Back closes the list, stores nothing and keeps Freestyle', s.screen === 'start' && await drill() === null && /Freestyle/.test(await button()) && s.drillSel === 'freestyle', s);
+  await p.start(); await p.onFrame(5); s = await p.st();
+  check('Freestyle run: drill is null, the trainer names Freestyle and still arms', s.drill === null && s.armed && / \| 1 Freestyle$/.test(await p.sign()), s);
+  for (const [i, id] of IDS.entries()) {
+    await p.reload(); await p.choose(id); s = await p.st();
+    check(`a tap on ${id} stores it and starts it`, await drill() === id && s.screen === 'trainer' && s.running && !s.paused && (s.drill ? s.drill.id : 'freestyle') === id, s);
     await p.reload(); await p.openPicker();
-    check(`the ${id} choice survives a reload, and the picker highlights it`, (await p.st()).drillSel === id && (await button()).includes(NAMES[i]) && await p.highlighted() === id);
-    await p.tap(at.picker.cancel);
+    check(`the ${id} choice survives a reload: the button and the list show it`, (await p.st()).drillSel === id && (await button()).includes(NAMES[i]) && await p.highlighted() === id);
   }
 });
 
 test('stored unknown drill', { drill: 'nope' }, async p => {
   check('a stored unknown drill id falls back to Freestyle', (await p.st()).drillSel === 'freestyle' && /Freestyle/.test(await p.text(at.start.drill)));
   await p.openPicker();
-  check('the picker then lists all five with Freestyle highlighted', (await p.page.$$(at.picker.option)).length === 5 && await p.highlighted() === 'freestyle');
+  check('the list then has all five with Freestyle marked', (await p.page.$$(at.picker.option)).length === 5 && await p.highlighted() === 'freestyle');
 });
 
-for (const portrait of [false, true]) test(portrait ? 'fits 390x844' : 'fits 844x390', { portrait, drill: 'bill' }, async p => {
-  const name = portrait ? 'portrait' : 'landscape', v = p.page.viewportSize();
-  await p.shoot('wq-027', 'start-' + name);
+for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${size.name}, ${hand} hand`, { size: size.size, settings: { hand }, drill: 'lowready' }, async p => {
+  await size.insets(p); const shot = size.shot && (hand === 'right' || size.shot === 'both');
   const go = await p.reach(at.start.go), pick = await p.reach(at.start.drill);
   check('the Start and Drill buttons are fully inside the viewport', go === true && pick === true, [go, pick]);
-  await p.openPicker();
-  for (const id of ['bill', 'lowready', 'box', 'transitions']) {
-    await p.highlight(id);
-    await p.shoot({ bill: 'wq-027', lowready: 'wq-028', box: 'wq-029', transitions: 'wq-030' }[id], 'picker-' + name);
-    if (!portrait) {                                       // the compact landscape rule: no scrolling at all
-      const fit = await p.page.$eval(at.picker.ov, o => ({ sh: o.scrollHeight, ch: o.clientHeight, top: o.scrollTop }));
-      const inside = await p.page.$$eval(at.picker.option, (els, v) => els.map(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= v.height + 0.5 && b.left >= 0 && b.right <= v.width + 0.5; }), v);
-      check(`${id}: the picker needs no scrolling; all five entries are inside`, fit.sh === fit.ch && fit.top === 0 && inside.every(Boolean), { fit, inside });
-    }
-    const reach = [await p.reach(at.picker.choose), await p.reach(at.picker.cancel), await p.reach(`${at.picker.option}[data-id="transitions"]`)];
-    check(`${id}: Choose, Cancel and the last list entry are reachable and not clipped`, reach.every(r => r === true), reach);
-    check(`${id}: the picker has no horizontal overflow`, !(await p.overflowsSideways(at.picker.ov)));
-    const b = await p.page.$eval(at.picker.diagram + ' svg', e => { const b = e.getBoundingClientRect(); return { x: b.x, r: b.right, w: b.width, h: b.height }; });
-    check(`${id}: the diagram is inside the width of the viewport and has a size`, b.x >= 0 && b.r <= v.width + 0.5 && b.w > 100 && b.h > 50, b);
+  await p.openPicker(); let bad = await audit(p, at.picker.ov); check('the drill list: nothing is cut off, too small or under the notch, and nothing scrolls', bad.length === 0, bad);
+  if (shot) await p.shoot('wq-074', `drills-${size.name}-${hand}`);
+  for (const id of IDS) {
+    await p.tap(at.picker.how(id)); bad = await audit(p, at.drill.ov); check(`${id}: the same for its page`, bad.length === 0, bad);
+    if (shot && id === 'lowready') await p.shoot('wq-074', `drill-${size.name}-${hand}`);
+    await p.tap(at.drill.back);
   }
 });

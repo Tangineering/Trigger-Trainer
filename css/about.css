@@ -1,0 +1,4 @@
+/* About (#aboutOv): the full disclaimer, the warnings, the privacy line and the links. */
+#about { align-content: start; }
+#about p { margin: 0; line-height: 1.28; }
+#about nav { display: flex; flex-wrap: wrap; gap: 0 28px; }

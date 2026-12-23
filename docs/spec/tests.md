@@ -76,11 +76,11 @@ To change the output of the engine:
 4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and
    empties the list. It refuses while the comparison fails.
 
-`node tests/differential.js --faults` checks the suite itself. It inserts the 23 faults of
+`node tests/differential.js --faults` checks the suite itself. It inserts the 25 faults of
 `tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
 comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
 minutes and is not part of `npm test`. The faults are text replacements, so adapt those that it reports as STALE after a
-renewal of the frozen engine. Seven faults are stated in two spellings (`either`), for the engine before and after its split.
+renewal of the frozen engine.
 
 ## 3. Test hooks in the page
 
@@ -90,8 +90,9 @@ renewal of the frozen engine. Seven faults are stated in two spellings (`either`
 | Subject | Fields of `__tdt()` |
 |---|---|
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
-| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
-| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
+| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (TAP FOR SOUND stays until the sound runs), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
+| Command | `command`, `tone`, `info`, `button`: the result of `js/command.js` for this moment, without the minimum time of 300 ms |
+| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` (the motion page shows and the data is missing) |
 | Drill | `drillSel`, `drillRuns`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, nextBeepIn, result}` |
 | Screens | `screen` (the name in the screen table), `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 
@@ -103,10 +104,13 @@ state to `test-results/`.
 
 | File in `tests/lib/` | Contents |
 |---|---|
-| `page.js` | Actions of a user (`start`, `openSettings`, `choose`, `startRecording`) and readers of the page |
+| `page.js` | Actions of a user (`start`, `pause`, `openSettings`, `choose`, `startRecording`) and readers of the page |
 | `finger.js` | Actions of the hand (`onFrame`, `press`, `turn`), shared by the page and the engine tests |
 | `screens.js` | The selector of each control. When the page changes, change the selector here |
+| `audit.js` | The check that a screen of the class `.page` fits, with its buttons, links and sliders: cut-outs, sizes, overlaps, scrolling; and the screen sizes for it |
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
+| `trainer-tour.js` | The way to each picture of the trainer, for `trainer-layout.test.js` and the screenshots |
+| `words.js` | The words of the text under the muzzle |
 | `observer.js` | Notes the frame in which each event was first shown |
 | `rig.js` | The engine in Node with the actions of `finger.js` |
 | `site.js` | The site under another release number, and the site at a git tag or commit, in temporary folders |
@@ -124,6 +128,8 @@ state to `test-results/`.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule
   ignores the new touch.
+- **Command.** `p.sign()` returns the command and the text of the present moment. `p.text(at.trainer.command)` returns
+  what the screen shows, which can be up to 300 ms older. Each command has a row in `tests/engine/command.test.js`.
 - **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
 - **Screens.** `screens.test.js` goes to every screen and checks the pause, the focus and **Back**. Add a new screen there.
 - **Fullscreen.** `requestFullscreen` is absent, as on an iPhone, so that a test can turn the screen. The option

@@ -39,7 +39,7 @@
      shots, waiting for the finger on the frame) -> ended. */
 
   /** Bill and Transitions: one beep and def.shots shots. The timer stops at the last shot, and the finger on the frame ends
-   *  the run. In Transitions (D-111, D-112) the finger on the trigger suspends the move alarm from the first shot to the last. */
+   *  the run, but never while a 180 alarm sounds (D-153). In Transitions (D-111, D-112) the finger on the trigger suspends the move alarm from the first shot to the last. */
   function timedString(run) {
     const { st } = run;
     return {
@@ -64,7 +64,7 @@
         if (def.onTriggerFree) run.endWindow();           // the window ends at the last shot's break (D-112 g)
       },
       finishing(d, def, t) {
-        if (!st.onRest) return;
+        if (!st.onRest || st.alarmActive) return;         // on the frame only a 180 alarm still sounds: the muzzle must turn back
         d.result.alarms = d.alarms; d.result.withAlarm = d.alarms > 0; d.result.endT = t;
         run.finish(d, t, d.result);
       },
@@ -80,7 +80,8 @@
   /** Low Ready and Box Drill: def.reps times at least def.shotsPerRep shots. When the finger has been on the frame for
    *  cueHoldMs after them (D-98 b), the cue follows, or the end after the last rep. The finger leaving the frame before
    *  that restarts the time (D-98 c). Box has cueHoldMs 0: its cue comes at the first tick with the finger on the frame,
-   *  after the OK event of that tick (same t, D-95). */
+   *  after the OK event of that tick (same t, D-95). A 180 alarm holds back the end of the run, and the time of the last rep
+   *  then starts when the alarm has ended (D-153). It does not hold back a cue (D-171). */
   function repetitions(run) {
     const { st, emit } = run;
     /** Box: from the previous cue (or the beep) to the first shot here. Low Ready: the reaction to the beep. */
@@ -114,7 +115,7 @@
         if (d.cur.shots.length >= def.shotsPerRep) d.phase = 'finishing';
       },
       finishing(d, def, t) {
-        if (!st.onRest) { d.cueDueAt = null; return; }
+        if (!st.onRest || (st.alarmActive && d.rep >= def.reps)) { d.cueDueAt = null; return; }
         if (d.cueDueAt == null) d.cueDueAt = t + def.cueHoldMs;
         if (t < d.cueDueAt) return;
         const s = d.cur.shots, lastShotT = s[s.length - 1].t;

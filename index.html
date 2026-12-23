@@ -77,90 +77,87 @@ return { release: RELEASE, complete, ready };
 <link rel="stylesheet" href="css/base.css?v=1.0.0">
 <link rel="stylesheet" href="css/trainer.css?v=1.0.0">
 <link rel="stylesheet" href="css/start.css?v=1.0.0">
+<link rel="stylesheet" href="css/about.css?v=1.0.0">
 <link rel="stylesheet" href="css/picker.css?v=1.0.0">
+<link rel="stylesheet" href="css/pause.css?v=1.0.0">
 <link rel="stylesheet" href="css/settings.css?v=1.0.0">
 <link rel="stylesheet" href="css/results.css?v=1.0.0">
 <link rel="stylesheet" href="css/tutorial.css?v=1.0.0">
 <link rel="stylesheet" href="css/problems.css?v=1.0.0">
 </head>
 <body>
-<div id="stage">
+<div id="stage" data-tone="steel" data-command="place">
   <div id="gun" aria-hidden="true">
-    <div class="z slide" data-z="slide"><div class="serr"></div><div class="label muzzle-tag" id="muzzleTag">MUZZLE ▸</div></div>
+    <div class="z slide" data-z="slide"></div>
+    <div class="nub"></div>
     <div class="z frame" data-z="frame"></div>
-    <div class="z grip" data-z="grip"><span class="label">GRIP<br>(ignored)</span></div>
-    <div class="z guard" data-z="guard"><svg aria-hidden="true"><path class="fillet" id="guardFillet"/><path class="bar" id="guardBar"/></svg></div>
-    <div class="z rest" data-z="rest" id="restZone"><span class="label">INDEX FINGER — FLAT ON FRAME</span></div>
-    <div class="z trigger" data-z="trigger" id="trigZone"><div id="blade"></div><span class="label">TRIGGER<br>press &amp; pull back</span></div>
+    <div class="z grip" data-z="grip"></div>
+    <svg class="art" id="trigArt"><path id="guardFill"/><path id="guardBar"/><path id="breakMark"/><rect id="blade"/><g id="chevrons"></g></svg>
+    <div class="z rest dim" data-z="rest" id="restZone"><i class="stripes"></i><span class="lb"><b>FRAME</b><span id="restText"></span></span></div>
+    <svg class="art" id="fingerArt"></svg>
+    <span id="trigLabel">Trigger</span>
+    <div class="z trigger" data-z="trigger" id="trigZone"></div>
   </div>
-  <div id="readout" data-z="slide">
-    <div id="motionBanner" role="status"><b id="motionHead">No motion data. The alarms cannot work.</b><span id="motionFix"></span></div>
-    <div id="soundNotice" role="status"></div>
-    <div id="statusBox">
-      <div id="status" class="pill" aria-live="polite">TAP START</div>
-      <div id="drillLine" aria-live="polite"></div>
-      <div class="subrow">
-        <div id="stats"></div>
-        <button id="recPill" class="ui" aria-label="Recording, tap to stop and save" hidden>● REC</button>
-      </div>
-    </div>
-    <button id="gear" class="ui" aria-label="Settings and pause">⚙︎</button>
+  <div id="top" data-z="slide">
+    <div id="command" role="status" aria-live="polite"><span id="commandIcon"></span><span id="commandText"></span></div>
+    <button id="pauseBtn" class="btn ui" type="button"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z" fill="currentColor"/></svg>Pause</button>
+    <button id="recPill" class="btn ui" type="button" aria-label="Recording, tap to stop and save" hidden><span><b id="recTime">REC</b><small>Tap to stop</small></span></button>
   </div>
-  <div id="shotPanel" data-z="target">
-    <div id="shotText">
-      <div id="dirLine"></div>
-      <div id="lastShot"></div>
-      <div id="warnLine"></div>
-      <button id="downrangeBtn" class="btn ui" type="button" aria-label="Set downrange: the muzzle direction now is downrange for the 180 rule">Set downrange</button>
-    </div>
-    <canvas id="target"></canvas>
+  <div id="panel">
+    <div id="info"><canvas id="dial" aria-hidden="true"></canvas><div id="infoText"></div></div>
+    <button id="downrangeBtn" class="btn ui" type="button">Set downrange</button>
+    <button id="motionFixBtn" class="btn ui" type="button" hidden><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 22 20.5H2zM12 9.5v5"/><circle cx="12" cy="17.5" r="1" fill="currentColor"/></svg><span>No motion data<small>Tap to fix</small></span></button>
   </div>
   <div id="debug" data-z="debug"></div>
   <div id="flash"></div>
 </div>
 
-<div id="startOv" class="ov show ui" role="dialog" aria-modal="true" aria-labelledby="startTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="startTitle">Trigger Discipline Trainer</h1>
-    <div class="loud" role="alert">
-      <b>⚠ Loud alarms.</b> Hold <b>Test sound</b> and set the volume before you start. Keep the phone away from your ears.
-      <b>Bright flash:</b> each shot flashes the whole screen white; turn it off in Settings → Other → Shot flash (it is also off when the phone asks for reduced motion).
-      <div id="slidersStart"></div>
-      <div class="row"><button class="btn hold" id="testSoundStart">Test sound (hold)</button></div>
-    </div>
-    <ol>
-      <li>Point the muzzle downrange and tap <b>Set downrange</b>. From then on, pointing more than 90° away triggers alarm.</li>
-      <li>Index finger flat on the frame strip = safe.</li>
-      <li>Finger off the strip or on trigger = hold still. Any movement sounds an alarm until the finger is back on the strip.</li>
-      <li>Pull the trigger straight back to fire. Return finger to frame before moving.</li>
-    </ol>
-    <p class="tip">Left-handed? Settings → Shooting hand.</p>
-    <button class="btn how" id="howBtn" type="button">How it works</button>
-    <button class="btn" id="drillBtn" type="button"></button>
-    <div class="row">
-      <button class="btn primary" id="startBtn" disabled>Start</button>
-      <button class="btn" id="startSettingsBtn">Settings</button>
-    </div>
-    <p id="updateNote" role="status" hidden>A new version is ready. <button class="btn" id="updateBtn" type="button">Load it</button> This clears the shots of the session.</p>
-    <p id="startNote" role="alert" hidden>Lift the other fingers, then tap <b>Start</b> with one finger.</p>
-    <p class="tip">Free to use. If you want to support this work, <a href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">buy Ricky a coffee</a>. <a href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
-    <p class="tip" id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
-    <p class="tip" id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
-    <p class="tip" id="startVersion"></p>
+<div id="startOv" class="ov show ui page" role="dialog" aria-modal="true" aria-labelledby="startTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="startTitle">Trigger Discipline Trainer</h1><p id="safetyLine"><span>Dry, phone-only practice.</span> <span>Never with a real firearm.</span></p></div></header>
+    <!-- On the title bar in landscape, above the drill in portrait. A new version takes the place of Ko-fi and Source, which are on About too. -->
+    <nav id="startLinks" aria-label="About this page">
+      <button class="link" id="aboutBtn" type="button">About</button>
+      <p id="updateNote" role="status" hidden><button class="btn" id="updateBtn" type="button"><span>New version ready<small id="updateText">Tap to load it</small></span></button></p>
+      <a class="link" href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">Ko-fi</a>
+      <a class="link" href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source</a>
+    </nav>
+    <main class="body mirror" id="home">
+      <div id="homeSetup">
+        <div class="loud"><p data-icon="sound" id="loudText">Loud alarm.</p>
+          <div><div id="slidersStart"></div><button class="btn hold" id="testSoundStart" type="button"><span>Test sound<small>Hold</small></span></button></div></div>
+        <div class="seg" id="handSeg" role="group" aria-label="Shooting hand"><button id="handLeft" type="button">Left hand</button><button id="handRight" type="button">Right hand</button></div>
+        <div id="homeMore"><button class="btn" id="howBtn" type="button">How it works</button><button class="btn" id="startSettingsBtn" type="button">Settings</button></div>
+      </div>
+      <div id="homeGo">
+        <button id="drillBtn" type="button"></button>
+        <p id="startNote" role="alert" hidden>Lift the other fingers. Tap Start with one finger.</p>
+        <button class="btn go" id="startBtn" type="button" disabled><b data-icon="play" data-size="34">Start</b><small>If the phone asks, tap Allow</small></button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="aboutOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="aboutTitle">About</h1><p id="aboutVersion"></p></div>
+      <button class="btn" id="aboutBack" type="button" data-icon="back">Back</button></header>
+    <main class="body" id="about">
+      <p id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
+      <p>The alarm is loud: keep the phone away from your ears. Each shot flashes the screen; Settings → Other → Shot flash turns that off.</p>
+      <p id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
+      <p>Free to use. A tip supports this work.</p>
+      <nav aria-label="Links"><a class="link" href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">Buy Ricky a coffee</a>
+        <a class="link" href="https://github.com/Tangineering/Trigger-Trainer" target="_blank" rel="noopener noreferrer">Source on GitHub</a></nav>
+    </main>
   </div>
 </div>
 
 <div id="settingsOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
   <div class="inner">
-    <h1 id="settingsTitle">Settings <span style="font-size:13px;color:var(--muted);font-weight:400">(training paused)</span></h1>
+    <h1 id="settingsTitle">Settings</h1>
     <div class="row">
-      <button class="btn primary" id="doneBtn">Resume</button>
-      <button class="btn" id="finishBtn">Finish</button>
-    </div>
-
-    <div id="motionSection" hidden>
-      <h2 id="motion">Motion data</h2>
-      <p id="motionState" aria-live="polite"></p>
+      <button class="btn primary" id="doneBtn">Done</button>
     </div>
 
     <h2>Shooter</h2>
@@ -193,8 +190,8 @@ return { release: RELEASE, complete, ready };
     <h2>180 rule</h2>
     <div class="chk"><input type="checkbox" id="rule180"><label for="rule180">Alarm when the muzzle points past the limit from downrange (even with the finger on the frame)</label></div>
     <div id="sliders180"></div>
-    <p class="help">The 180 check is off until you point downrange and tap <b>Set downrange</b> next to the target.
-      Tap it again any time to reset. If the page is put in the background, downrange has to be set again.
+    <p class="help">The 180 check is off until you point downrange and tap <b>Set downrange</b> under the muzzle.
+      To set it again, hold the button until it reads <b>Set again</b>. If the page is put in the background, downrange has to be set again.
       Canting the phone doesn't count; only where the muzzle points does.</p>
     <div class="live" id="live180">not armed</div>
 
@@ -238,18 +235,37 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="drillOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="drillTitle">Choose a drill</h1>
-    <div id="drillBody">
-      <div id="drillList"></div>
-      <div id="drillDiagram"></div>
-      <p id="drillHow"></p>
-      <div class="row" id="drillBtns">
-        <button class="btn primary" id="drillChoose">Choose</button>
-        <button class="btn" id="drillCancelBtn">Cancel</button>
-      </div>
-    </div>
+<div id="drillOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="drillTitle">Tap a drill to start it</h1><p>Tap How to see it first</p></div>
+      <button class="btn" id="drillBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="drillList"></main>
+  </div>
+</div>
+
+<div id="drillPageOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillPageTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="drillPageTitle">Drill</h1><p id="drillPageSub"></p></div>
+      <button class="btn" id="drillPageBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="drillPage">
+      <ol id="drillSteps" class="mirror"></ol>
+      <div id="drillSide"><p id="drillNote"></p><button class="btn go" id="drillGo" type="button"></button></div>
+    </main>
+  </div>
+</div>
+
+<div id="pauseOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="pauseTitle">Paused</h1><p id="pauseInfo"></p></div></header>
+    <button class="btn" id="pauseFix" type="button" data-icon="alert" data-size="24" hidden>No motion data: tap to fix</button>
+    <main class="body mirror" id="pauseMenu">
+      <button class="btn" id="pauseChange" type="button" data-icon="swap" data-size="36">Change drill</button>
+      <button class="btn" id="pauseFinish" type="button" data-icon="flag" data-size="26">Finish</button>
+      <button class="btn" id="pauseNext" type="button" data-icon="person" data-size="28">Next student</button>
+      <button class="btn" id="pauseRestart" type="button"></button>
+      <button class="btn go" id="pauseResume" type="button" data-icon="play" data-size="32">Resume</button>
+      <div id="pauseMore"><button class="btn" id="pauseHow" type="button">How it works</button><button class="btn" id="pauseSettings" type="button">Settings</button></div>
+    </main>
   </div>
 </div>
 
@@ -278,16 +294,36 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="rotateTitle">Turn the phone sideways</h1>
-    <p class="big">Training is paused while the phone is upright.</p>
-    <div class="lock">
-      <h2>Screen does not turn? Switch off rotation lock</h2>
-      <p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (iPhone with a Home button: swipe up from the bottom.)</p>
-      <p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
-    </div>
-    <div class="row"><button class="btn" id="rotateBack" type="button">Back</button></div>
+<div id="motionOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="motionTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div aria-live="polite"><h1 id="motionTitle">No motion data</h1><p id="motionSub"></p></div>
+      <button class="btn" id="motionBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="motionHelp">
+      <ol id="motionSteps"></ol>
+      <div id="motionSide">
+        <div id="motionAsk" aria-hidden="true" hidden><em id="motionAskHead"></em>
+          <div class="sys"><p>This site would like to access motion and orientation</p><div><span>Cancel</span><b>Allow</b></div></div></div>
+        <button class="btn line" id="motionDemo" type="button">Go on without alarms</button>
+        <button class="btn go" id="motionReload" type="button" data-icon="restart" data-size="26" hidden><span>Reload<small id="motionReloadNote" hidden>Shots go to 0</small></span></button>
+        <button class="btn go" id="motionTrain" type="button" data-icon="play" data-size="30" hidden>Train</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="rotateOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="rotateTitle">Turn the phone sideways</h1></div>
+      <button class="btn" id="rotateBack" type="button" data-icon="back">Back</button></header>
+    <main class="body" id="rotateHelp">
+      <div id="rotateArt"></div>
+      <p id="rotateHold">The screen faces your trigger finger.<br>The muzzle end points at the targets.</p>
+      <div id="rotateLock">
+        <h2>Screen does not turn? Switch off rotation lock:</h2>
+        <i data-icon="lock" data-size="34"></i><p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (With a Home button: swipe up from the bottom.)</p>
+        <i data-icon="auto" data-size="34"></i><p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
+      </div>
+    </main>
   </div>
 </div>
 
@@ -307,13 +343,17 @@ return { release: RELEASE, complete, ready };
 <script src="js/sound.js?v=1.0.0"></script>
 <script src="js/drill-art.js?v=1.0.0"></script>
 <script src="js/drills.js?v=1.0.0"></script>
+<script src="js/icons.js?v=1.0.0"></script>
+<script src="js/command.js?v=1.0.0"></script>
 <script src="js/recorder.js?v=1.0.0"></script>
 <script src="js/input.js?v=1.0.0"></script>
 <script src="js/motion-check.js?v=1.0.0"></script>
 <script src="js/trainer-view.js?v=1.0.0"></script>
 <script src="js/session.js?v=1.0.0"></script>
 <script src="js/screens/start.js?v=1.0.0"></script>
+<script src="js/screens/about.js?v=1.0.0"></script>
 <script src="js/screens/picker.js?v=1.0.0"></script>
+<script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>
 <script src="js/screens/problems.js?v=1.0.0"></script>
 <script src="js/screens/results.js?v=1.0.0"></script>

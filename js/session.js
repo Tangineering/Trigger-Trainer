@@ -1,15 +1,16 @@
 // Owns the engine: start and end of a run, engine events, the pause rule, the frame loop.
 (TT => {
 'use strict';
-const { now, $, stage, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
-  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, renderStats, flash, updateSoundNotice, render,
-  layout } = TT;
+const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
+  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, flash, updateSoundNotice, render,
+  buttonNote, layout, DRILL_KEY } = TT;
 
 TT.drillCancelled = false;
 TT.engine = null; TT.enginePaused = true;
 /** Start a run of the selected drill on the current engine (no-op for Freestyle); the 'r' row makes it replayable. */
 function beginDrillRun(t) {
-  if (TT.drillSel !== 'freestyle') {
+  if (TT.drillSel === 'freestyle') { if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); } }     // Change drill
+  else {
     const seed = (Math.random() * 2 ** 32) >>> 0;
     if (TT.engine.startDrill(t, TT.drillSel, seed)) logRow(['r', t, TT.drillSel, seed]);
   }
@@ -21,28 +22,38 @@ function leaveToStart() {
   if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
   endRecording('It ended when you left the trainer. Tap Save last recording.');
   TT.running = false;
-  TT.buildSettings(); TT.renderDrillBtn(); go('start');
+  TT.buildSettings(); TT.renderStart(); go('start');
+}
+
+/** Next student: a new engine, so no shots, no downrange, no collected gyro drift (WQ-065). The hand and the drill stay. */
+function nextStudent() {
+  leaveToStart();                                     // first: it ends a recording, which belongs to the old engine
+  newEngine(); TT.sessionT0 = 0; TT.renderStart();
+}
+/** Starts a drill of the drill list. During a session the shots and downrange stay. */
+function runDrill(id, tap) {
+  if (TT.rec && id !== TT.drillSel) endRecording('It ended when you changed the drill. Tap Save last recording.');   // its label names one drill
+  TT.drillSel = id;
+  try { localStorage.setItem(DRILL_KEY, id); } catch (e) {}
+  TT.renderStart();
+  if (!TT.running) return start(tap);
+  train(); beginDrillRun(now());
 }
 
 function newEngine() {
   TT.engine = TDT.createEngine(S, { onEvent });
   TT.enginePaused = true;
-  stage.classList.remove('alarm'); Snd.stopAlarm();
-  renderStats();
+  Snd.stopAlarm();
   applyTouches(TT.fed);                               // a finger that stays down sends nothing until it moves
 }
 function onEvent(e) {
   if (TT.rec) TT.rec.observed.push(TDT.packEvent(e));
   switch (e.type) {
     case 'armed': case 'ok': Snd.ok(); break;
-    case 'alarmStart': Snd.startAlarm(e.reason); buzz(e.reason === '180' ? [600, 150, 600] : [300, 120, 300]); stage.classList.add('alarm'); renderStats(); break;
-    case 'alarmStop': Snd.stopAlarm(); stage.classList.remove('alarm'); break;
-    case 'shot': Snd.shot(); buzz(45); flash(); renderStats(); break;
-    case 'downrange': {
-      Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30);
-      const b = $('downrangeBtn'); b.classList.add('ack'); setTimeout(() => b.classList.remove('ack'), 400);
-      break;
-    }
+    case 'alarmStart': Snd.startAlarm(e.reason); buzz(e.reason === '180' ? [600, 150, 600] : [300, 120, 300]); break;
+    case 'alarmStop': Snd.stopAlarm(); break;
+    case 'shot': Snd.shot(); buzz(45); flash(); break;
+    case 'downrange': Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30); break;
     case 'downrangeLost': Snd.tone(330, 0, 0.25, 'triangle'); break;
     case 'drillBeep': TT.drillCancelled = false; Snd.timerBeep(); buzz(80); break;
     // Low Ready's cue comes 750 ms after the finger is back on the frame, clear of the OK tone, so it plays at once;
@@ -50,8 +61,8 @@ function onEvent(e) {
     case 'drillCue': Snd.cue3(e.cue === 'move' ? 0.35 : 0); buzz([50, 50, 50, 50, 50]); break;
     // Bill and Box: the completion tone starts as the OK tone of the same tick ends (D-98 g). Low Ready's end, like
     // its cue, comes 750 ms after the OK tone, so it plays at once.
-    case 'drillEnd': Snd.complete(e.drill === 'lowready' ? 0 : 0.35); buzz([60, 60, 60]); renderStats(); TT.showDrillResult(e.result); break;
-    case 'drillCancel': TT.drillCancelled = true; break;                          // no sound: status line only
+    case 'drillEnd': Snd.complete(e.drill === 'lowready' ? 0 : 0.35); buzz([60, 60, 60]); TT.showDrillResult(e.result); break;
+    case 'drillCancel': TT.drillCancelled = true; break;                          // no sound: the text under the muzzle says it
   }
 }
 function setEnginePaused(p, t) {
@@ -68,12 +79,14 @@ function tick() {
   const t = now();
   const training = TT.screen === 'trainer';
   if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
+  if (TT.screen === 'pause') TT.renderPause();
+  if (TT.screen === 'motion') TT.renderMotion();
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
   else {
     if (TT.portraitT0 === null) TT.portraitT0 = t;
     if (t - TT.portraitT0 >= PORTRAIT_HOLD_MS || (TT.running && !TT.landSeen)) TT.portraitHeld = true;
   }
-  // The rotate page covers the trainer only: results, summary and Settings can be read upright (WQ-063).
+  // The rotate page covers the trainer only: results, summary, Settings and the steps for motion access can be read upright (WQ-063).
   if (TT.screen === 'trainer' || TT.screen === 'rotate') go(TT.portraitHeld ? 'rotate' : 'trainer');
   setEnginePaused(!engineRuns(), t);
   logRow(['f', t]);
@@ -81,11 +94,11 @@ function tick() {
   if (TT.rec) {
     const el = t - TT.rec.t0;
     if (el > REC_MAX_MS) {
-      // Settings would replace the results for good, with a finished drill behind it: the results stay (D-170).
-      if (TT.screen === 'results') endRecording(); else stopRecording(false);
+      // Settings opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
+      if (TT.screen === 'trainer' || TT.screen === 'rotate') stopRecording(false); else endRecording();
       saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
     }
-    else $('recPill').textContent = `● REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')} · tap to stop`;
+    else $('recTime').textContent = `REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')}`;
   }
   updateMotionBanner(t);
   updateSoundNotice(t);
@@ -97,27 +110,51 @@ function tick() {
 async function requestWakeLock() {
   try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {}
 }
+/** Full screen and the landscape lock, where the browser has them. It needs a tap; without one the browser refuses. */
+async function fullScreen() {
+  const page = document.documentElement;
+  if (page.requestFullscreen && !document.fullscreenElement) try { await page.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+  if (page.requestFullscreen) try { await screen.orientation.lock('landscape'); } catch (e) {}
+}
+/** To the trainer from another screen of the session. */
+function train() { go('trainer'); fullScreen(); }
+// Leaving full screen during the training opens Pause (D-173): on Android the first Back does only that, and the bars of the
+// browser would move the zones under the finger. Not in the first second: a browser that refuses full screen again and again
+// must not make the training impossible.
+const FULL_MIN_MS = 1000;
+let fullT = 0; TT.fullLeftT = -Infinity;
+function onFullScreen() {
+  if (document.fullscreenElement) { fullT = now(); return; }
+  if (TT.screen !== 'trainer' || now() - fullT < FULL_MIN_MS) return;
+  TT.fullLeftT = now(); TT.openPause();
+}
+// The phone asks for motion access and answers when the student has tapped. Most answers come at once: Android asks nothing, and
+// an iPhone remembers its answer. Only a real question takes longer than ASK_PAGE_MS, and the page behind it says: tap Allow.
+const ASK_PAGE_MS = 250;
+let starts = 0;                                      // counts the taps on Start: only the last one goes on after its answer
+const cancelStart = () => { starts++; };
+async function askMotion() {
+  if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') return '';
+  const page = setTimeout(TT.showMotionAsk, ASK_PAGE_MS);
+  try { return await DeviceMotionEvent.requestPermission(); } catch (e) { return e && e.name; } finally { clearTimeout(page); }
+}
 async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
   $('startNote').hidden = true;
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try { await DeviceMotionEvent.requestPermission(); } catch (e) {
-      // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
-      // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
-      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; return; }
-    }
-  }
+  const mine = ++starts, answer = await askMotion();
+  if (mine !== starts) return;                         // Back on the page behind the question, or a second tap on Start
+  // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
+  // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
+  if (answer === 'NotAllowedError' && tap && tap.multi) { $('startNote').hidden = false; go('start'); return; }
+  TT.motionDenied = answer === 'denied';
   bindMotion();
-  if (document.documentElement.requestFullscreen) {
-    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-    try { await screen.orientation.lock('landscape'); } catch (e) {}
-  }
+  if (!TT.motionDenied) await fullScreen();            // the steps for Android need the menu of the browser
   requestWakeLock();
   TT.running = true; TT.startedAt = now(); TT.landSeen = !isPortrait();
   beginDrillRun(TT.startedAt);
   if (!TT.sessionT0) TT.sessionT0 = TT.startedAt;
-  go('trainer');
-  layout(); renderStats();
+  if (TT.motionDenied) TT.motionRefused(); else go('trainer');
+  layout();
 }
 
 function bindSession() {
@@ -128,16 +165,24 @@ function bindSession() {
   });
   // Any tap brings lost sound back (WQ-059). touchend and click are the events Safari accepts for it; pointerup serves the mouse.
   ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.resume(), { capture: true, passive: true }));
+  document.addEventListener('fullscreenchange', onFullScreen);
   addEventListener('resize', layout);
   if (screen.orientation) screen.orientation.addEventListener('change', layout);
-  onTap($('downrangeBtn'), () => {
+  onTap($('motionFixBtn'), () => TT.openMotionHelp());
+  // A tap or a hold sets downrange. Once it is set, only a hold sets it again (D-151), so that a touch in passing does not turn
+  // the 180 rule. A keyboard and a screen reader cannot hold: their press sets it at once.
+  const setDownrange = () => {
     Snd.init(); Snd.resume();
-    const t = now();
-    if (TT.engine.setDownrange(t) === false) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data (#dirLine says so)
+    const t = now(), again = TT.engine.view().refSet;
+    const done = TT.engine.setDownrange(t) !== false;
+    if (!done) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data
     logRow(['d', t]);
-  });
+    if (!done || again) buttonNote(done ? 'Set again' : 'No motion data');
+  };
+  const isSet = () => TT.engine.view().refSet;
+  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: () => true, fn: setDownrange });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, leaveToStart, tick, bindSession });
+Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js

@@ -1,7 +1,7 @@
 // Session summary (#summaryOv).
 (TT => {
 'use strict';
-const { now, $, sizeCanvas, onTap, go, home, S, drawTarget, leaveToStart, newEngine, closeSettings } = TT;
+const { now, $, sizeCanvas, onTap, go, S, drawTarget, endRecording, train, nextStudent } = TT;
 
 function showSummary() {
   const m = TDT.summarize(TT.engine.view());
@@ -32,24 +32,22 @@ function showSummary() {
   go('summary');
   const n = TT.engine.view().shots.length;
   sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
-  drawTarget(TT.engine.view(), $('sumTarget'), Infinity, false);
+  drawTarget(TT.engine.view(), $('sumTarget'));
   const plotted = TT.engine.view().shots.filter(x => x.motion).length;
   $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
 }
 
-function bindSummary() {
-  onTap($('finishBtn'), () => {
-    closeSettings();                                  // opening settings already stopped any recording
-    showSummary();
-  });
-  onTap($('sumBack'), home);
-  onTap($('sumNew'), () => {
-    leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
-    newEngine(); TT.sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
-    drawTarget(TT.engine.view());
-  });
+/** Finish on Pause. It also ends a recording. */
+function finish() {
+  endRecording('It ended when you tapped Finish. Tap Save last recording.');
+  showSummary();
 }
 
-Object.assign(TT, { bindSummary });
+function bindSummary() {
+  onTap($('sumBack'), train);
+  onTap($('sumNew'), nextStudent);
+}
+
+Object.assign(TT, { finish, bindSummary });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/summary.js'] = '1.0.0';   // written by scripts/stamp.js

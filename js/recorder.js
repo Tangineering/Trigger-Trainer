@@ -36,7 +36,7 @@ function startRecording() {
   TT.beginDrillRun(now());                          // the fresh engine has no run: start it, 'r' row first in the log
   logRow(TDT.packTouches(now(), TT.fed.list, TT.fed.vw, TT.fed.vh));   // the fingers already down, given to it by newEngine()
   TT.lastRec = null;
-  $('recPill').hidden = false;
+  $('recPill').hidden = false; $('pauseBtn').hidden = true;   // Stop takes the place of Pause; Back opens Pause, and the recording goes on
   updateRecUi();
 }
 /** End the recording and keep it for Save last recording. */
@@ -44,7 +44,7 @@ function endRecording(note = '') {
   if (!TT.rec) return;
   TT.rec.t1 = now();
   TT.lastRec = TT.rec; TT.rec = null; saveMsg = note;
-  $('recPill').hidden = true;
+  $('recPill').hidden = true; $('pauseBtn').hidden = false;
   updateRecUi();
 }
 function stopRecording(share) {
@@ -86,7 +86,7 @@ function download(name, json) {
     saveNote(`Couldn't save the recording (${e.name || e}).`);
   }
 }
-let saveMsg = ''; TT.warnMsg = '';                     // warnMsg: shown in #warnLine by render() for 10 s
+let saveMsg = ''; TT.warnMsg = '';                     // warnMsg: shown under the muzzle for 10 s (js/command.js)
 function saveNote(msg) {
   saveMsg = TT.warnMsg = msg;
   setTimeout(() => { if (TT.warnMsg === msg) TT.warnMsg = ''; }, 10000);

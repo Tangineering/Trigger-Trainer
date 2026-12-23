@@ -212,6 +212,14 @@ function targeted(T) {
     ready(p); p.row('d', p.t); p.rate = [100, 0, 0]; p.run(950); p.still(); p.run(200);
     p.rate = [-50, 0, 0]; while (p.eng.state.dev180 > 88) p.frame(); p.still(); p.run(500); p.rate = [-50, 0, 0]; p.run(1000); p.still(); p.run(200);
   });
+  // The finger is back on the frame after the last shot, and only the muzzle is missing (D-153).
+  for (const drill of ['bill', 'box', 'lowready']) make(`${drill}: the end waits for the 180 alarm`, {}, p => {
+    live(p, drill); p.row('d', p.t); const d = () => p.eng.state.drill, need = drill === 'bill' ? 6 : 2;
+    const string = () => { p.put(null); p.run(100); p.put('trigger'); p.run(300); for (let i = 0; i < need; i++) shoot(p); p.put(null); };
+    while (need === 2 && d().rep < 5) { const rep = d().rep; string(); p.put('rest'); for (let i = 0; i < 60 && !(d().phase === 'live' && d().rep > rep); i++) p.run(200); }
+    string(); p.rate = [120, 0, 0]; p.run(900); p.still(); p.put('rest'); p.run(1500);
+    p.rate = [-120, 0, 0]; p.run(900); p.still(); p.run(1500);
+  });
   make('180 alarm: every rotation order with the finger on the frame', { axisMode: 'spec' }, p => {
     ready(p); p.row('d', p.t); for (const k of [0, 1, 2]) for (const s of [100, -100]) { p.rate = [0, 0, 0]; p.rate[k] = s; p.run(1000); p.still(); p.run(200); }
   }, 270);

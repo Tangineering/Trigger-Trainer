@@ -4,23 +4,29 @@ const { test, check, at } = require('../lib/page.js');
 // The way to each screen from a fresh page, and the screen that Back gives there.
 const WAYS = {
   start: [async () => {}, 'start'],
+  about: [p => p.tap(at.start.about), 'start'],
   picker: [p => p.openPicker(), 'start'],
   tutorial: [p => p.tap(at.start.how), 'start'],
   'settings before Start': [p => p.tap(at.start.settings), 'start'],
-  'summary before Start': [async p => { await p.tap(at.start.settings); await p.tap(at.settings.finish); }, 'start'],
-  trainer: [p => p.start(), 'settings'],
-  settings: [async p => { await p.start(); await p.openSettings(); }, 'trainer'],
+  drill: [async p => { await p.openPicker(); await p.tap(at.picker.how('box')); }, 'picker'],
+  trainer: [p => p.start(), 'pause'],
+  pause: [async p => { await p.start(); await p.pause(); }, 'trainer'],
+  'picker from Pause': [async p => { await p.start(); await p.pause(); await p.tap(at.pause.change); }, 'pause'],
+  'tutorial from Pause': [async p => { await p.start(); await p.pause(); await p.tap(at.pause.how); }, 'pause'],
+  settings: [async p => { await p.start(); await p.openSettings(); }, 'pause'],
   summary: [async p => { await p.start(); await p.finish(); }, 'trainer'],
   rotate: [async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); }, 'start'],
+  motion: [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); }, 'pause'],
+  'motion from the trainer': [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); await p.tap(at.motion.demo); await p.tap(at.trainer.motionFix); }, 'trainer'],
   results: [async p => { await p.start(); await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await p.wait(500); await p.offFrame(5); }, 'trainer'],
 };
 // What the page shows: the screens with a box, those that can be used, and whether the focus is where it should be.
-const look = p => p.page.evaluate(([els, over]) => {
+const look = p => p.page.evaluate(els => {
   const e = Object.entries(els).map(([n, s]) => [n, document.querySelector(s)]), a = document.activeElement;
   return { state: __tdt(), usable: e.filter(([, x]) => !x.inert && getComputedStyle(x).display !== 'none').map(x => x[0]).join(),
-    shown: e.filter(([n, x]) => n !== 'trainer' && getComputedStyle(x).display !== 'none' && !(over[__tdt().screen] === n)).map(x => x[0]).join(),
+    shown: e.filter(([n, x]) => n !== 'trainer' && getComputedStyle(x).display !== 'none').map(x => x[0]).join(),
     focus: a === document.body ? 'nothing' : a.closest('[inert]') ? 'a covered control' : e.filter(([, x]) => x.contains(a)).map(x => x[0]).join() };
-}, [Object.fromEntries([...at.OVERLAYS.map(n => [n, at[n].ov]), ['trainer', at.trainer.stage]]), { picker: 'start', tutorial: 'start' }]);
+}, Object.fromEntries([...at.OVERLAYS.map(n => [n, at[n].ov]), ['trainer', at.trainer.stage]]));
 
 for (const [title, [way, back]] of Object.entries(WAYS)) test(title, { drill: 'bill' }, async p => {
   await way(p); await p.wait(50); let s = await look(p); const name = title.split(' ')[0];
@@ -30,7 +36,7 @@ for (const [title, [way, back]] of Object.entries(WAYS)) test(title, { drill: 'b
   const runs = s.state.drillSel && s.state.drill;
   await p.page.keyboard.press('Escape'); await p.wait(50); s = await look(p);
   check(`Escape leads to: ${back}`, s.state.screen === back && s.usable === back, s);
-  check('the session goes on unless Back leads to the start screen', s.state.running === (back !== 'start'), s.state);
+  check('the session goes on unless Back leads to the start screen', s.state.running === !['start', 'picker'].includes(back), s.state);
   if (name === 'results') check('... with a new run, as with Again', runs.phase === 'ended' && s.state.drill.phase === 'standby', [runs, s.state.drill]);
 });
 
@@ -42,10 +48,16 @@ test('Back of the system', { init: system }, async p => {
   check('the start screen does not take it', await back() === 'start');
   await p.openPicker(); check('it closes the picker', await back() === 'start');
   await p.start(); const depth = await p.page.evaluate(() => history.length);
-  check('it opens Settings from the trainer, which pauses', await back() === 'settings' && (await p.st()).paused);
+  check('it opens Pause from the trainer, which pauses', await back() === 'pause' && (await p.st()).paused);
   check('the next one goes back to the trainer', await back() === 'trainer' && !(await p.st()).paused);
-  check('and again Settings', await back() === 'settings');
+  check('and again Pause', await back() === 'pause');
   check('the page adds nothing to the history (no swipe back on an iPhone)', await p.page.evaluate(() => history.length) === depth);
+});
+
+test('a held Escape acts once', async p => {
+  await p.start(); const hold = () => p.page.evaluate(() => { for (let i = 0; i < 3; i++) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true, cancelable: true })); });
+  await hold(); await p.wait(50); check('the repeats change nothing', (await p.st()).screen === 'trainer', (await p.st()).screen);
+  await p.page.keyboard.press('Escape'); await hold(); await p.wait(50); check('Pause opens and stays', (await p.st()).screen === 'pause', (await p.st()).screen);
 });
 
 test('the focus returns', async p => {
@@ -53,9 +65,9 @@ test('the focus returns', async p => {
   await p.page.focus(at.start.drill); await p.page.keyboard.press('Enter'); await p.wait(50);
   check('Enter on the Drill button opens the picker, which takes the focus', await id() === at.picker.ov, await id());
   await p.page.keyboard.press('Escape'); check('back on the start screen the Drill button has it again', await id() === at.start.drill, await id());
-  await p.start(); await p.page.focus(at.trainer.settings); await p.page.keyboard.press('Enter'); await p.wait(50);
-  check('Settings takes it', await id() === at.settings.ov, await id());
-  await p.page.keyboard.press('Escape'); check('back on the trainer the gear has it', await id() === at.trainer.settings, await id());
+  await p.start(); await p.page.focus(at.trainer.pause); await p.page.keyboard.press('Enter'); await p.wait(50);
+  check('Pause takes it', await id() === at.pause.ov, await id());
+  await p.page.keyboard.press('Escape'); check('back on the trainer Pause has it', await id() === at.trainer.pause, await id());
 });
 
 // A finger that stays on the glass while another screen opens: its lift must still reach the engine, although the trainer is inert.
@@ -70,11 +82,11 @@ test('a finger on the trainer while another screen opens', async p => {
 });
 
 test('the trainer is drawn only when it shows', async p => {
-  await p.page.evaluate(sel => { const c = document.querySelector(sel).getContext('2d'), f = c.clearRect; window.__drawn = 0; c.clearRect = function (...a) { window.__drawn++; return f.apply(this, a); }; }, at.trainer.target);
+  await p.page.evaluate(() => { const f = TT.engine.status; window.__drawn = 0; TT.engine.status = () => { window.__drawn++; return f(); }; });       // drawing a frame asks for the state
   const frames = async () => { await p.wait(100); const n = await p.page.evaluate(() => window.__drawn); await p.wait(320); return await p.page.evaluate(() => window.__drawn) - n; };
   check('not behind the start screen', await frames() === 0);
   await p.start(); const n = await frames(); check('in each frame of the training', n === 20, n);
   await p.openSettings(); check('not behind Settings', await frames() === 0);
-  await p.set(at.settings.hand, 'left'); await p.click(at.settings.resume); await p.wait(16);
-  check('its first frame after Settings is complete', (await p.text(at.trainer.status)) === 'PLACE FINGER ON FRAME' && await frames() === 20);
+  await p.set(at.settings.hand, 'left'); await p.tap(at.settings.done); await p.click(at.pause.resume); await p.wait(16);
+  check('its first frame after Settings and Pause is complete', (await p.text(at.trainer.command)) === 'FINGER ON THE FRAME' && await p.page.$eval(at.trainer.stage, e => e.classList.contains('lh')) && await frames() === 20);
 });

@@ -1,33 +1,45 @@
-// Drill picker (#drillOv).
+// The drill list (#drillOv) and the page of one drill (#drillPageOv). A tap on a drill starts it; How opens its page.
 (TT => {
 'use strict';
-const { $, onTap, go, home, DRILL_MODES, drillMode, DRILL_KEY, renderDrillBtn } = TT;
+const { $, onTap, go, open, close, icon, DRILL_MODES, drillMode, stepText, runDrill } = TT;
 
-let pickerHi = 'freestyle';                          // the highlighted drill
-function renderPicker() {
-  $('drillList').replaceChildren(...DRILL_MODES.filter(m => m.ready).map(m => {
-    const b = document.createElement('button');
-    b.className = 'btn drillOpt' + (m.id === pickerHi ? ' sel' : ''); b.type = 'button'; b.dataset.id = m.id;
-    b.innerHTML = `<b>${m.name}</b><br><small>${m.sub}</small>`;
-    onTap(b, () => { pickerHi = m.id; renderPicker(); });
-    return b;
-  }));
-  const m = drillMode(pickerHi) || DRILL_MODES[0];
-  $('drillDiagram').innerHTML = m.svg;
-  $('drillHow').textContent = m.how;
+function button(cls, html, label, fn) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = cls; b.innerHTML = html; if (label) b.setAttribute('aria-label', label);
+  onTap(b, fn); return b;
 }
-function openPicker() { pickerHi = TT.drillSel; renderPicker(); go('picker'); $('drillOv').scrollTop = 0; }
-function closePicker() { home(); }
+function renderPicker() {
+  const tiles = DRILL_MODES.map((m, i) => {
+    const tile = document.createElement('div'), now = m.id === TT.drillSel;
+    const run = button('drillOpt', `<b><span class="num">${i + 1}</span>${m.name}${now ? icon('check', 18) : ''}</b><span>${m.sub}</span>`, '', tap => runDrill(m.id, tap));
+    const how = button('drillHow', icon('help', 24) + 'How', `How ${m.name} works`, () => openDrillPage(m.id));
+    tile.className = 'tile' + (now ? ' sel' : ''); run.dataset.id = how.dataset.id = m.id;
+    if (now) run.setAttribute('aria-current', 'true');
+    tile.append(run, how);
+    return tile;
+  });
+  $('drillList').replaceChildren(...tiles);
+}
+function openPicker() { renderPicker(); open('picker'); $('drillOv').scrollTop = 0; }
+
+let page = null;                                       // the drill whose page shows
+function openDrillPage(id) {
+  page = drillMode(id);
+  $('drillPageTitle').textContent = page.name; $('drillPageSub').textContent = page.sub;
+  const pics = TT.stepPics();
+  $('drillSteps').innerHTML = page.steps.map(([pic, key, text], i) =>
+    `<li><div class="pic">${pics[pic]}</div><h2>${i + 1}. ${stepText(page, key)}</h2><p>${text}</p></li>`).join('');
+  $('drillNote').textContent = page.note;
+  $('drillGo').innerHTML = `<span>Start<br>${page.name}</span>`;
+  go('drill'); $('drillPageOv').scrollTop = 0;
+}
 
 function bindPicker() {
-  onTap($('drillChoose'), () => {
-    if (drillMode(pickerHi)) TT.drillSel = pickerHi;
-    try { localStorage.setItem(DRILL_KEY, TT.drillSel); } catch (e) {}
-    renderDrillBtn(); closePicker();
-  });
-  onTap($('drillCancelBtn'), closePicker);
+  onTap($('drillBack'), close);
+  onTap($('drillPageBack'), () => go('picker'));
+  onTap($('drillGo'), tap => runDrill(page.id, tap));
 }
 
-Object.assign(TT, { openPicker, closePicker, bindPicker });
+Object.assign(TT, { openPicker, bindPicker });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/picker.js'] = '1.0.0';   // written by scripts/stamp.js

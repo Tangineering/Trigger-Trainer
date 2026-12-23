@@ -3,7 +3,7 @@
 The start screen offers Freestyle and four timed drills (D-93, D-94, D-97, D-98). Freestyle is the default and has no
 timer. The rules of `behavior.md` stay in force during a drill, with one exception in Transitions (section 5).
 
-The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill Drill, Transitions.
+The drill list shows the drills in the order Freestyle, Low Ready, Box Drill, Bill Drill, Transitions.
 
 ## 1. Rules that all timed drills share
 
@@ -20,6 +20,9 @@ The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill D
 - **Alarm.** An alarm does not stop the run. Each alarm episode between the start beep and the end counts once. A
   movement alarm that changes to a 180 alarm is one episode. An alarm that already sounds at the beep also counts.
 - **End.** The completion tone sounds and the results open. Results last for the session only.
+- **End during a 180 alarm.** No run ends while a 180 alarm sounds (D-153). The finger on the frame is then not enough; the
+  muzzle must also point downrange again. The run stays in the phase `finishing` until the alarm has cleared. A pause in that
+  time cancels the run. The rule does not hold back a three-beep cue before the last rep (D-171).
 - **Shot marks.** A shot during an alarm shows "alarm" in the results in place of a grade (D-45, D-99).
 - **Grades.** Each shot is graded from the start of its pull ("Shot grading" in `behavior.md`, D-152). A shot without
   rotation data shows "Not measured".
@@ -40,7 +43,7 @@ check the muzzle angle and does not need **Set downrange**. It has five reps:
    frame before the cue. The student returns to low ready.
 4. The next start beep follows 2–5 s after the cue, with the finger on the frame.
 
-After rep 5 the completion tone replaces the cue. Further shots before the cue belong to the same rep.
+After rep 5 the completion tone replaces the cue. After a 180 alarm, the 750 ms of rep 5 start when the alarm has cleared. Further shots before the cue belong to the same rep.
 
 ## 4. Box Drill
 
@@ -90,8 +93,7 @@ result, neither a trigger reset held between two targets nor an aborted press ad
 
 A definition with `shots` is a single timed string (`timedString`). A definition with `reps` is a per-rep drill
 (`repetitions`). All definitions carry
-`ready: true`. `startDrill` rejects a definition with `ready: false`, and the picker and the loader of the stored
-selection skip a mode that is not ready. No drill uses this path now.
+`ready: true`. `startDrill` rejects a definition with `ready: false`. No drill uses this path now.
 
 The phases of a run are:
 
@@ -113,7 +115,7 @@ finer than the phase:
 | `move` | live | Box Drill after a cue: walk to the spot `rep`. The step becomes `go` when the finger leaves the frame |
 | `again` | live | Fire again |
 | `target` | live | Transitions: the pair is complete; go on to target number `target` |
-| `frame` | finishing | Return the finger to the frame |
+| `frame` | finishing | Return the finger to the frame; also while a 180 alarm holds back the end |
 | `keep` | finishing | Low Ready: keep the finger on the frame until the cue |
 | `done` | ended | The run has ended |
 
@@ -182,15 +184,21 @@ The row `['r', t, drill, seed]` calls `startDrill`, and `['x', t]` calls `cancel
 
 ## 8. Page
 
-`DRILL_MODES` lists the picker entries `{id, name, sub, how, svg, ready}`. `DRILL_SVG` holds the diagrams inline, taken
-from `docs/mockups/drills/diagrams.js`.
+`DRILL_MODES` lists the drills as `{id, name, sub, go, lowStart, steps, note}`. The position in the list is the number of the
+drill. A step is `[picture, command, sentence]`. The picture is an entry of `stepPics()` (`js/drill-art.js`), which draws the
+phone in the state of that command.
 
-**Selection.** `#drillBtn` on the start screen opens the picker `#drillOv` (`openPicker`, `renderPicker`). **Choose**
-stores the selection, and **Cancel** discards it. The selection `drillSel` is stored under `tdt.drill`. It is not a
-setting (D-98 i).
+**Drill list** (`#drillOv`). It opens from the start screen, from Pause and from the drill results. A tap on a drill calls
+`runDrill()`: it stores the selection and starts the drill at once. During a session the shots and downrange stay. **Back**
+changes nothing. The current drill has a green border and a check mark. The selection `drillSel` is stored under `tdt.drill`.
+It is not a setting (D-98 i).
 
-**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, the start of a recording
-and **Again** all call it. `leaveToStart()` serves **Change drill** and **New session**. It cancels the run, writes the
+**Drill page** (`#drillPageOv`). **How** opens it. It shows three steps, a note and **Start**. `stepText()` takes the heading of
+each step from the commands of the trainer, so that both always use the same words.
+
+**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, a drill of the
+list, **Restart**, **Again** and the start of a recording all call it. `leaveToStart()` serves **Next student**, **New session**
+and **Back** on the rotate page. It cancels the run, writes the
 `x` row when a drill existed, and shows the start screen.
 
 **Sounds.**
@@ -202,16 +210,29 @@ and **Again** all call it. `leaveToStart()` serves **Change drill** and **New se
 | `drillEnd` | `Snd.complete()`: C5–E5–G5–C6; 0.35 s later except in Low Ready, whose end already comes 750 ms after the OK tone |
 | `drillCancel` | none |
 
-**Drill line.** `#drillLine` under the status pill shows the step. `drillLineText(status)` takes the texts from
-`DRILL_LINE` (D-106, D-108, D-112 k). A step without a text of its own takes the general text
-under `other`. The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
+**Commands** (D-147). The trainer shows the step of `status()` as a command. `js/command.js` holds the texts, and the entry
+`go` of a drill in `DRILL_MODES` holds the text of the start beep. The commands for an alarm, for lost sound and for an extra
+finger come first; see "Trainer" in `page.md`.
 
-| Drill | Texts in order |
-|---|---|
-| Bill | "Bill Drill · finger on the frame, wait for the beep"; "Go"; "Shot n of 6"; "Finger back on the frame"; "Done" |
-| Low Ready | "Rep 1 of 5 · finger on the frame"; "Rep n of 5 · wait for the beep"; "Go — raise and fire two"; "Shot 1 of 2 — fire again"; "Finger back on the frame"; "Hold…"; "Done" |
-| Box Drill | "Box Drill · finger on the frame, wait for the beep"; "Spot 1 of 5 · fire 2 or more"; "Spot n · shot 1 of 2"; "Finger on the frame to move"; "Move to spot n · fire 2 or more"; "Back at spot 1 · fire 2 or more"; "Spot 1 (last) · shot 1 of 2"; "Finger on the frame to finish"; "Done" |
-| Transitions | "Transitions · finger on the frame, wait for the beep"; "Go — two at the first target"; "Target n · fire again"; "Next target · finger may stay on the trigger"; "Finger back on the frame"; "Done" |
+| Step | Command | Tone |
+|---|---|---|
+| Not armed, or `place` | FINGER ON THE FRAME | grey |
+| `wait` | WAIT FOR THE BEEP | green |
+| `wait`, in the first 1.2 s after the three beeps of Low Ready | BACK TO LOW READY | green |
+| `place` or `wait`, finger off the frame | HOLD STILL, or FINGER ON THE FRAME from the trigger | amber, blue |
+| `go` | FIRE SIX (Bill Drill), FIRE TWO OR MORE (Box Drill), RAISE, FIRE TWO (Low Ready, Transitions) | blue |
+| `go`, finger on the trigger | PRESS STRAIGHT BACK | blue |
+| `again` | PRESS AGAIN | blue |
+| `target` | NEXT TARGET | blue |
+| `frame` | FINGER ON THE FRAME | blue |
+| `keep` | KEEP IT THERE | green |
+| `move` | MOVE TO SPOT 2, 3, 4, then BACK TO SPOT 1 | green |
+| `done` | The commands of Freestyle | |
+
+Before the beep, the panel under the muzzle shows the number and the name of the drill, with the rep or the number of shots.
+During the run it shows the number of shots, with the rep, the pair or the spot. After a cancel by the
+rotate page or by a hidden page it says "Cancelled. Start again." until the finger is on the frame, then "Cancelled. New
+run." until the beep. A run that starts with **Restart** does not show this text.
 
 **Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. The row functions are `lowReadyRows`,
 `boxRows` and `transitionsRows`; the rows of Bill are inline.

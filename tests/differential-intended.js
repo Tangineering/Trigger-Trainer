@@ -10,6 +10,6 @@
 // When the change is accepted, `node tests/differential.js --renew` makes the working copy the frozen engine and
 // empties this list. It refuses while the comparison fails.
 module.exports = {
-  frozen: '0.20.0',
+  frozen: '0.21.0',
   changes: [],
 };

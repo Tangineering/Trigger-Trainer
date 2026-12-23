@@ -1,10 +1,10 @@
 // How it works (#tutorialOv).
 (TT => {
 'use strict';
-const { reducedMotion, $, onTap, go, home, S, Snd, bindTestSound, start, tutPics } = TT;
+const { reducedMotion, $, onTap, open, close, S, Snd, bindTestSound, start, tutPics } = TT;
 
-// Opened only from the start screen's How it works button: never by itself, nothing stored (D-140 b, c). The engine
-// is not running while it is open (Start has not been tapped). Eight steps at most (D-140 e). Pictures are inline SVG
+// Opened only from How it works on the start screen and on Pause: never by itself, nothing stored (D-140 b, c). The engine
+// is paused while it is open. Eight steps at most (D-140 e). Pictures are inline SVG
 // of the right-handed trainer screen, ported from docs/mockups/tutorial/index.html (screen(), hold(), drillPic()).
 // Animation classes are added only when reducedMotion() is false; every picture reads correctly without them.
 const TUT_N = 8;
@@ -34,7 +34,7 @@ function tutSteps() {
              <p>From then on, pointing more than ${S.limit180Deg}° away (left, right, up or down) sounds a wailing alarm, even with the finger on the frame. Turn back downrange to clear it.</p>${chip(C.warn, '180 wail')}`, sound: '180', label: '180 wail' },
     { t: 'Drills', pic: drillPic(),
       body: `<p>Freestyle has no timer. The timed drills start with a beep, time your shots and show your results at the end.</p>
-             <p>Pick one with the <b>Drill</b> button on the start screen. Each one has a picture of how to run it.</p>` },
+             <p>Tap <b>Change drill</b> on the start screen to pick one. <b>How</b> beside a drill shows its steps.</p>` },
     { t: 'Ready', pic: screenPic({ hl: ['frame'], finger: 'frame', short: true, frameOn: true, status: 'SAFE', stc: 'safe', noRing: true }),
       body: `<ul><li>Hold <b>Test sound</b> and set the volume, phone away from your ears.</li>
              <li>Turn the phone to landscape.</li>
@@ -55,12 +55,12 @@ function renderTutorial() {
   h.textContent = s.sound ? `🔊 Hold to hear: ${s.label}` : '';
   $('tutBack').classList.toggle('off', i === 0);
   $('tutBack').disabled = i === 0;
-  $('tutNext').textContent = last ? 'Start' : 'Next';
+  $('tutNext').textContent = !last ? 'Next' : TT.running ? 'Done' : 'Start';
   $('tutDots').innerHTML = steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
   $('tutorialOv').scrollTop = 0;
 }
-function openTutorial() { TT.tutStep = 1; go('tutorial'); renderTutorial(); }
-function closeTutorial() { stopHearSound(); TT.tutStep = 0; home(); }
+function openTutorial() { TT.tutStep = 1; open('tutorial'); renderTutorial(); }
+function closeTutorial() { stopHearSound(); TT.tutStep = 0; close(); }
 function tutGo(d) { stopHearSound(); TT.tutStep = Math.max(1, Math.min(TUT_N, TT.tutStep + d)); renderTutorial(); }
 
 function bindTutorial() {
@@ -69,7 +69,7 @@ function bindTutorial() {
   onTap($('tutNext'), tap => {
     if (TT.tutStep < TUT_N) return tutGo(1);
     closeTutorial();                                  // first: a refused start shows its note on the start screen
-    start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
+    if (!TT.running) start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
   });
   bindTestSound($('tutHear'));
 }

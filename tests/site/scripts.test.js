@@ -26,25 +26,14 @@ test('names', () => {
   check('no name is given by two files', twice.length === 0, twice);
 });
 
-// js/settings.js, js/drill-art.js and js/drills.js have no DOM access, so a test can use them without a browser.
+// js/settings.js, js/drill-art.js, js/drills.js, js/icons.js and js/command.js have no DOM access, so a test can use them
+// without a browser. tests/engine/command.test.js checks the commands.
 test('without a browser', () => {
   globalThis.TDT = require('../../engine.js');
-  for (const f of ['js/settings.js', 'js/drill-art.js', 'js/drills.js']) require(path.join(ROOT, f));
+  for (const f of ['js/settings.js', 'js/drill-art.js', 'js/drills.js', 'js/icons.js', 'js/command.js']) require(path.join(ROOT, f));
   TT.loadSettings(); TT.loadDrillChoice();
   check('the settings are the defaults', JSON.stringify(TT.S) === JSON.stringify(TDT.DEFAULTS), TT.S);
   const ids = TT.DRILL_MODES.map(m => m.id).sort(), wanted = ['freestyle', ...Object.keys(TDT.DRILL_DEFS)].sort();
-  check('the picker has Freestyle and each drill of the engine, with its texts and its picture', ids.join() === wanted.join() && TT.DRILL_MODES.every(m => m.name && m.sub && m.how && /^<svg/.test(m.svg)), [ids, wanted]);
-  check('the status line and a preset can be calculated', TT.drillLineText(null) === '' && TT.sensPreset('low').moveDps === 32.5);
-});
-
-// The page asks for this text in every frame, so a step without one would stop the drawing (D-170).
-test('the status line', () => {
-  const steps = [...read('engine/drills.js').matchAll(/^ +\* +(?:step +)?'(\w+)' /gm)].map(m => m[1]), bad = [];    // the comment above status()
-  const status = { phase: 'live', result: null, early: 0, rep: 2, reps: 5, repsDone: 1, shots: 1, need: 2, target: 1, cueT: null, beepAt: null };
-  for (const drill of [...Object.keys(TDT.DRILL_DEFS), 'a new drill']) for (const step of steps) {
-    let text; try { text = TT.drillLineText({ ...status, drill, step }); } catch (e) { text = e.message; bad.push([drill, step, text]); continue; }
-    if (!text || /undefined|null|NaN/.test(text)) bad.push([drill, step, text]);
-  }
-  check('the steps of the engine are found', steps.join() === 'place,wait,go,move,again,target,frame,keep,done', steps);
-  check('every drill has a text for every step, also a drill with no texts of its own', bad.length === 0, bad);
+  check('the picker has Freestyle and each drill of the engine, with its texts and its picture', ids.join() === wanted.join() && TT.DRILL_MODES.every(m => m.name && m.sub && m.note && m.steps.length === 3 && m.steps.every(([pic, key, text]) => /^<svg/.test(TT.stepPics()[pic]) && TT.stepText(m, key) && text)), [ids, wanted]);
+  check('a preset and the texts of the commands can be calculated', TT.sensPreset('low').moveDps === 32.5 && TT.commandTexts().includes('SAFE TO MOVE'));
 });

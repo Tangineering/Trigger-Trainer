@@ -32,7 +32,7 @@ test('offline', { site: () => ({}), serviceWorkers: 'allow', real: true }, async
   check('the cache holds the page, the engine, the manifest and every icon', want.every(f => got.cached.includes(f)), got.cached);
   await page.waitForFunction(() => /offline ready/.test(document.getElementById('versionLine').textContent), null, { polling: 50 }).catch(() => {});
   check('the version line has the release, the engine and offline ready', await line() === `Version ${number} · engine ${v0} · offline ready`, await line());
-  check('the start screen shows the release', await p.text(at.start.release) === `Version ${number}`);
+  check('About shows the release', await p.text(at.about.release) === `Version ${number}`);
 
   const asked = []; ctx.on('request', q => asked.push(q.url()));
   await ctx.setOffline(true); p.server.close();

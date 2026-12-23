@@ -1,4 +1,4 @@
-// Bill Drill on the page: the drill line, the results, Again, Change drill and the cancel note. Rules: tests/engine/drills.test.js.
+// Bill Drill on the page: the command, the results, Again, Change drill and the cancel note. Rules: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
 const secs = ms => (ms / 1000).toFixed(2) + ' s';
 const FRAME_MS = 17;                                      // a time that the page shows is one frame old at most
@@ -7,20 +7,20 @@ test('a clean run', { drill: 'bill' }, async p => {
   await p.start(); await p.observe();
   let d = await p.st();
   check('after Start the drill is in standby with no shots', d.drill && d.drill.id === 'bill' && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drillRuns === 0, d);
-  const wait = await p.drillLine();
-  check('the drill line names Bill Drill and the wait for the beep', /Bill Drill/.test(wait) && /beep/i.test(wait), wait);
+  const wait = await p.sign();
+  check('the command asks for the finger, the text for downrange', wait === 'FINGER ON THE FRAME | Point at the targets, then tap:', wait);
   await p.wait(1300); d = await p.st();
   check('1.3 s with no finger on the frame: still standby, no beep, not armed (the delay has not started)', d.drill.phase === 'standby' && !d.armed && !d.drill.dueSet, d);
   await p.onFrame(1); d = await p.live();
   let o = await p.seen(); const gap = o.at('beep') - o.at('rest');
   check('beep 1000-4000 ms (+ one frame) after THAT arming (first touch, after the 1.3 s wait), from page timestamps', d.drill.phase === 'live' && gap >= 1000 - FRAME_MS && gap <= 4000 + FRAME_MS, gap);
-  check('the drill line changed at the beep ("Go")', /go/i.test(await p.drillLine()), await p.drillLine());
+  check('FIRE SIX at the beep', await p.sign() === 'FIRE SIX | 0 of 6 shots', await p.sign());
   for (let i = 1; i <= 6; i++) {
     await p.press(); d = await p.st();
     if (i < 6) check(`after press ${i} the drill has ${i} shot${i > 1 ? 's' : ''} and is live`, d.drill.phase === 'live' && d.drill.shots === i, d);
   }
   check('after the sixth shot the phase is finishing, no results yet', d.drill.phase === 'finishing' && d.drill.shots === 6 && !d.drillResOpen && !d.alarmActive, d);
-  check('the drill line asks for the finger back on the frame', /finger/i.test(await p.drillLine()), await p.drillLine());
+  check('the command asks for the finger back on the frame', await p.sign() === 'FINGER ON THE FRAME | 6 of 6 shots', await p.sign());
   await p.onFrame(4); d = await p.st();
   check('finger back on the frame ends the run: results open, 1 run, engine paused', d.drillResOpen && d.drillRuns === 1 && d.paused && d.drill.phase === 'ended', d);
   const rows = await p.rows(), res = d.drill.result;
@@ -45,31 +45,33 @@ test('a clean run', { drill: 'bill' }, async p => {
 
 test('cancel and change drill', { drill: 'bill' }, async p => {
   await p.start(); await p.openSettings(); await p.resume(); let d = await p.st();
-  check('gear before any touch: back in standby, and the drill line does NOT say Cancelled', d.drill.phase === 'standby' && !/cancel/i.test(await p.drillLine()) && /beep/i.test(await p.drillLine()), await p.drillLine());
+  check('Pause before any touch: back in standby, and the text does NOT say Cancelled', d.drill.phase === 'standby' && await p.sign() === 'FINGER ON THE FRAME | Point at the targets, then tap:', await p.sign());
   await p.onFrame(3); await p.press(); d = await p.st();
   check('a press before the beep counts as early, not as a run shot', d.drill.phase === 'standby' && d.drill.early === 1 && d.drill.shots === 0 && d.shots === 1, d);
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); d = await p.st(); const rows = await p.rows();
   check('early shot: the run ends with an Early row of 1 in the results', d.drillResOpen && d.drill.result.early === 1 && d.drill.result.shots.length === 6 && rows.of(/Early/) === '1', rows);
 
   await p.again(); await p.onFrame(6); await p.openSettings(); d = await p.st();
-  check('gear after the delay started: settings open, drill back in standby with no shots, engine paused', await p.shown(at.settings.ov) && d.drill.phase === 'standby' && d.drill.shots === 0 && d.paused, d);
+  check('Pause after the delay started: settings open, drill back in standby with no shots, engine paused', await p.shown(at.settings.ov) && d.drill.phase === 'standby' && d.drill.shots === 0 && d.paused, d);
   await p.resume();
-  check('after Resume the drill line says Cancelled and to restart', /^Cancelled/.test(await p.drillLine()) && /restart/i.test(await p.drillLine()), await p.drillLine());
+  check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
   d = await p.live();
-  check('the beep clears the cancelled note ("Go")', d.drill.phase === 'live' && /go/i.test(await p.drillLine()) && !/cancel/i.test(await p.drillLine()), await p.drillLine());
+  check('the beep clears the cancelled note', d.drill.phase === 'live' && await p.sign() === 'FIRE SIX | 0 of 6 shots', await p.sign());
   await p.presses(2); d = await p.st();
   check('live run with two shots fired before pausing', d.drill.shots === 2, d);
   await p.onFrame(2); await p.openSettings(); d = await p.st();
-  check('gear mid-run cancels it: standby, 0 shots, early 0, no result, run count unchanged', d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.early === 0 && d.drill.result === null && d.drillRuns === 1, d);
+  check('Pause mid-run cancels it: standby, 0 shots, early 0, no result, run count unchanged', d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.early === 0 && d.drill.result === null && d.drillRuns === 1, d);
   await p.resume();
-  check('the drill line says Cancelled after Resume', /^Cancelled/.test(await p.drillLine()), await p.drillLine());
+  check('... and again', !/Cancelled/.test(await p.sign()), await p.sign());
+  await p.onFrame(3); await p.turnPhone('portrait'); await p.wait(3300); await p.turnPhone('landscape'); await p.wait(50);
+  check('a run that ended because the phone was held upright says so', /Cancelled. New run.$/.test(await p.sign()), await p.sign());
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); d = await p.st();
   check('the next run ends with the results open', d.drillResOpen && d.drillRuns === 2, d);
   await p.changeDrill(); d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, results closed, drill is null', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov), d);
-  check('Change drill keeps the stored selection', await p.stored('tdt.drill') === 'bill');
-  await p.choose('freestyle'); await p.start(); await p.onFrame(); d = await p.st();
-  check('Freestyle after Bill: no drill, empty drill line, armed', await p.stored('tdt.drill') === 'freestyle' && d.drill === null && await p.drillLine() === '' && d.armed, d);
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'bill' && d.running && d.paused && !d.drillResOpen, d);
+  check('... and the stored choice stays', await p.stored('tdt.drill') === 'bill');
+  await p.tap(at.picker.run('freestyle')); await p.onFrame(); d = await p.st();
+  check('Freestyle after Bill: no drill, SAFE TO MOVE, armed', await p.stored('tdt.drill') === 'freestyle' && d.drill === null && /^SAFE TO MOVE/.test(await p.sign()) && d.armed, d);
 });
 
 test('a run with an alarm', { drill: 'bill' }, async p => {

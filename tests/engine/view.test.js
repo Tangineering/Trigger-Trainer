@@ -5,7 +5,7 @@ const { test, check } = require('../lib/test.js');
 const { Rig, TDT } = require('../lib/rig.js');
 const { FRAME, TRIGGER, STEP_MS } = require('../lib/geometry.js');
 
-const see = r => { const v = r.engine.view(), d = r.engine.status(); return { armed: v.armed, onRest: v.onRest, onTrigger: v.onTrigger, fired: v.fired,
+const see = r => { const v = r.engine.view(), d = r.engine.status(); return { armed: v.armed, onRest: v.onRest, onTrigger: v.onTrigger, fired: v.fired, shotOnTouch: v.shotOnTouch,
   alarm: v.alarmActive ? v.alarmReason : null, muzzleBack: v.muzzleBack, extraFinger: v.extraFinger, step: d && d.step, d }; };
 const is = (r, want) => { const s = see(r); return Object.keys(want).every(k => s[k] === want[k]); };
 const at = (name, r, want) => check(name, is(r, want), see(r));
@@ -17,9 +17,11 @@ test('Freestyle rows', async () => {
   await r.onFrame(); at('SAFE TO MOVE: finger on the frame', r, { armed: true, onRest: true, extraFinger: false });
   await r.offFrame(6); at('HOLD STILL: off the frame, not on the trigger', r, { armed: true, onRest: false, onTrigger: false, alarm: null });
   await r.onTrigger(); at('PRESS STRAIGHT BACK: on the trigger, no shot yet', r, { onTrigger: true, fired: false, alarm: null });
-  await r.pull(70); at('FINGER ON THE FRAME: shot fired, finger still on the trigger', r, { onTrigger: true, fired: true });
+  await r.pull(70); at('FINGER ON THE FRAME: shot fired, finger still on the trigger', r, { onTrigger: true, fired: true, shotOnTouch: true });
   const v = r.engine.view(); check('the shot is there for the dial', v.shots.length === 1 && v.shots[0].t > 0 && v.trace.length > 1 && v.traceBreak > 0 && v.pull === 70, [v.shots, v.traceBreak]);
-  await r.offFrame(); r.wobble(80); at('FINGER ON THE FRAME: movement alarm', r, { armed: true, onRest: false, alarm: 'move' });
+  await r.pull(0); at('still FINGER ON THE FRAME after the reset: the shot belongs to this touch', r, { onTrigger: true, fired: false, shotOnTouch: true });
+  await r.offFrame(); at('the finger leaves the trigger: HOLD STILL again', r, { onTrigger: false, shotOnTouch: false });
+  r.wobble(80); at('FINGER ON THE FRAME: movement alarm', r, { armed: true, onRest: false, alarm: 'move' });
 });
 
 test('alarm before the frame', async () => {
@@ -33,6 +35,13 @@ test('180 rows', async () => {
   r.swing(-80, s => s.dev180 < 87); at('still POINT DOWNRANGE inside the 5 deg of hysteresis', r, { alarm: '180', muzzleBack: false });
   r.swing(-80, s => s.dev180 < 80); at('then FINGER ON THE FRAME: the muzzle is back, the alarm waits for the finger', r, { alarm: '180', onRest: false, muzzleBack: true });
   await r.onFrame(); at('and the alarm ends', r, { alarm: null, onRest: true });
+});
+
+test('the angle while the engine is paused', async () => {       // Settings shows it (D-172 h)
+  const r = new Rig(); check('0 while downrange is not set', r.engine.view().muzzleDeg === 0);
+  await r.onFrame(); r.setDownrange(); await r.turn(1, 30); const v = r.engine.view(); check('it is dev180 while the engine runs', v.muzzleDeg === v.dev180 && v.dev180 > 25, [v.muzzleDeg, v.dev180]);
+  r.pause(true); const was = v.muzzleDeg; r.motion(60, 0, 40);
+  check('it goes on in a pause, and dev180 waits for the next tick', Math.abs(v.muzzleDeg - was) > 20 && v.dev180 === was, [was, v.muzzleDeg, v.dev180]);
 });
 
 test('LIFT EXTRA FINGER', async () => {

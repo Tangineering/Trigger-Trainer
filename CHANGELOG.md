@@ -1,24 +1,26 @@
 # Changelog
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
-the `Version x.y.z` line on the start screen and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
+the `Version x.y.z` line on About and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
 of the engine instead, which Settings shows beside the release number. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
 ### Added
-- The start screen and Settings show one version number for the whole page. A recording holds it too.
+- About and Settings show one version number for the whole page. A recording holds it too.
 - When a part of the page does not load, a message with a **Reload** button appears. **Start** is off until the page is
   complete.
 - The start screen says when a new version is ready on the phone.
-- Start screen: a one-line disclaimer, a privacy line and a **Source on GitHub** link.
-- A **No motion data** banner when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
-  HTTP), with the fix for the platform; the status pill is prefixed NO MOTION meanwhile.
+- **About** on the start screen holds the full disclaimer, the privacy line, the version number and the links to Ko-fi and to the
+  source on GitHub.
+- Choose **Left hand** or **Right hand** on the start screen. The screen is then mirrored at once.
+- **No motion data** under the muzzle when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
+  HTTP). A tap on it opens the fix for the phone. The trainer shows DEMO: NO ALARMS meanwhile.
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
 - Offline use: after the first load the page opens with no connection (a service worker caches the site's own
   files; Settings shows "offline ready").
-- Box Drill: the picker diagram starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
+- Box Drill: the picture on its page starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
   the class notes say so too.
 - Accessibility: a **Shot flash** switch in Settings → Other, the flash replaced by a brief trigger outline when
   it is off or the phone asks for reduced motion, dialog and live-region labels, and higher-contrast alarm and
@@ -26,28 +28,49 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
   in GitHub Actions on every push and pull request, `docs/ARCHITECTURE.md`, README screenshots and a browser
   support / known limitations section.
-- Start screen: a **How it works** button (above **Drill**) opens an eight-step picture guide to the rules, with
+- Start screen: a **How it works** button opens an eight-step picture guide to the rules, with
   **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
   the trainer. It never opens by itself.
-- The Back key or gesture of Android closes the open screen. During training it opens Settings, which pauses. On a computer,
-  Escape does the same.
+- The Back key or gesture of Android closes the open screen. During training it opens **Pause**. On a computer, Escape does
+  the same.
+- **Pause** has its own screen: **Resume**, **Restart**, **Change drill**, **Finish**, **Next student**, **How it works** and
+  **Settings**. A drill starts again in two taps, and another drill starts in three. The shots and downrange stay.
+- Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed
+- New start screen. **Start**, the drill, the shooting hand, the volume and **Test sound** all show without scrolling, sideways and
+  upright. Tap the drill to change it.
+- A tap on a drill in the drill list starts it at once. **Choose** and **Cancel** are gone. **Change drill** on the results
+  opens this list, and the session goes on.
+- **Finish** moved from Settings to **Pause**. The button that closes Settings now reads **Done** and returns to the screen
+  that opened it.
+- Android: **Resume**, **Restart** and **Again** turn full screen on again. Leaving full screen during training opens **Pause**.
+- New trainer screen. One command in large letters says what to do now, for example SAFE TO MOVE, HOLD STILL or POINT DOWNRANGE.
+  The text under the muzzle gives the reason, the number of shots or the result of the last shot. During an alarm the whole
+  screen is red. Two fingers, missing sound and missing motion data have a command of their own.
+- **Set downrange**: when downrange is set, hold the button to set it again. A short tap no longer changes it. Low Ready and
+  Transitions do not show the button until downrange is set.
+- When the finger slides from the trigger to the frame, the trainer says to lift it first, because it counts only after a lift.
+- With the volume in the page at 0 the trainer shows **DEMO: NO ALARMS** and says why, because no alarm can be heard.
+- **Pause** replaces the gear on the trainer. While you record, **REC** with the time takes its place.
 - The offline copy is saved when the page opens, not only after **Start**. On a weak connection the page opens from this
   copy after about 2.5 seconds, also when only a part of the page arrives or the server reports an error.
 - The trainer is not drawn while another screen covers it, so the phone has less work to do.
 - Keyboard and screen reader: an open screen takes the focus, and the controls behind it cannot be reached.
-- When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
-  Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
-  with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has
-  come back and stopped once more.
-- No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
-  GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
+- A drill ends only after a 180 alarm has stopped. After the last shot, point downrange and keep the finger on the frame; the
+  completion tone and the results then come. The time of the drill still stops at the last shot, except in Low Ready.
+- When motion access is refused, or when motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer
+  pauses and a page shows the steps for this phone, instead of training on with alarms that cannot work. The page says when the
+  data is back. **Go on without alarms** trains as a demo.
+- On an iPhone the steps now say to close Safari completely, because it can keep a refusal until then. On Android they name the
+  browser's **Motion sensors** setting and have a **Reload** button.
+- The page that asks to turn the phone has a picture and the new look.
 
 ### Fixed
+- Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
 - **New session** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.
-- A recording ends when you leave the trainer (**Change drill**, or **Back** on the page that asks to turn the phone) and is
+- A recording ends when you leave the trainer (**Next student**, or **Back** on the page that asks to turn the phone) and is
   kept for **Save last recording**.
 - Laptop demo: a mouse button released over a page button no longer leaves a finger on the frame.
 - Phones that had saved settings before 2026-10-21 could keep the old trigger travel of 35 px. It is set back to the

@@ -40,11 +40,12 @@
       drillFree: false,                            // Transitions window this tick: no move alarm on the trigger (D-112 d)
     };
     let grav = null, vw = 1, vh = 1;
+    let shotOnTouch = false;                       // a shot counted since this finger came onto the trigger; for view() only
     const axisEstimator = createAxisEstimator();
     /** Off the frame: count the drift from where the muzzle points now (D-56). */
     const rebaseDrift = () => { if (st.qOff) st.qOff = st.q.slice(); };
     const drills = createDrills(S, st, { emit, rebaseDrift, resetPress: () => { st.trig.moveMs = 0; } });
-    const view = createView(st, { muzzleBack, extraFinger });
+    const view = createView(st, { muzzleBack, muzzleDeg, extraFinger, triggerOnFrame, shotOnTouch: () => shotOnTouch });
 
     // 'auto' = x/y/z rotationRate order on every platform (the only order real recordings fit; D-52).
     const axisMode = () => (S.axisMode === 'auto' ? 'ios' : S.axisMode);
@@ -248,7 +249,7 @@
     function endTrigger(t) {
       if (st.trig && st.trig.trace.length) st.lastTrace = st.trig;
       const wasFree = drills.free();
-      st.trig = null;
+      st.trig = null; shotOnTouch = false;
       // Transitions (D-112 f): a finger lifted off the trigger inside the window, not onto the frame, is judged by the
       // normal off-frame rules from here, so the swing already made is not counted as drift.
       if (wasFree) rebaseDrift();
@@ -273,13 +274,22 @@
       st.shots.push(shot);
       if (st.shots.length > 200) st.shots.shift();       // drawing only; totals live in st.tally
       addToTally(st.tally, shot);
-      tr.fired = true; tr.breakT = t; tr.breakIdx = tr.trace.length;
+      tr.fired = true; tr.breakT = t; tr.breakIdx = tr.trace.length; shotOnTouch = true;
       emit({ type: 'shot', t, shot });
       drills.shot(t, shot);
     }
 
     /** Is the muzzle back inside the limit, so that a 180 alarm may end? True without the rule or without downrange. */
     function muzzleBack() { return !S.rule180 || !st.refSet || st.dev180 < S.limit180Deg - K.HYST_180_DEG; }
+
+    /** The angle from downrange at this moment, also while the engine is paused; st.dev180 is that of the last tick. */
+    function muzzleDeg() { return st.refSet ? muzzleAngle(st.q) : 0; }
+
+    /** Does the finger that came onto the trigger now lie on the frame strip? It does not count there until it is lifted (D-75). */
+    function triggerOnFrame() {
+      const tc = st.trig && st.touches.get(st.trig.id);
+      return !!tc && inZone(tc, ZONES.rest);
+    }
 
     /** Does an ignored finger (D-115) lie on the frame strip or on the trigger, where it does nothing? */
     function extraFinger() {

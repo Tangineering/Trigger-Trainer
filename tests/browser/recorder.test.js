@@ -47,7 +47,7 @@ test('record, save, share', opts, async p => {
 
 test('finger down before the recording', opts, async p => {     // it sends no touch event, but it must be in the log
   await p.start(); await p.onFrame(2);
-  await p.press1(at.trainer.settings); await p.press1(at.settings.record); await p.still(12);
+  await p.press1(at.trainer.pause); await p.press1(at.pause.settings); await p.press1(at.settings.record); await p.still(12);
   await p.offFrame(10); await p.onFrame(5);
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec));
   check('finger already down at Start recording: armed live', of(rec, 'armed').length === 1, rec.observed); same(rec);
@@ -62,14 +62,15 @@ test('High preset', opts, async p => {                     // D-91: the recordin
   check('the same log under the default limits does not alarm', !TDT.replay(rec, { moveDps: 25, moveAcc: 1.5, offFrameDeg: 5 }).events.some(e => e.type === 'alarmStart'));
 });
 
-test('leaving the trainer', opts, async p => {             // WQ-065: it ends the recording and keeps it
-  await p.start(); await p.openSettings(); await p.startRecording('free'); await p.wait(300);
+test('leaving the trainer', { ...opts, drill: 'bill' }, async p => {             // WQ-065: it ends the recording and keeps it
+  await p.start(); await p.openSettings(); await p.startRecording('free'); await p.onFrame(1); await p.live(); await p.liftAll();
   check('a recording runs', (await p.st()).recording);
-  await p.press1(at.results.change); const s = await p.st(), info = await p.text(at.settings.recInfo);
-  check('leaving by Change drill ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
+  await p.page.keyboard.press('Escape'); await p.wait(50); await p.tap(at.pause.next); const s = await p.st(), info = await p.text(at.settings.recInfo);
+  check('leaving by Next student ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
   await p.tap(at.start.settings);
   const { json: rec } = await p.download(() => p.page.click(at.settings.save));
   check('Save last recording saves it, with its end time', rec.format === 'tdt-recording' && rec.t1 > rec.t0 && rec.log.length > 5);
+  check('the run that was left has an x row', rec.log.some(x => x[0] === 'x')); same(rec);
 });
 
 test('limit on the results', { ...opts, drill: 'bill' }, async p => {     // D-170: the recording ends, the results stay
@@ -90,21 +91,23 @@ test('limit in the trainer', opts, async p => {           // D-43
   await p.tap(at.start.settings); await p.startRecording('free'); await p.onFrame(5);
   await p.wait(181000); const s = await p.st();
   check('Settings open at the recorder', !s.recording && s.screen === 'settings' && /3-minute limit/.test(await p.text(at.settings.recInfo)), s);
-  await p.resume(); check('Resume goes on training', (await p.st()).screen === 'trainer');
+  await p.resume(); check('Done goes on training', (await p.st()).screen === 'trainer');
 });
 
 // One recorded run for each drill: the first log row starts the run, the replay gives the same events and the same result.
 async function record(p, id, label, name, run) {
-  await p.choose(id); await p.tap(at.start.settings);
+  await p.choose(id); await p.openSettings();
   check(`the recorder offers the ${label} label`, await p.page.$$eval(at.settings.label + ' option', (os, l) => os.some(o => o.value === l), label));
   await p.startRecording(label); let s = await p.st();
   check(`${name} recording started with the drill in standby`, s.recording && s.drill && s.drill.id === id && s.drill.phase === 'standby' && s.drill.rep === 0 && s.drill.shots === 0, s.drill);
   await p.onFrame(1); await p.live(); await run(); await p.still(2); s = await p.st();
   check(`${name} run finished live: results open, one run, engine paused`, s.drillResOpen && s.drillRuns === 1 && s.paused, s);
-  await p.changeDrill(); await p.tap(at.start.settings);
+  await p.changeDrill(); check('the drill list does not end the recording', (await p.st()).recording);
+  await p.tap(at.picker.run('freestyle')); check('another drill does', !(await p.st()).recording);
+  await p.openSettings();
   const { json: rec } = await p.download(() => p.page.click(at.settings.save)), r = rec.log[0];
   check(`label ${label} and the first log row is ['r', t, '${id}', seed]; exactly one r row`, rec.label === label && r[0] === 'r' && r[2] === id && Number.isInteger(r[3]) && r[3] >= 0 && r[3] < 2 ** 32 && r.length === 4 && rec.log.filter(x => x[0] === 'r').length === 1, r);
-  check('Change drill logged an x row; no drillCancel was observed', rec.log.some(x => x[0] === 'x') && !of(rec, 'drillCancel').length);
+  check('no drillCancel was observed', !of(rec, 'drillCancel').length);
   const res = same(rec), end = of(rec, 'drillEnd'), result = res.state.drillRuns[0];
   check('one drillEnd; the replayed result total matches it', end.length === 1 && end[0][2] === id && res.state.drillRuns.length === 1 && Math.abs(result.total - end[0][3]) < 0.001, [end, result]);
   return { rec, res, result };

@@ -1,9 +1,9 @@
 // Settings (#settingsOv).
 (TT => {
 'use strict';
-const { $, onTap, now, sizeCanvas, go, home, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
+const { $, onTap, now, sizeCanvas, open, close, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
   setShotFlash, clearSaved, Snd, bindTestSound, updateRecUi, DRILLS, startRecording, saveRecording, stopRecording,
-  bindMotion, axisMismatch, layout, renderStats, drawTarget, start } = TT;
+  bindMotion, axisMismatch, layout, start, train, fullScreen } = TT;
 
 // Keep copies of the same setting (e.g. Volume on the start screen and in Settings) in step.
 function syncSliders(k) {
@@ -23,15 +23,15 @@ function buildSettings() {
     for (const s of list) {
       const wrap = document.createElement('div'); wrap.className = 'set';
       const id = `s_${host}_${s.k}`;   // the same setting can appear in more than one place
-      wrap.innerHTML = `<label for="${id}">${s.label}</label><output></output>
-        <input type="range" id="${id}" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
-        ${s.help ? `<div class="help">${s.help}</div>` : ''}`;
+      wrap.innerHTML = `${s.bare ? '' : `<label for="${id}">${s.label}</label><output></output>`}
+        <input type="range" id="${id}" ${s.bare ? `aria-label="${s.label}" ` : ''}data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
+        ${s.help && !s.bare ? `<div class="help">${s.help}</div>` : ''}`;
       el.appendChild(wrap);
       const inp = wrap.querySelector('input'), out = wrap.querySelector('output');
       const dec = s.step < 1 ? (s.step < 0.1 ? 2 : 1) : 0;
       // trim: drop trailing zeros (25 °/s, 32.5 °/s, 1.95 m/s², 6.5 °) on the half-step preset sliders (D-91)
       const num = v => s.trim ? String(+v.toFixed(dec)) : v.toFixed(dec);
-      const show = () => { out.textContent = s.fmt ? s.fmt(+S[s.k]) : num(+S[s.k]) + (s.unit ? ' ' + s.unit : ''); };
+      const show = () => { if (out) out.textContent = s.fmt ? s.fmt(+S[s.k]) : num(+S[s.k]) + (s.unit ? ' ' + s.unit : ''); };
       inp.value = S[s.k]; show();
       inp.addEventListener('input', () => {
         S[s.k] = +inp.value; show(); if (s.k === 'volume') Snd.setVolume(S.volume); save();
@@ -51,19 +51,18 @@ function buildSettings() {
 let axisZero = { h: 0, v: 0 };
 function bindSettings() {
   bindTestSound($('testSoundSettings'));
-  onTap($('gear'), openSettings);
-  onTap($('doneBtn'), resume);
+  onTap($('doneBtn'), closeSettings);
   $('hand').addEventListener('change', e => { S.hand = e.target.value; save(); layout(); });
   $('sensitivity').addEventListener('change', e => applySensitivity(e.target.value));
   $('axisMode').addEventListener('change', e => { S.axisMode = e.target.value; save(); });
-  ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); renderStats(); }));
+  ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); }));
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
   onTap($('axisZero'), () => { axisZero = { h: TT.engine.view().aimH, v: TT.engine.view().aimV }; });
-  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; renderStats(); drawTarget(TT.engine.view()); });
+  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; });
   onTap($('resetDefaults'), () => {
     Object.assign(S, TDT.DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
-    buildSettings(); Snd.setVolume(S.volume); layout(); renderStats();
+    buildSettings(); Snd.setVolume(S.volume); layout();
   });
 
   $('recLabel').innerHTML = DRILLS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
@@ -71,16 +70,15 @@ function bindSettings() {
   $('recLabel').addEventListener('change', showHint); showHint();
   onTap($('recStart'), async tap => {
     if (!TT.running) await start(tap);
-    if (!TT.running) { closeSettings(); return; }   // Start asked for one finger
-    startRecording();
-    closeSettings();
+    settingsClosed();
+    if (!TT.running || TT.screen === 'motion') return; // Start asked for one finger, or motion access is refused
+    startRecording(); train();
   });
   onTap($('recSave'), () => saveRecording(TT.lastRec));
   onTap($('recPill'), () => stopRecording(true));
 }
 function renderLive() {
   const s = TT.engine.view();
-  TT.renderMotionSection();
   const rotOk = TDT.rotationFresh(TT.lastRotT, now()), est = axisMismatch();
   $('axisNotice').hidden = !est;
   if (est) $('axisNotice').textContent = `This phone's motion data fits another axis order (${est}) better than the mapping in use, so the 180 rule `
@@ -90,7 +88,7 @@ function renderLive() {
     : 'no motion data yet (start the trainer first; needs HTTPS and, on iPhone, permission)';
   $('live180').textContent = !s.refSet ? 'downrange not set — 180 check off'
     : !rotOk ? 'muzzle direction unknown — no motion data'
-    : `muzzle ${s.dev180.toFixed(0)}° from downrange`;
+    : `muzzle ${s.muzzleDeg.toFixed(0)}° from downrange`;
 }
 function drawAxis() {
   const cv = $('axisCanvas'), W = Math.min(260, cv.parentElement.clientWidth);
@@ -112,18 +110,16 @@ function openSettings(section) {
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') bindMotion();
   if (TT.rec) { stopRecording(false); return; }        // settings can't change mid-recording; reopens at the recorder
   buildSettings();
-  go('settings');
-  TT.renderMotionSection();
+  open('settings');
   if (section === 'recorder') $('recSection').scrollIntoView({ block: 'start' });
-  if (section === 'motion') $('motionSection').scrollIntoView({ block: 'start' });
 }
+function settingsClosed() { save(); layout(); }
+/** Done, and Back: to the screen that Settings was opened from. */
 function closeSettings() {
-  home();
-  TT.motionNotice = false; TT.renderMotionSection();      // WQ-050: the notice belongs to this opening only
-  save(); layout();
+  close(); settingsClosed();
+  if (TT.screen === 'trainer') fullScreen(); else if (!TT.running) { buildSettings(); TT.renderStart(); }
 }
-function resume() { closeSettings(); if (!TT.running) buildSettings(); }
 
-Object.assign(TT, { buildSettings, openSettings, renderLive, drawAxis, closeSettings, resume, bindSettings });
+Object.assign(TT, { buildSettings, openSettings, renderLive, drawAxis, closeSettings, bindSettings });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/settings.js'] = '1.0.0';   // written by scripts/stamp.js

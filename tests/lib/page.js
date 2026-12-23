@@ -5,7 +5,7 @@
 // Every test gets a fresh browser context with empty storage and the simulated clock of sim.js, unless it asks for { real: true }.
 // { site: () => ({ root, ... }) } gives it a server of its own (server.js).
 const fs = require('fs'), path = require('path'), playwright = require('playwright');
-const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js');
+const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js'), words = require('./words.js');
 const { serve, ROOT } = require('./server.js');
 const { W, H, STEP_MS } = require('./geometry.js');
 const at = require('./screens.js');
@@ -80,7 +80,9 @@ class PageBase {
   value(sel) { return this.page.$eval(sel, e => (e.type === 'range' ? +e.value : e.type === 'checkbox' ? e.checked : e.value)); }
   shown(sel) { return this.page.$eval(sel, e => !e.hidden && getComputedStyle(e).display !== 'none'); }
   stored(key) { return this.page.evaluate(k => localStorage.getItem(k), key); }
-  drillLine() { return this.text(at.trainer.drillLine); }
+  // What the trainer tells the student at this moment, as one line: COMMAND | text under the muzzle. The screen may still show
+  // the command before it for SHOW_MS (js/command.js).
+  async sign() { const s = await this.st(); return `${s.command} | ${words(s.info)}`; }
   async rows() {                                          // the results table: [label, value] pairs, and by label
     const list = await this.page.$$eval(at.results.rows, trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
     list.of = k => (list.find(r => (k instanceof RegExp ? k.test(r[0]) : r[0] === k)) || [])[1];
@@ -126,14 +128,21 @@ class PageBase {
     }
   }
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
-  openSettings() { return this.tap(at.trainer.settings); }
-  resume() { return this.tap(at.settings.resume); }
-  async finish() { await this.openSettings(); await this.tap(at.settings.finish); }
+  pause() { return this.tap(at.trainer.pause); }
+  async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
+  // Back to the trainer: Go on without alarms, or Done in Settings and then the green button of Pause, which is Restart in a timed drill.
+  async resume() {
+    if (await this.shown(at.motion.ov)) await this.tap(await this.shown(at.motion.train) ? at.motion.train : at.motion.demo);
+    if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
+    if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
+  }
+  async finish() { await this.pause(); await this.tap(at.pause.finish); }
   setDownrange() { return this.tap(at.trainer.downrange, 48); }
   openPicker() { return this.tap(at.start.drill, 32); }
-  highlight(id) { return this.click(`${at.picker.option}[data-id="${id}"]`); }
   highlighted() { return this.page.$eval(at.picker.selected, e => e.dataset.id); }
-  async choose(id) { await this.openPicker(); await this.highlight(id); await this.tap(at.picker.choose, 32); }
+  async choose(id, settleMs = 150) { await this.openPicker(); await this.click(at.picker.run(id)); await this.started(); await this.wait(settleMs); }    // on the start screen: it starts the drill
+  // Another drill during a session, from the trainer.
+  async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
   async again() { await this.offFrame(5); await this.tap(at.results.again); }
   async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
   async startRecording(label, notes = 'test') {

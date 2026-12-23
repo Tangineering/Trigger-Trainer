@@ -53,7 +53,7 @@ const SLIDERS = {
     { k: 'beepHz', label: 'Drill start beep pitch', min: 500, max: 3000, step: 50, unit: 'Hz', help: 'Pitch of the shot-timer style start beep of a drill (D-110).' },
     { k: 'beepMs', label: 'Drill start beep length', min: 100, max: 1000, step: 25, unit: 'ms', help: 'How long the start beep sounds.' },
   ],
-  slidersStart: [VOLUME],   // same control on the start screen
+  slidersStart: [{ ...VOLUME, bare: true }],   // the same setting on the start screen, without its label and value
 };
 // Overall sensitivity presets (D-91): each writes DEFAULTS × factor into the three movement sliders, rounded to the
 // slider step (Low 32.5 / 1.95 / 6.5, Default 25 / 1.5 / 5, High 17.5 / 1.05 / 3.5). Nothing about the preset is

@@ -1,92 +1,128 @@
-/* The trainer (#stage). layout() in js/trainer-view.js places the zones. */
-#stage { position: fixed; inset: 0; touch-action: none; }
+/* The trainer (#stage). layout() in js/trainer-view.js places the zones and draws the pistol; js/command.js decides the
+   command, its tone (data-tone) and its key (data-command). The colors are in base.css. */
+#stage { position: fixed; inset: 0; touch-action: none; overflow: hidden; font-size: 17px; line-height: 1.25;
+         background: var(--bg); color: var(--ink); }
 .z { position: absolute; box-sizing: border-box; }
-.label { font-size: 11px; letter-spacing: .12em; color: var(--muted); text-align: center; pointer-events: none; }
+.ic { flex: none; display: block; }
+.art { position: absolute; left: 0; top: 0; pointer-events: none; }
+.lh .art { transform: scaleX(-1); }
 
-/* --- pistol side view (generic) --- */
-.slide { background: linear-gradient(180deg, var(--steel-hi), var(--steel-lo)); border-radius: 10px 16px 6px 6px; }
-.serr { position: absolute; top: 10%; bottom: 10%; left: 2%; width: 13%;
-        background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 3px, transparent 3px 9px); border-radius: 4px; }
-.lh .serr { left: auto; right: 2%; }
-.muzzle-tag { position: absolute; right: 64px; bottom: 6px; }   /* clear of the settings button */
-.lh .muzzle-tag { right: auto; left: 64px; }
+/* --- the pistol, seen from the side (generic) --- */
+.slide { background: var(--steel); border-radius: 10px 18px 6px 6px; transition: background .08s; }
+.lh .slide { border-radius: 18px 10px 6px 6px; }
+.nub { position: absolute; left: 98%; top: 9.3%; width: 9px; height: 8.4%; background: #5b6570; border-radius: 0 4px 4px 0; }
+.lh .nub { left: auto; right: 98%; border-radius: 4px 0 0 4px; }
 .frame { background: var(--frame); border-radius: 6px 10px 10px 6px; }
-.grip { background: repeating-linear-gradient(45deg, #1a1d21 0 6px, #202429 6px 12px);
-        border-radius: 0 0 18px 18px; display: flex; align-items: center; justify-content: center; }
-.guard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* path built in layout() (D-73) */
-.guard .bar { fill: none; stroke: var(--frame); stroke-linejoin: round; }
-.guard .fillet { fill: var(--frame); }
-.lh .guard svg { transform: scaleX(-1); }
-.rest { border: 2px dashed rgba(255,255,255,.28); border-radius: 12px; background: rgba(255,255,255,.04);
-        display: flex; align-items: center; justify-content: center; transition: background .1s, border-color .1s; }
-.rest.on { background: rgba(47,191,113,.24); border: 2px solid var(--safe); }
-.rest.on .label { color: #c9f3dc; }
-/* No rotation data: the touch still shows, but green would say safe (WQ-062). */
-.rest.on.nodata { background: rgba(240,160,32,.16); border-color: var(--warn); }
-.rest.on.nodata .label { color: #ffe2b0; }
-.trigger { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
-/* Blade height is set in layout() so its tip sits halfway between the D-71 tip (64% of the zone) and the guard
-   bar's inner edge (D-78, D-79); 87% is the fallback. The label stands vertically on the muzzle side of the
-   blade, which the pull never moves toward (D-79). */
-/* --bladeOff and --gapMid are px from the zone's muzzle-side edge, set in sizeBlade() (D-87): the blade's front
-   face, and the middle of the gap between it and the guard bar's inner edge, where the label is centred. */
-#blade { position: absolute; top: 2%; height: 87%; width: 16px; right: var(--bladeOff, 72px);
-         background: linear-gradient(90deg, #6a7078, #8d939c); border-radius: 8px 8px 12px 12px; }
-.lh #blade { right: auto; left: var(--bladeOff, 72px); }
-.trigger .label { position: absolute; top: 50%; right: var(--gapMid, 40px); left: auto; transform: translate(50%, -50%);
-                  writing-mode: vertical-rl; white-space: nowrap; line-height: 1.3; }
-.lh .trigger .label { right: auto; left: var(--gapMid, 40px); transform: translate(-50%, -50%); }
-.trigger.on #blade { background: var(--trig); }
+.lh .frame { border-radius: 10px 6px 6px 10px; }
+.grip { background: repeating-linear-gradient(45deg, #15181c 0 6px, #1c2025 6px 12px); }
 
-/* --- readout over the slide --- */
-#readout { position: absolute; display: flex; align-items: center; gap: 12px; padding: 4px 10px;
-           box-sizing: border-box; pointer-events: none; }
-.lh #readout { flex-direction: row-reverse; }
-#statusBox { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.subrow { display: flex; gap: 10px; align-items: center; justify-content: center; max-width: 100%; }
+/* the frame strip: dim = dashes, want = white dashes, on = solid green, demo = solid grey, alarm = white with red and white
+   stripes round it, keep = the finger is there during a 180 alarm */
+.rest { border: 3px dashed #727b86; border-radius: 14px; display: flex; align-items: center; justify-content: flex-end;
+        padding-right: max(22px, calc(env(safe-area-inset-right) - 4vw + 6px)); padding-left: 22px; }
+.lh .rest { justify-content: flex-start; padding-right: 22px; padding-left: max(22px, calc(env(safe-area-inset-left) - 4vw + 6px)); }
+.rest .lb { position: relative; display: flex; flex-direction: column; text-align: right; line-height: 1.2; font-weight: 650; }
+.lh .rest .lb { text-align: left; }
+.rest .lb b { font-size: 25px; line-height: 1.1; font-weight: 800; letter-spacing: .06em; }
+.rest.dim .lb { color: var(--soft); }
+.rest.want { border-color: #fff; background: #2e343c; }
+.rest.on { border: 4px solid var(--safe); background: #1c6640; }
+.rest.on.demo { border-color: #fff; background: var(--steel); }        /* the touch shows, but green would say safe (WQ-062) */
+.rest.on, .rest.keep, .lh .rest.on, .lh .rest.keep { justify-content: center; padding: 0; }
+.rest.on .lb, .rest.keep .lb, .lh .rest.on .lb, .lh .rest.keep .lb { text-align: center; }
+.rest.alarm { border: 0; background: #fff; color: var(--bad-ink); }
+.rest.alarm .lb { font-size: 20px; font-weight: 700; } .rest.alarm .lb b { font-size: 34px; }
+.rest.keep { border: 4px solid #fff; background: var(--bad-dark); }
+.rest.keep .lb { font-size: 18px; } .rest.keep .lb b { font-size: 27px; }
+.stripes { display: none; position: absolute; inset: 0; border-radius: 14px; padding: 8px; background: repeating-linear-gradient(115deg, #fff 0 16px, #d4232b 16px 32px);
+           -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+           mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.rest.alarm .stripes { display: block; }
+@media (prefers-reduced-motion: no-preference) { .rest.alarm .stripes { animation: stripes .5s steps(2) infinite; } }
+@keyframes stripes { 50% { opacity: .25; } }
+#fingerArt g { display: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+#fingerArt[data-show=calm] .calm, #fingerArt[data-show=red] .red, #fingerArt g g { display: inline; }
+#fingerArt .calm { fill: #dfe4ea; stroke: #59626d; }
+#fingerArt .red { fill: #c21d25; stroke: #fff; }
 
-/* --- shot movement indicator, under the muzzle --- */
-#shotPanel { position: absolute; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
-             box-sizing: border-box; pointer-events: none; }
-.lh #shotPanel { flex-direction: row-reverse; }
-#target { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 50%; }
-#shotText { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 4px;
-            justify-content: flex-end; align-items: flex-end; text-align: right; padding-bottom: 4px; }
-.lh #shotText { text-align: left; align-items: flex-start; }
-#downrangeBtn { pointer-events: auto; font-size: 14px; padding: 9px 14px; margin-top: 6px; white-space: nowrap;
-                background: #1f3a2b; border-color: var(--safe); color: #c9f3dc; }
-#downrangeBtn.unset { background: var(--warn); border-color: transparent; color: #2a1a00; }
-#downrangeBtn.ack { background: var(--safe); color: #062814; }
-#downrangeBtn[hidden] { display: none; }
-#lastShot { font-size: 13px; line-height: 1.35; color: #d5dade; }
-#dirLine { font-size: 12px; line-height: 1.3; color: var(--muted); }
-#dirLine.warn { color: var(--warn); } #dirLine.bad { color: var(--bad); font-weight: 700; }
-.pill { font-weight: 700; font-size: 15px; letter-spacing: .06em; padding: 5px 14px; border-radius: 999px;
-        background: #3a3f46; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.pill.safe { background: var(--safe); color: #062814; }
-.pill.warn { background: var(--warn); color: #2a1a00; }
-/* WQ-044 (D-130): white text needs 4.5:1. On var(--bad) it was 3.91 and on var(--trig) 3.68; these darker shades
-   give 4.93 and 5.17. The variables themselves (alarm wash, blade, dir line) are unchanged. */
-.pill.bad  { background: #d13438; }
-.pill.trig { background: #2563eb; }
-#stats { font-size: 12px; color: #d5dade; white-space: nowrap; }
-#warnLine { font-size: 11px; line-height: 1.35; color: var(--warn); }
-/* WQ-045 (D-123), WQ-062: no rotation data after Start (2 s) or for 5 s while running. Non-modal: it sits in the
-   slide's rear part beside the status box and lets every touch through to what lies under it. */
-#motionBanner { display: none; flex: 0 1 46%; min-width: 0; align-self: stretch; box-sizing: border-box;
-                padding: 4px 8px; border: 2px solid var(--warn); border-radius: 8px; background: rgba(42,26,0,.88);
-                color: #ffe2b0; font-size: 11px; line-height: 1.25; overflow: hidden; pointer-events: none; }
-#motionBanner.show { display: flex; flex-direction: column; justify-content: center; }
-#motionBanner b { color: #fff; }
-/* WQ-059: training with the sound stopped by the phone. Touches pass through; any tap brings the sound back. */
-#soundNotice { display: none; flex: none; padding: 8px 12px; border-radius: 8px; background: var(--warn); color: #2a1a00;
-               font-size: 16px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; pointer-events: none; }
-#soundNotice.show { display: block; }
-#recPill { pointer-events: auto; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #d13438;   /* 4.93:1, D-130 */
-           border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
-#recPill[hidden] { display: none; }
-#gear { pointer-events: auto; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
-        background: rgba(0,0,0,.3); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+/* the trigger; the dashes stand where the shot breaks (Settings: trigger travel) */
+#guardFill { fill: none; }
+#guardBar { fill: none; stroke: #454d57; stroke-width: 7; }
+#blade { fill: #8d96a1; }
+#breakMark { fill: none; stroke: #626b76; stroke-width: 4; stroke-dasharray: 7 7; stroke-linecap: round; }
+#chevrons { display: none; fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#trigArt.on #guardFill { fill: #14285c; }
+#trigArt.on #blade { fill: #fff; }
+#trigArt.on #breakMark { stroke: #fff; }
+#trigArt.press #chevrons { display: inline; }
+#stage[data-tone=trig] #trigArt.on.aim #guardBar { stroke: var(--trig); }
+.trigger.hit { outline: 3px solid #fff; outline-offset: -3px; border-radius: 8px; }
+#trigLabel { display: none; position: absolute; left: var(--labelX); top: var(--labelY); font-size: 16px; line-height: 1; color: var(--soft); }
+.lh #trigLabel { left: auto; right: var(--labelX); }
+#stage[data-command=place] #trigLabel { display: block; }
+
+/* --- the command and Pause, on the slide --- */
+#top { position: absolute; box-sizing: border-box; display: flex; align-items: center; gap: 12px; pointer-events: none;
+       padding: 0 max(10px, calc(env(safe-area-inset-right) - 2vw)) 0 max(10px, calc(env(safe-area-inset-left) - 2vw)); }
+.lh #top { flex-direction: row-reverse; }
+#command { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.lh #command { justify-content: flex-end; }
+.lh[data-command=trigger] #commandIcon, .lh[data-command=again] #commandIcon { transform: scaleX(-1); }   /* the arrow points to the grip */
+#pauseBtn, #recPill { pointer-events: auto; flex: none; box-sizing: border-box; width: 120px; height: 54px; padding: 0 6px; border: 0; border-radius: 12px;
+                      display: flex; align-items: center; justify-content: center; gap: 9px; background: var(--bg); color: #fff; font-size: 19px; font-weight: 650; }
+#recPill { box-shadow: inset 0 0 0 3px #ff6b72; line-height: 1.1; }
+#recPill b { display: block; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; } #recPill small { font-size: 16px; font-weight: 500; }
+#pauseBtn[hidden], #recPill[hidden] { display: none; }
+
+/* --- the panel under the muzzle: a text, or the dial of the last shot, and one button --- */
+#panel { position: absolute; top: var(--under); bottom: var(--padB); left: var(--guardEnd); right: var(--padR); pointer-events: none;
+         display: flex; flex-direction: column; gap: 6px; }
+.lh #panel { left: var(--padL); right: var(--guardEnd); }
+#info { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; }
+#dial { display: none; flex: none; } #info.dialed #dial { display: block; }
+#infoText { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+#info.result #infoText { display: block; }
+#infoText small { display: block; font-size: 16px; line-height: 1.2; font-weight: 500; color: #dde2e7; }
+#info .say { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 650; }
+#info .say.small { font-size: 17px; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+#info .say span { display: inline-block; }
+#info .num { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; border-radius: 7px;
+       box-shadow: inset 0 0 0 2px currentColor; font-size: 22px; font-weight: 800; }
+#info .name { min-width: 0; font-size: 22px; line-height: 1.1; font-weight: 800; }
+#info .label { min-width: 0; font-size: 19px; line-height: 1.2; font-weight: 700; }
+#info .count { flex: none; margin: -6px 0; overflow: hidden; font-size: 58px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#info .pips { display: flex; gap: 5px; margin-top: 5px; }
+#info .pips i { width: 20px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 2px #8b949f; } #info .pips i.f { background: #fff; box-shadow: none; }
+#info .grade { display: block; font-size: 30px; line-height: 1; font-weight: 800; } #info .grade.miss { color: var(--hold); }
+#info .dir { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 19px; line-height: 1.2; white-space: nowrap; }
+#info.result small { margin-top: 5px; }
+#panel .btn { pointer-events: auto; flex: none; position: relative; overflow: hidden; min-height: 50px; border: 0; border-radius: 12px; padding: 0 14px;
+              display: flex; align-items: center; justify-content: center; gap: 9px; background: none; box-shadow: inset 0 0 0 2px var(--line);
+              color: var(--ink); font-size: 18px; line-height: 1.15; font-weight: 650; white-space: nowrap; text-align: left; }
+#panel .btn[hidden] { display: none; }
+#panel .btn span { position: relative; } #panel .btn .ic { position: relative; }
+#panel .btn small { display: block; font-size: 16px; font-weight: 500; color: #dde2e7; }
+#panel .btn.set { box-shadow: inset 0 0 0 3px var(--hold); color: #ffd48a; }
+#panel .btn.quiet { color: var(--soft); }
+#panel .btn.again { color: #dff5e8; }
+#panel #downrangeBtn::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--line); }
+#panel #downrangeBtn.holding::before { width: 100%; transition: width .7s linear; }       /* HOLD_MS in js/ui.js */
+@media (prefers-reduced-motion: reduce) { #panel #downrangeBtn.holding::before { transition: none; } }
+#panel #motionFixBtn { background: var(--hold); box-shadow: none; color: var(--hold-ink); } #panel #motionFixBtn small { color: var(--hold-ink); }
+
+/* --- the tones --- */
+[data-tone=safe] .slide { background: var(--safe); } [data-tone=safe] #command { color: var(--safe-ink); }
+[data-tone=hold] .slide { background: var(--hold); } [data-tone=hold] #command { color: var(--hold-ink); }
+[data-tone=trig] .slide { background: var(--trig); }
+/* An alarm changes the whole screen. The colors are opaque, so that nothing lies over the text. */
+#stage[data-tone=bad] { background: var(--bad); }
+[data-tone=bad] .slide, [data-tone=bad] .nub { background: #fff; } [data-tone=bad] #command { color: var(--bad-ink); }
+[data-tone=bad] .frame, [data-tone=bad] .grip { background: var(--bad-dark); }
+[data-tone=bad] #guardBar { stroke: var(--bad-dark); } #stage[data-tone=bad] #trigArt #guardFill { fill: none; }
+[data-tone=bad] #trigArt #blade { fill: #c9595e; } [data-tone=bad] #breakMark { display: none; }
+[data-tone=bad] #infoText small { color: #fff; }
+#stage[data-tone=bad] #panel .btn { background: var(--bad-dark); box-shadow: inset 0 0 0 3px #fff; color: #fff; } #stage[data-tone=bad] #panel .btn small { color: #fff; }
+@media (max-width: 700px) { .rest.alarm .lb { font-size: 18px; } .rest.alarm .lb b { font-size: 28px; } }
 
 #debug { position: absolute; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #9fe0b8;
          white-space: pre; overflow: hidden; pointer-events: none; display: none; }
@@ -98,10 +134,3 @@
 /* WQ-044 (D-129): with reduced motion or Settings → Shot flash off, a shot outlines the trigger zone for 150 ms
    instead (no animation); flash() never adds .go then, and this rule is a second guard. */
 @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } }
-.trigger.hit { outline: 3px solid #fff; outline-offset: -3px; border-radius: 8px; }
-#stage.alarm::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-                      background: rgba(229,72,77,.35); animation: pulse .5s infinite alternate; }
-@keyframes pulse { from { opacity: .3; } to { opacity: 1; } }
-#drillLine { font-size: 12px; line-height: 1.3; color: #ffe2b3; white-space: nowrap; overflow: hidden;
-             text-overflow: ellipsis; max-width: 100%; }
-#drillLine:empty { display: none; }                 /* Freestyle: nothing new on the trainer screen */

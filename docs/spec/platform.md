@@ -63,8 +63,8 @@ muzzle and in Settings. No recording of a real phone gives the notice.
 
 The sign of the yaw depends on `screen.orientation.angle`, or on `window.orientation` on iOS: 90° against 270°.
 
-A web page cannot lock the orientation on iOS. **Start** requests fullscreen and `orientation.lock('landscape')`
-wherever `requestFullscreen` exists (D-53).
+A web page cannot lock the orientation on iOS. **Start** and every return to the trainer request fullscreen and
+`orientation.lock('landscape')` wherever `requestFullscreen` exists (D-53, D-173). See "Full screen" in `page.md`.
 
 During a hard swing, iPhone Safari reports portrait for 1.5–4 s. The Pixel 11 did this once. The page therefore pauses
 only after portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60). Until then, `onMotion` and `feedTouches` give the
@@ -106,10 +106,11 @@ Behavior uses feature checks, never the platform (D-53). Android Chrome also pro
 `DeviceMotionEvent.requestPermission`, and for this reason an earlier check took a Pixel 11 for an iPhone. Recordings
 made before D-53 carry `device.ios: true` on that phone. The S20+ recordings carry `ios: false`.
 
-Two values read the user agent, and neither changes behavior:
+These values read the user agent, and none of them changes the training:
 
-- `isIOS` supplies the field `device.ios` of a recording and the debug readout.
-- `isAndroidUA()` selects the wording of the help text for missing motion data (D-142).
+- `isIOS` supplies the field `device.ios` of a recording and the debug readout, and selects the steps for an iPhone.
+- `isAndroidUA()` selects the steps for Android (D-142). The motion page ends full screen only then.
+- `iosBrowser()` supplies the name of the browser in the steps for an iPhone.
 
 Chrome sends the same reduced user agent (`Linux; Android 10; K`) on the Pixel 11 and the S20+. The user agent cannot
 distinguish Android phones, so `tests/replay.js` identifies a phone by its recordings folder and user agent (D-80).
@@ -118,9 +119,18 @@ distinguish Android phones, so `tests/replay.js` identifies a phone by its recor
 
 - **HTTPS.** iOS delivers motion data only to a page that was loaded over HTTPS. On every platform, the help text of the
   page names HTTPS first when the context is not secure.
-- **iPhone.** Safari asks for permission after **Start**. After **Don't Allow**, no motion data arrives.
-- **Android.** Android shows no prompt. The browser has a site setting named **Motion sensors**. Stock Chrome and
-  Samsung Internet allow it by default.
+- **iPhone.** Safari asks for permission after **Start**, with the buttons **Cancel** and **Allow**. After **Cancel**, no motion
+  data arrives, and `requestPermission()` answers `denied` without a question. The source of WebKit keeps the answer for each
+  site in the memory of the app (`WebDeviceOrientationAndMotionAccessController`, read 2026-12-22). A reload or a new tab
+  therefore does not ask again, and the steps close the whole app. This has not been checked on a phone. The older switch
+  Settings → Safari → Motion & Orientation Access is no longer named, because no current source for it was found.
+- **Android.** The browser has a site setting named **Motion sensors**. Stock Chrome and Samsung Internet allow it by default
+  and show no prompt. `requestPermission()` answers `denied` when the setting blocks the site. The source of Chromium also has
+  the choice "Sites can ask", so a prompt is possible in a later version.
+- **Way to the setting.** The help of Chrome gives **⋮ → Site controls → Permissions**, and **⋮ → Settings → Site settings** for
+  all sites. The icon beside the web address is the older way (read 2026-12-22; not checked on a phone or in Samsung Internet).
+- **Home-screen icon.** An installed page has no menu of the browser. On Android its permissions are those of Chrome. This comes
+  from a forum of Chrome and has not been checked.
 - **Vanadium on GrapheneOS.** This browser blocks **Motion sensors** by default. A switch for each site exists since
   Vanadium 144. The operating system has a second switch at Settings → Apps → the browser → Permissions → Sensors. A
   student's Pixel 9 delivered no motion data for this reason (2026-11-02).
