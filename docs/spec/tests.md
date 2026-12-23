@@ -169,6 +169,7 @@ state to `test-results/`.
   letters 8% larger, and counts the pages. `WQ_SCREENSHOTS` also writes pictures of the paper layout.
 - **Names in the documents.** `names.test.js` goes through the screens and collects their words. Every bold text and every name in capitals
   in `docs/CLASS_USE.md`, `docs/PHONE_CHECK.md` and `card.html` must be among them. In the two documents, use bold only for one name or one
-  text of the page; the column Phone of the phone check is the exception.
+  text of the page; the column Phone of the phone check is the exception. The test also checks the numbers of the steps in the phone check,
+  and that its section "Release check" has at most 20 steps for each phone.
 - **Screenshots.** The tests write screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.

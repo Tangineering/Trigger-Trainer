@@ -47,8 +47,9 @@ Do not release less than 24 hours before a class, except to return to an earlier
 2. Read the new section of `CHANGELOG.md` and correct it.
 3. Run `npm test`.
 4. Commit and push `main`.
-5. Do the phone check of `docs/PHONE_CHECK.md` with this commit, on an iPhone and on an Android phone. "Test address" below describes how to
-   open the commit on a phone before the release.
+5. Do the section "Release check" of `docs/PHONE_CHECK.md` with this commit, on an iPhone and on an Android phone. It takes about 15 minutes
+   for each phone. "Test address" below describes how to open the commit on a phone before the release. The section "Full check" is not
+   necessary for a release.
 6. On GitHub, open **Actions → release → Run workflow**. Select `main`, enter the number and confirm the phone check.
 7. When the workflow is green, open the public page on a phone. **About** on the start screen shows the new number.
 
@@ -64,12 +65,13 @@ can still have the old page in the browser cache, if it runs release 0.18.1 or o
 ### Test address
 
 Pages serves only the branch `release`, and an iPhone gives motion data only to a page over HTTPS. The phone check before a release
-therefore needs another HTTPS address. There are two ways:
+therefore needs another HTTPS address. The second repository is the proposed way; the owner has not chosen yet. There are two ways:
 
 - **Tunnel.** A tunnel program gives a local static server an HTTPS address. This address has its own storage on the phone. However, the
   computer must stay on, the data passes a third party, and the address can change at each start. It suits a short look.
+  For steps 1 and 2 of the phone check, the server must give the old release first.
 - **Second repository.** A public repository with Pages has a fixed address and can also rehearse the release workflow. It suits the whole
-  phone check.
+  section "Release check".
 
 The second repository needs these steps one time:
 
@@ -78,10 +80,13 @@ The second repository needs these steps one time:
 3. Get the tags: `git fetch origin --tags`.
 4. Push `main` first: `git push https://github.com/Tangineering/Trigger-Trainer-test.git main:refs/heads/main`.
 5. Push the last release: `git push https://github.com/Tangineering/Trigger-Trainer-test.git "v0.18.1^{commit}:refs/heads/release" v0.18.1`.
-6. In the test repository, open **Settings → Pages**. Select **Deploy from a branch**, `release` and `/ (root)`, then save.
-7. Rehearse the workflow in the test repository: `gh workflow run release.yml -R Tangineering/Trigger-Trainer-test --ref main -f number=1.0.0
+6. In the test repository, open **Settings → Pages**. Select **Deploy from a branch**, `release` and `/ (root)`, then save. Wait until
+   `https://tangineering.github.io/Trigger-Trainer-test/` shows the old release.
+7. Do step 1 of the phone check on both phones.
+8. Rehearse the workflow in the test repository: `gh workflow run release.yml -R Tangineering/Trigger-Trainer-test --ref main -f number=1.0.0
    -f phone_check=true`. The confirmation of the phone check is correct only for this rehearsal.
-8. When the workflow is green, open `https://tangineering.github.io/Trigger-Trainer-test/` on the phone.
+9. When the workflow is green, go on with step 2 of the phone check. The change from the old release at this address is the same as the later
+   change at the public address. If the old page shows two times, wait 10 minutes and open it again.
 
 After each correction, push `main` to both branches of the test repository:
 `git push https://github.com/Tangineering/Trigger-Trainer-test.git main:refs/heads/main main:refs/heads/release`.
@@ -90,7 +95,7 @@ After each correction, push `main` to both branches of the test repository:
   and old files. Open the page, wait 10 seconds, close it and open it again. A new number for each changed copy is the safer way.
 - **Same origin.** The test address and the public page share the storage of the phone. Settings that change at one address change at the
   other. The worker of a test copy can delete the offline copy of the public page; that copy returns when the public page opens with a
-  connection. Set the values of step 1 of the phone check again before the checks after the release. A tunnel, or a repository of
+  connection. Before the phone check, write down your own settings, and set them again after it. A tunnel, or a repository of
   another account, avoids this.
 - **Student card.** The card and the QR code carry the address at which they are open. Do not print them from the test address.
 

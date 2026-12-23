@@ -71,8 +71,18 @@ test('docs/CLASS_USE.md', async () => {
   check('a wrong name is found, bold or in capitals', missing(inGuide(guide.replace('**Restart**', '**Run it again**').replace('**SAFE TO MOVE**', 'SAFE TO WALK'))).join() === 'Run it again,SAFE TO WALK');
 });
 test('docs/PHONE_CHECK.md', async () => {
-  const steps = inGuide(fs.readFileSync(path.join(ROOT, 'docs', 'PHONE_CHECK.md'), 'utf8').replace(/`[^`]*`|WQ-\d+/g, '')).filter(n => !['Both', 'iPhone', 'Android', 'One'].includes(n));      // the column Phone
-  check('every name is on a screen', steps.length > 100 && missing(steps).length === 0, missing(steps));
+  const doc = fs.readFileSync(path.join(ROOT, 'docs', 'PHONE_CHECK.md'), 'utf8'), [head, full] = doc.split('\n## Full check\n'), release = head.split('\n## Release check\n')[1];
+  const inSteps = md => inGuide(md.replace(/`[^`]*`|WQ-\d+/g, '')).filter(n => !['Both', 'iPhone', 'Android', 'One'].includes(n));      // the column Phone
+  const names = inSteps(doc); check('every name is on a screen', names.length > 100 && missing(names).length === 0, missing(names));
+  check('the release check names many, and a wrong name in it is found', inSteps(release).length > 15 && missing(inSteps(release.replace('**Set downrange**', '**Set the range**'))).join() === 'Set the range', inSteps(release));
+  // The numbers that the document states about itself.
+  const rows = md => [...md.matchAll(/^\| (\d+) \| (Both|iPhone|Android|One) \|(.*)\|$/gm)].map(m => ({ n: +m[1], phone: m[2], cells: m[3].split(' | ').length }));
+  const on = (list, phone) => list.filter(r => r.phone === phone || (r.phone === 'Both' && phone !== 'One')).length, a = rows(release), b = rows(full), all = [...a, ...b];
+  check('the steps are numbered from 1 without a gap or a duplicate', all.length > 100 && all.every((r, i) => r.n === i + 1), all.map(r => r.n).join());
+  check('the release check has at most 20 steps for each phone, and each one says what a failure means', on(a, 'iPhone') <= 20 && on(a, 'Android') <= 20 && a.every(r => r.cells === 3), a);
+  check('the introduction has the right numbers', [`It has ${all.length} steps`, `has steps 1 to ${a.length}: ${on(a, 'iPhone')} on the iPhone and ${on(a, 'Android')} on the Android phone`, `has steps ${a.length + 1} to ${all.length}`].every(t => head.includes(t)));
+  const table = [...full.matchAll(/^\| (\d+) \| ([^|]+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)].map(m => m.slice(1).join()), parts = full.split(/^### Part /m).slice(1).map(t => { const r = rows(t), [, n, name] = /^(\d+)\. (.*)/.exec(t); return [n, name, on(r, 'iPhone'), on(r, 'Android'), on(r, 'One')].join(); });
+  check('so has the table of the parts', parts.length > 10 && table.join('\n') === parts.join('\n'), [table, parts]);
 });
 test('the student card', async p => {
   await openAt(p, PUBLIC + 'card.html');

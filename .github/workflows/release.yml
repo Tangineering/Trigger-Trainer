@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       phone_check:
-        description: 'The phone check of docs/PHONE_CHECK.md is done for this commit, on an iPhone and an Android phone'
+        description: 'The section Release check of docs/PHONE_CHECK.md is done for this commit, on an iPhone and an Android phone'
         required: true
         default: false
         type: boolean
