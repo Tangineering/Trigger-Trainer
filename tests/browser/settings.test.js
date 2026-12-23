@@ -129,3 +129,11 @@ test('Restore defaults while training', async p => {
   await p.resume(); await p.onFrame(); await p.offFrame(); await p.press(); s = await p.st();
   check('... and the same engine uses the restored values (a 70 px pull fires, right-handed)', s.shots === 2, s);
 });
+
+// Private mode or a blocked site: every access to the storage throws.
+test('storage blocked', { init: 'Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });' }, async p => {
+  check('the page starts with the default settings', await p.value(at.slider('pullPx')) === DEFAULTS.pullPx && (await p.st()).drillSel === 'freestyle');
+  await p.choose('bill'); await p.start(); await p.openSettings(); await p.setSlider('pullPx', 60); await p.set(at.settings.shotFlash, false); await p.resume();
+  const s = await p.st(); check('a drill and a setting can still be chosen', s.running && s.drill.id === 'bill' && !s.shotFlash && await p.value(at.slider('pullPx')) === 60, s);
+  await p.openSettings(); await p.press1(at.settings.restore); check('Restore defaults works', await p.value(at.slider('pullPx')) === DEFAULTS.pullPx && (await p.st()).shotFlash);
+});
