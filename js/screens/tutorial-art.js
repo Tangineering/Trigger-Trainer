@@ -31,12 +31,12 @@ const moving = () => svg('-6 -20 486 236', trainer('alarm', 'trigger', { tilt: -
   + `<path d="M448 38 Q472 92 456 150 M433 54 L447 36 L465 50 M441 137 L455 153 L472 140" fill="none" stroke="${ART.beep}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`);
 
 /* The hold from above; holdPic() of js/drill-art.js shows it from the side. The screen (green) faces the side of the trigger finger. */
-const person = `<ellipse cx="86" cy="110" rx="34" ry="78" fill="#454d57"/><circle cx="92" cy="110" r="36" fill="#7a8591"/><path d="M125 98 l18 12 -18 12z" fill="#7a8591"/>
+const person = () => `<ellipse cx="86" cy="110" rx="34" ry="78" fill="#454d57"/><circle cx="92" cy="110" r="36" fill="#7a8591"/><path d="M125 98 l18 12 -18 12z" fill="#7a8591"/>
   <path d="M96 174 Q190 166 256 126 M96 46 Q190 54 250 96" stroke="${ART.body}" stroke-width="28" stroke-linecap="round" fill="none"/>`;
 /** The phone from above: its edge, the screen, the finger along it. */
 const edge = long => `<rect x="246" y="96" width="${long}" height="18" rx="7" fill="#8d96a1"/><rect x="256" y="111" width="${long - 18}" height="9" rx="3" fill="${ART.safe}"/><path d="M264 134 H${246 + long / 2}" stroke="${ART.finger}" stroke-width="20" stroke-linecap="round"/>`;
 const targets = () => `<path d="M594 40v132" stroke="${ART.ink}" stroke-width="12" stroke-linecap="round"/>`;
-const above = () => svg('24 20 590 180', person + edge(250) + arrow(514, 106, 560, 106, ART.beep) + targets());
+const above = () => svg('24 20 590 180', person() + edge(250) + arrow(514, 106, 560, 106, ART.beep) + targets());
 
 /** From above: the muzzle at the targets, and in red the two directions in which the 180 alarm starts. */
 function rule180() {
@@ -44,7 +44,7 @@ function rule180() {
   const away = [-1, 1].map(i => `<g transform="rotate(${i * deg} ${x} ${y})"><rect x="${x + 34}" y="${y - 9}" width="${long - 34}" height="18" rx="7" fill="#e5484d"/></g>
     <path d="M${p(i * .16, r)} A${r} ${r} 0 0 ${i > 0 ? 1 : 0} ${p(i * (a - (deg > 60 ? .62 : .15)), r)}" fill="none" stroke="#e5484d" stroke-width="6" stroke-dasharray="3 13" stroke-linecap="round"/>`
     + upright(x + long * Math.cos(a) + 24, y + i * (long * Math.sin(a) - 12) + 12, words(deg + '°', 36, `fill="#ff8a8e" text-anchor="${left() ? 'end' : 'start'}"`))).join('');
-  return svg('24 -52 590 314', away + person + edge(long) + arrow(424, 105, 556, 105, ART.beep) + targets());
+  return svg('24 -52 590 314', away + person() + edge(long) + arrow(424, 105, 556, 105, ART.beep) + targets());
 }
 
 /** The target of one shot, as drawDial() in js/trainer-view.js draws it: a white dot is clean, an amber triangle is not. It is

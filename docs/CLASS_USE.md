@@ -33,6 +33,7 @@ Read the large command at the top of the phone first. Then read the text under t
 | **DEMO: NO ALARMS** | Tap **No motion data** under the muzzle. Do the steps on the page. If the text says **The volume is 0**, raise the volume. |
 | **Motion access is off**, **No motion data** or **Motion data stopped**, on an iPhone | Close Safari completely. Open the link again. Tap **Start**, then **Allow**. |
 | The same on an Android phone | Tap **⋮**, **Site controls**, **Permissions**. Allow **Motion sensors**. Tap **Reload**, then **Start**. |
+| It still does not work on GrapheneOS (Vanadium) | Open the settings of the phone, Apps, the browser, Permissions. Allow Sensors. |
 | **Motion data is here** | Tap **Train**. |
 | **No rotation data** | Use another phone. This one may have no gyroscope. |
 | **Not graded** | The shot had no motion data. Do the steps for **DEMO: NO ALARMS**. |
@@ -233,7 +234,8 @@ stay. If you want the last result, take a screenshot before that tap. **Back** c
 - After a drill, read the large line first. It gives the clean shots or the number of alarms.
 - The line below it names the one thing to work on next. Read it to the student.
 - Each box is one shot, one rep, one spot or one pair. Green is clean, amber with an arrow is a miss, and red is an alarm.
-- The time beside the large line is the total time. In **Low Ready** it is the average time from the beep to the first shot.
+- The time beside the large line is the total time. In **Low Ready** it is the average time from the beep to the first
+  shot. A rep with an alarm does not count in the average.
 - **Details** shows all times and grades.
 - **Finish** shows the whole session and all shots on one target. Nothing is saved, so the student takes a screenshot.
 - **Restart** starts the drill again. In **Freestyle** it also sets the shots to 0. **Change drill** keeps the shots.

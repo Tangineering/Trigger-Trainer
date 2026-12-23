@@ -24,7 +24,7 @@ const missing = names => [...new Set(names.filter(n => !known.has(n)))];
 test('the screens', async p => {
   await collect(p);
   await p.openPicker(); await collect(p, at.picker.ov); await p.tap(at.picker.back);
-  await p.tap(at.start.how); for (let i = 0; i < 8; i++) { await collect(p, at.tutorial.ov); if (i < 7) await p.tap(at.tutorial.next); } await p.tap(at.tutorial.done);
+  await p.tap(at.start.how); for (let i = 0; i < 8; i++) { await collect(p, at.tutorial.ov); for (const n of [...known]) if (n.startsWith('Hold to hear: ')) known.add('Hold to hear'); if (i < 7) await p.tap(at.tutorial.next); } await p.tap(at.tutorial.done);
   await tour(p, { hand: 'right', size: [852, 393] }, async () => { const s = await p.st(); note(s.command); note(words(s.info)); await collect(p, at.trainer.panel); });
   await collect(p);                                        // every other screen has been drawn at least once
 });
@@ -34,8 +34,14 @@ test('a drill that an upright phone cancels', { drill: 'bill' }, async p => {
   await p.onFrame(); await p.wait(400); await see(); check('the trainer says so', known.has('Cancelled. Start again') && known.has('Cancelled. New run'), [...known].filter(k => /^Cancelled/.test(k)));
 });
 test('downrange', async p => {
-  await p.start(); await p.setDownrange(); await p.wait(1500); await collect(p, at.trainer.panel); await p.page.focus(at.trainer.downrange); await p.page.keyboard.press('Enter'); await p.wait(48); await collect(p, at.trainer.panel);
-  check('the button for setting it again', known.has('Downrange set') && known.has('Set again'));
+  await p.start(); await p.setDownrange(); await p.wait(1500); await collect(p, at.trainer.panel); await p.tap(at.trainer.downrange); await collect(p, at.trainer.panel); await p.page.focus(at.trainer.downrange); await p.page.keyboard.press('Enter'); await p.wait(48); await collect(p, at.trainer.panel);
+  check('the button for setting it again', known.has('Downrange set') && known.has('Set again') && known.has('Hold it longer'));
+});
+test('Restore defaults', async p => {
+  await p.openAdvanced('restore'); await collect(p, at.advanced.ov); await p.tap(at.advanced.restore); await collect(p, at.advanced.ov); check('its answer', known.has('Defaults restored'));
+});
+test('the question of an iPhone', { motion: 'none', init: 'DeviceMotionEvent.requestPermission = () => new Promise(() => {});' }, async p => {
+  await p.click(at.start.go); await p.wait(400); await collect(p, at.motion.ov); check('the page behind it', known.has('Tap Allow'));
 });
 const denied = "DeviceMotionEvent.requestPermission = () => Promise.resolve('denied');";
 for (const [name, userAgent] of [['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1'], ['Android', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36']]) test(`no motion data on ${name}`, { motion: 'none', userAgent, init: denied }, async p => {
@@ -59,6 +65,10 @@ test('docs/CLASS_USE.md', async () => {
   check('it names many', names.length > 100 && known.size > 300, [names.length, known.size]);
   check('every name is on a screen', missing(names).length === 0, missing(names));
   check('a wrong name is found, bold or in capitals', missing(inGuide(guide.replace('**Restart**', '**Run it again**').replace('**SAFE TO MOVE**', 'SAFE TO WALK'))).join() === 'Run it again,SAFE TO WALK');
+});
+test('docs/PHONE_CHECK.md', async () => {
+  const steps = inGuide(fs.readFileSync(path.join(ROOT, 'docs', 'PHONE_CHECK.md'), 'utf8').replace(/`[^`]*`|WQ-\d+/g, '')).filter(n => !['Both', 'iPhone', 'Android', 'One'].includes(n));      // the column Phone
+  check('every name is on a screen', steps.length > 100 && missing(steps).length === 0, missing(steps));
 });
 test('the student card', async p => {
   await openAt(p, PUBLIC + 'card.html');
