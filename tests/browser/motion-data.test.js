@@ -223,7 +223,7 @@ test('the screen stays on after a slow answer to the question', { init: `${quest
   check('the phone has released it: the page asks again when it returns', await asked() === 'granted,granted', await asked());
 });
 test('while the phone asks', { motion: 'none', userAgent: IPHONE, init: question }, async p => {
-  const open = async () => { await p.click(at.start.go); await p.wait(400); return look(p); }, answer = async a => { await p.page.evaluate(a => window.answer(a), a); await p.page.waitForTimeout(50); await p.wait(100); return look(p); };
+  const open = async () => { await p.ready(); await p.click(at.start.go); await p.wait(400); return look(p); }, answer = async a => { await p.page.evaluate(a => window.answer(a), a); await p.page.waitForTimeout(50); await p.wait(100); return look(p); };
   let l = await open(); check('the page behind the question says Tap Allow', l.help && !l.s.running && l.title === 'Tap Allow' && /Tap Allow/.test(l.steps) && l.buttons === '' && await p.shown(at.motion.message), l);
   await p.tap(at.motion.back); l = await answer('granted'); check('Back: the answer that comes later starts nothing', l.s.screen === 'start' && !l.s.running, l);
   await open(); l = await answer('denied'); check('refused: the steps', l.title === 'Motion access is off', l); await p.tap(at.motion.back);

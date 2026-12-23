@@ -122,8 +122,8 @@ class PageBase {
     await this.page.mouse.click(...at);
   }
   async tap(sel, settleMs = 100) { await this.click(sel); await this.wait(settleMs); }
-  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js).
-  ready() { return this.page.evaluate(() => TT.tapGuarded() && __sim.until(() => !TT.tapGuarded(), null, 60)); }
+  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js). Release 0.18.1 has no such rule (release.test.js).
+  ready() { return this.page.evaluate(() => !!(window.TT && TT.tapGuarded && TT.tapGuarded()) && __sim.until(() => !TT.tapGuarded(), null, 60)); }
   async press1(sel) { await this.page.$eval(sel, e => e.click()); await this.wait(32); }  // for a control that is not on screen
   async set(sel, v) {
     await this.page.$eval(sel, (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, v);
