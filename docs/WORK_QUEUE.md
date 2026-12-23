@@ -49,14 +49,9 @@ updated: 2026-12-22
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
 | WQ-054 | Android Motion Setting Hint | No-motion banner: name the browser's Motion sensors setting on Android (D-123 c) | P2 | S | blocked:owner-machine | — | platform |
 | WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
-| WQ-066 | Test Harness | Share one fast test harness and split the suites | P1 | L | queued | — | hygiene |
-| WQ-067 | Engine Comparison Test | Compare engine changes with a frozen engine | P1 | M | queued | WQ-066 | hygiene |
-| WQ-085 | Grading Origin | Grade every shot from the start of the pull | P1 | S | queued | WQ-067 | alarm |
-| WQ-086 | Class Code Removal | Remove the class code from the page and describe the class method that works | P1 | M | queued | WQ-066 | drills |
-| WQ-068 | Release Identity | Give the page one release number and complete file sets | P1 | L | queued | WQ-066 | platform |
-| WQ-069 | Gated Release | Test before the public page changes, and describe the return | P2 | S | queued | WQ-066, WQ-068 | hygiene |
-| WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-066, WQ-068, WQ-086 | hygiene |
-| WQ-072 | Engine Split | Split the engine and give drills one interface | P1 | L | queued | WQ-067, WQ-068 | hygiene |
+| WQ-086 | Class Code Removal | Remove the class code from the page and describe the class method that works | P1 | M | queued | — | drills |
+| WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-086 | hygiene |
+| WQ-072 | Engine Split | Split the engine and give drills one interface | P1 | L | queued | — | hygiene |
 | WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | WQ-071, WQ-072 | ui |
 | WQ-074 | Pause and Drill List | Restart in 2 taps and change drill in 3 | P1 | L | queued | WQ-073 | ui |
 | WQ-075 | Home Screen | Fit the start screen on one screen | P1 | M | queued | WQ-071 | ui |
@@ -656,73 +651,11 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-066 Test Harness — Share one fast test harness and split the suites
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-067, WQ-068, WQ-069, WQ-071, WQ-086
-
-**Context.** Review R1 to R4: 82% of browser test time is drills in real time, one timing check fails at random, helpers are copied for each section, and Safari is not covered.
-
-**Scope.**
-- `tests/lib/` with page, touch, motion and wait helpers, a simulated clock (`page.clock`) and a local HTTP server. One file per subject, a runner with a name filter and parallel workers.
-- Move engine rules to Node tests. Keep real-time checks for sound timing, portrait hold and class beeps.
-- One WebKit file that opens every screen in both orientations.
-- CI: jobs per group, concurrency, timeout, artifacts.
-- Out of scope: changes to product code; edits to recordings.
-
-**Acceptance.**
-- Every old check maps to a new check or to a written reason for removal. `npm test` passes three times in a row. The wall time is recorded.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-067 Engine Comparison Test — Compare engine changes with a frozen engine
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** hygiene · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066 · **Blocks:** WQ-072, WQ-085
-
-**Context.** Review E6: `tests/replay.js` caught 6 of 23 deliberate engine faults.
-
-**Scope.**
-- `tests/differential.js`: the frozen engine as a fixture against the working copy over all recordings and seeded random sessions. Compare full events, path, final state, tallies and runs. Add targeted logs for the fault types that survive.
-- Out of scope: behavior changes.
-
-**Acceptance.**
-- Reinsert the 23 faults of the review (or equal ones): at least 21 are caught. The run takes under a minute.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-085 Grading Origin — Grade every shot from the start of the pull
-
-- **Status:** queued · **Priority:** P1 · **Size:** S · **Track:** alarm · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (D-152)
-- **Depends on:** WQ-067 · **Blocks:** —
-
-**Context.** D-152 (Ricky). Outside Transitions the aim origin is taken when the finger touches the trigger, so slow settling before the pull is graded Moved (review E9).
-
-**Scope.**
-- Use `retakeOrigin` for every drill and for Freestyle, not only for a def with `onTriggerFree`.
-- `VERSION`, changelog, and a list of the recordings whose grades change.
-- Out of scope: the alarms and the limits of the grades.
-
-**Acceptance.**
-- Engine tests: settle, wait, pull is Clean; movement during the pull is not. The comparison test shows grade and trace differences only.
-- *Owner-verifiable:* settle slowly on the trigger, then press straight: Clean.
-
-**Verification.** `npm test`; report counts and each recording whose outcome changes.
-
----
-
 ### WQ-086 Class Code Removal — Remove the class code from the page and describe the class method that works
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** drills · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (D-165)
-- **Depends on:** WQ-066 · **Blocks:** WQ-071
+- **Depends on:** — · **Blocks:** WQ-071
 
 **Context.** D-165 and D-154 (Ricky). In a real class the shared beeps varied too much across phones.
 
@@ -739,54 +672,11 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-068 Release Identity — Give the page one release number and complete file sets
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** platform · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066 · **Blocks:** WQ-069, WQ-071, WQ-072
-
-**Context.** Review P3, P4, P9, P12, E15, R6 and both verifier files: a page and an engine of different versions can load together, the worker has no timeout, and four pages shipped as Engine 0.18.1.
-
-**Scope.**
-- An app version apart from the engine `VERSION`; shown on the page and stored in recordings. Every asset link carries it.
-- `sw.js` at one fixed URL with its release number and file list inside; the set is installed whole and served from one cache; the page request falls back after about 2.5 s or on an error status.
-- Test the path from the installed `sw.js?v=0.18.1` worker. A cached page must not pin a phone to an old release.
-- Register at load. A message with a reload button when a script does not load.
-- Out of scope: a push to `release`.
-
-**Acceptance.**
-- Node test: links, list, version and files agree. Browser tests: old worker to new release, offline, stalled server, 503, mixed versions refused.
-- *Owner-verifiable:* Both phones: the first release after this item arrives within two loads.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-069 Gated Release — Test before the public page changes, and describe the return
-
-- **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** hygiene · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066, WQ-068 · **Blocks:** —
-
-**Context.** Review R5: the public page changed while the tests for the same commit failed.
-
-**Scope.**
-- A manually started workflow that runs all suites and then moves `release` and sets the tag, with an input that confirms the phone check. `docs/RELEASE.md` with release and return steps.
-- Out of scope: the Pages source setting; running the workflow.
-
-**Acceptance.**
-- The workflow file is valid and its steps are documented. Whether a workflow push starts a Pages build is stated with its source.
-- *Owner-verifiable:* Run it for the first release.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-071 Page Split — Move the page into css/ and js/ files
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-066, WQ-068, WQ-086 · **Blocks:** WQ-073, WQ-075, WQ-076, WQ-079
+- **Depends on:** WQ-086 · **Blocks:** WQ-073, WQ-075, WQ-076, WQ-079
 
 **Context.** D-148 (Ricky), I-13, review P8: 1,782 lines in one file.
 
@@ -806,7 +696,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-067, WQ-068 · **Blocks:** WQ-073
+- **Depends on:** — · **Blocks:** WQ-073
 
 **Context.** D-148 (Ricky), review E7, E8, E14: drill behavior is spread over nine core functions.
 
@@ -833,6 +723,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 **Scope.**
 - One pure function from engine state and drill step to command, icon and tone, with a Node test for every row of image 52.
 - Slide command, frame and trigger pictures, notices for two fingers, sound and motion, Set downrange with hold to set again, shot dial after a Freestyle shot. Mirror for the left hand. Zones do not move.
+- Engine rule of D-153: a drill completes only after an active 180 alarm has cleared (replaces that part of D-104). Bump `VERSION`, state the difference in the comparison test, add a changelog line.
 - Out of scope: Pause contents (WQ-074).
 
 **Acceptance.**
@@ -951,6 +842,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 **Scope.**
 - Student settings and Advanced; no decision numbers in the text; question before Restore defaults; the recorder under Advanced.
+- Correct the portrait width: `#axisMode` makes Settings 7 px too wide at 390 px. Then remove the `wide` argument in `tests/webkit/layout.test.js`.
 - Out of scope: default values.
 
 **Acceptance.**

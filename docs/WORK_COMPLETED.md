@@ -35,6 +35,96 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-069 Gated Release — Test before the public page changes, and describe the return
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 2
+- **Commits / PR:** 2165d4f (on `main`, not on `release`)
+
+**What was done.** `.github/workflows/release.yml` starts by hand, runs all tests on the commit, then moves `release` and sets the tag in one step. `docs/RELEASE.md` describes the release and the return (D-162).
+
+**Why.** The public page could change without a test.
+
+**Deviations.** The workflow has never run on GitHub; the first release is its first run.
+
+**Verification.** `npm test` on 25845a7, three times in a row: 1367 checks in 26 files passed. Not run on a phone.
+
+**Follow-ups.** First real run at the release of 1.0.0.
+
+---
+
+### WQ-068 Release Identity — Give the page one release number and complete file sets
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 2
+- **Commits / PR:** 8cc8f6f, f56bd1d, c5daf17, 17bb830, 09dcda7, 25845a7 (on `main`, not on `release`)
+
+**What was done.** The page has one release number (1.0.0), `scripts/stamp.js` writes the file list and checksums, and `sw.js` has a fixed address and installs a whole set or nothing. A load check keeps **Start** off until the page is complete (D-160, D-161, D-164).
+
+**Why.** A phone could run a page and an engine of different releases.
+
+**Deviations.** A phone on 0.18.1 that opened the page less than 10 minutes before a release can still get the old page once. The phone half moves to WQ-084.
+
+**Verification.** `npm test` on 25845a7, three times in a row: 1367 checks in 26 files passed. Not run on a phone.
+
+**Follow-ups.** WQ-084.
+
+---
+
+### WQ-085 Grading Origin — Grade every shot from the start of the pull
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 2
+- **Commits / PR:** d850582, 7bcb74b, b8643b6 (on `main`, not on `release`)
+
+**What was done.** Every shot is graded from the start of the pull (engine 0.20.0). The grading origin is the aim 150 ms before the pull passes 15% of its travel (D-158, D-163).
+
+**Why.** D-152 (Ricky): slow settling on the trigger must not enter the grade.
+
+**Deviations.** The first version graded a slapped press as Clean; the review found it and D-163 corrects it. Shots 4 and 6 of the deliberate iPhone jerks are now Clean. The phone half moves to WQ-084.
+
+**Verification.** `npm test` on 25845a7, three times in a row: 1367 checks in 26 files passed. Not run on a phone.
+
+**Follow-ups.** Ricky to confirm D-158 and D-163. WQ-084.
+
+---
+
+### WQ-067 Engine Comparison Test — Compare engine changes with a frozen engine
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 2
+- **Commits / PR:** c787a7a, 828d842 (on `main`, not on `release`)
+
+**What was done.** `tests/differential.js` compares `engine.js` with a frozen engine on 168 logs, and every intended difference must be stated. The frozen engine is 0.20.0.
+
+**Why.** The engine split must be shown to change nothing.
+
+**Deviations.** None. 23 of 23 planted faults are caught.
+
+**Verification.** `npm test` on 25845a7, three times in a row: 1367 checks in 26 files passed. Not run on a phone.
+
+**Follow-ups.** WQ-072 uses it.
+
+---
+
+### WQ-066 Test Harness — Share one fast test harness and split the suites
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 2
+- **Commits / PR:** e3c5cdf, 6b704a2, b466ed9 (on `main`, not on `release`)
+
+**What was done.** `tests/run.js` runs 26 small files in parallel with shared helpers in `tests/lib/` and a simulated clock. `tests/smoke.js` and `tests/roundtrip.js` are removed; every old check is mapped in `docs/review-2026-12-22/test-mapping.md`. WebKit and real-clock groups are new.
+
+**Why.** The old browser suites took about 12 minutes and failed at random on a busy computer.
+
+**Deviations.** WebKit covers layout, script load, storage and a drill by mouse only; touch, sound and sensors in Safari stay with the phone check. Settings is 7 px too wide in portrait at 390 px (`#axisMode`); WQ-079 corrects it and removes the `wide` argument in `tests/webkit/layout.test.js`.
+
+**Verification.** `npm test` on 25845a7, three times in a row: 1367 checks in 26 files passed. Not run on a phone.
+
+**Follow-ups.** WQ-079, WQ-084.
+
+---
+
 ### WQ-081 Class Link — Set drill, code and sensitivity from a link
 
 - **Closed:** 2026-12-22 · **Outcome:** closed-wontdo
