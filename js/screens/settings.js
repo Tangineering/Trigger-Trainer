@@ -3,7 +3,7 @@
 'use strict';
 const { $, onTap, now, sizeCanvas, go, home, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
   setShotFlash, clearSaved, Snd, bindTestSound, updateRecUi, DRILLS, startRecording, saveRecording, stopRecording,
-  bindMotion, axisMismatch, layout, renderStats, drawTarget, start } = TT;
+  bindMotion, axisMismatch, layout, start } = TT;
 
 // Keep copies of the same setting (e.g. Volume on the start screen and in Settings) in step.
 function syncSliders(k) {
@@ -51,19 +51,19 @@ function buildSettings() {
 let axisZero = { h: 0, v: 0 };
 function bindSettings() {
   bindTestSound($('testSoundSettings'));
-  onTap($('gear'), openSettings);
+  onTap($('pauseBtn'), openSettings);
   onTap($('doneBtn'), resume);
   $('hand').addEventListener('change', e => { S.hand = e.target.value; save(); layout(); });
   $('sensitivity').addEventListener('change', e => applySensitivity(e.target.value));
   $('axisMode').addEventListener('change', e => { S.axisMode = e.target.value; save(); });
-  ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); renderStats(); }));
+  ['flipH', 'flipV', 'rule180'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.checked; save(); }));
   $('debugChk').addEventListener('change', e => { S.debug = e.target.checked; save(); layout(); });
   $('shotFlashChk').addEventListener('change', e => setShotFlash(e.target.checked));
   onTap($('axisZero'), () => { axisZero = { h: TT.engine.view().aimH, v: TT.engine.view().aimV }; });
-  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; renderStats(); drawTarget(TT.engine.view()); });
+  onTap($('resetStats'), () => { TT.engine.resetStats(); TT.sessionT0 = TT.running ? now() : 0; });
   onTap($('resetDefaults'), () => {
     Object.assign(S, TDT.DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
-    buildSettings(); Snd.setVolume(S.volume); layout(); renderStats();
+    buildSettings(); Snd.setVolume(S.volume); layout();
   });
 
   $('recLabel').innerHTML = DRILLS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');

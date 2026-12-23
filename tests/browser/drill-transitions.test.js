@@ -1,6 +1,6 @@
-// Transitions on the page: ten shots in five pairs, the drill line, the results. Rules of the window: tests/engine/drills.test.js.
+// Transitions on the page: ten shots in five pairs, the command, the results. Rules of the window: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
-const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', BEST = 'Best clean total this session', FIRST = 'Transitions · finger on the frame, wait for the beep';
+const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', BEST = 'Best clean total this session', FIRST = 'FINGER ON THE FRAME | 5 Transitions, 10 shots';
 
 // Ten shots with the finger kept on the trigger and a fast 40 deg swing after each pair.
 async function tenShots(p, each) {
@@ -14,18 +14,18 @@ async function tenShots(p, each) {
 
 test('two runs', { drill: 'transitions' }, async p => {
   await p.start(); await p.observe(); let d = await p.st();
-  check(`after Start the run is in standby: no shots, window closed, line "${FIRST}"`, d.drill.id === 'transitions' && d.drill.phase === 'standby' && d.drill.shots === 0 && !d.drill.freeOnTrigger && d.drillRuns === 0 && await p.drillLine() === FIRST, d.drill);
+  check(`after Start the run is in standby: no shots, window closed, "${FIRST}"`, d.drill.id === 'transitions' && d.drill.phase === 'standby' && d.drill.shots === 0 && !d.drill.freeOnTrigger && d.drillRuns === 0 && await p.sign() === FIRST, d.drill);
   await p.onFrame(1); d = await p.live(); let o = await p.seen(); const g = o.at('beep') - o.at('rest');
   check('the beep came 2000-5000 ms (+ one frame) after the finger came onto the frame', g >= 2000 - FRAME_MS && g <= 5000 + FRAME_MS, g);
-  check('at the beep the line says "Go — two at the first target", live, no shots, window closed', d.drill.phase === 'live' && d.drill.shots === 0 && !d.drill.freeOnTrigger && await p.drillLine() === 'Go — two at the first target', await p.drillLine());
+  check('at the beep: RAISE, FIRE TWO, live, no shots, window closed', d.drill.phase === 'live' && d.drill.shots === 0 && !d.drill.freeOnTrigger && await p.sign() === 'RAISE, FIRE TWO | 0 of 10 shots, Pair 1 of 5', await p.sign());
   const looks = [];
   await tenShots(p, async (n, swung) => {
-    const s = await p.st(), want = n % 2 ? `Target ${(n + 1) / 2} · fire again` : 'Next target · finger may stay on the trigger';
-    if (n < 10) looks.push([n, !!swung, s.drill.shots === n && s.drill.freeOnTrigger && !s.alarmActive && await p.drillLine() === want]);
+    const s = await p.st(), want = `${n % 2 ? 'PRESS AGAIN' : 'NEXT TARGET'} | ${n} of 10 shots, Pair ${Math.floor(n / 2) + 1} of 5`;
+    if (n < 10) looks.push([n, !!swung, s.drill.shots === n && s.drill.freeOnTrigger && !s.alarmActive && await p.sign() === want]);
   });
-  check('shots 1-9: each drill line matches (Target n · fire again after an odd shot, Next target after an even one), the window stays open, and the four swings raise no alarm', looks.length === 13 && looks.every(l => l[2]), looks);
+  check('shots 1-9: PRESS AGAIN after an odd shot, NEXT TARGET after an even one, the window stays open, and the four swings raise no alarm', looks.length === 13 && looks.every(l => l[2]), looks);
   d = await p.st(); o = await p.seen();
-  check('after shot 10 the phase is finishing, the window is closed, no alarm, line "Finger back on the frame", no results yet', d.drill.phase === 'finishing' && d.drill.shots === 10 && !d.drill.freeOnTrigger && !d.alarmActive && !d.drillResOpen && await p.drillLine() === 'Finger back on the frame', d.drill);
+  check('after shot 10 the phase is finishing, the window is closed, no alarm, FINGER ON THE FRAME, no results yet', d.drill.phase === 'finishing' && d.drill.shots === 10 && !d.drill.freeOnTrigger && !d.alarmActive && !d.drillResOpen && await p.sign() === 'FINGER ON THE FRAME | 10 of 10 shots, Pair 5 of 5', d.drill);
   check('over the whole run the observer saw the window open, and no alarm on any frame', o.freeFrames > 100 && o.alarmFrames === 0, [o.freeFrames, o.alarmFrames]);
   await p.onFrame(4); d = await p.st(); o = await p.seen();
   const rows = await p.rows(), res = d.drill.result, n = o.all('shot').map(e => e.n), nums = k => rows.of(k).replace(/ s$/, '').split(' · ').map(Number);
@@ -40,8 +40,8 @@ test('two runs', { drill: 'transitions' }, async p => {
   const grades = rows.of('Shots').split(' · ');
   check('the Shots row lists ten grades (no "alarm"), and the clean run has no early shot, no alarm, and is not withAlarm', grades.length === 10 && grades.every(g => g && g !== 'alarm') && res.early === 0 && res.alarms === 0 && !res.withAlarm && res.shots.length === 10 && res.splits.length === 9, rows);
   check('Best clean total this session equals this run (the first clean run)', rows.of(BEST) === secs(res.total), rows);
-  const known = [FIRST, 'Go — two at the first target', ...[1, 2, 3, 4, 5].map(t => `Target ${t} · fire again`), 'Next target · finger may stay on the trigger', 'Finger back on the frame'];
-  check('the drill line showed every text of D-112 k and no other', known.every(x => o.lines.includes(x)) && o.lines.every(x => known.includes(x) || x === 'Done'), o.lines);
+  const known = ['WAIT FOR THE BEEP', 'RAISE, FIRE TWO', 'PRESS STRAIGHT BACK', ...Array(4).fill(['PRESS AGAIN', 'NEXT TARGET']).flat(), 'PRESS AGAIN', 'FINGER ON THE FRAME'];
+  check('the commands of the whole run, in order', o.signs.slice(0, known.length).join() === known.join(), o.signs);
   for (const to of ['landscape', 'portrait']) {
     await p.turnPhone(to); const r = [await p.reach(at.results.again), await p.reach(at.results.change)], width = p.page.viewportSize().width;
     const cells = await p.page.$$eval(at.results.cells, (els, w) => els.every(e => { const b = e.getBoundingClientRect(); return b.right <= w + 0.5 && b.left >= -0.5; }), width);
@@ -51,7 +51,7 @@ test('two runs', { drill: 'transitions' }, async p => {
   await p.turnPhone('landscape');
 
   await p.again(); d = await p.st();
-  check('Again hides the results and starts a new run in standby; the run count stays 1', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drillRuns === 1 && d.running && await p.drillLine() === FIRST, d.drill);
+  check('Again hides the results and starts a new run in standby; the run count stays 1', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drillRuns === 1 && d.running && await p.sign() === FIRST, d.drill);
   await p.onFrame(1); await p.live(); await tenShots(p); await p.wait(800); await p.turn(1, 40); d = await p.st();
   check('after shot 10 the same fast 40 deg swing with the finger still on the trigger alarms (move)', d.alarmActive && d.alarmReason === 'move' && d.violations === 1 && d.drill.phase === 'finishing', d);
   await p.onFrame(5); d = await p.st(); const rows2 = await p.rows(), res2 = d.drill.result;
@@ -71,7 +71,7 @@ test('cancel with the window open', { drill: 'transitions' }, async p => {
   check('the finger back on the frame clears that alarm (the run stays live)', !d.alarmActive && d.onRest && d.drill.phase === 'live', d);
   await p.onTrigger(); await p.pullAndReset(); d = await p.st(); const open = d.drill.freeOnTrigger;
   await p.liftAll(); await p.openSettings(); d = await p.st();
-  check('gear in a live run cancels it: paused, standby, no shots, no result, no run counted, results not open, window closed', open && d.paused && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.result === null && d.drillRuns === 0 && !d.drillResOpen && !d.drill.freeOnTrigger, d);
+  check('Pause in a live run cancels it: paused, standby, no shots, no result, no run counted, results not open, window closed', open && d.paused && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.result === null && d.drillRuns === 0 && !d.drillResOpen && !d.drill.freeOnTrigger, d);
   await p.resume();
-  check('after Resume the window is closed and the line says Cancelled and to restart', !(await p.st()).drill.freeOnTrigger && /^Cancelled/.test(await p.drillLine()) && /restart/i.test(await p.drillLine()), await p.drillLine());
+  check('after Resume the window is closed and the text says Cancelled. Start again.', !(await p.st()).drill.freeOnTrigger && /Cancelled. Start again.$/.test(await p.sign()), await p.sign());
 });

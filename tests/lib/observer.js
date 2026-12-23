@@ -1,12 +1,12 @@
 // Runs inside the page: notes, from the page's own frames, when each thing was first shown. The times are taken from
 // performance.now() in that frame and not from the engine, so they check the engine's figures independently.
 // Events: beep {rep}, shot {rep, i}, cue {rep} (a finished repetition), rest (finger comes onto the frame), alarm {reason},
-// res (results open). `lines` holds every text of the drill line; the counters are numbers of frames.
+// res (results open). `signs` holds every command of the trainer in turn; the counters are numbers of frames.
 module.exports = function observe() {
-  const o = window.__seen = { ev: [], lines: [], freeFrames: 0, freeAlarmFrames: 0, alarmFrames: 0 };
+  const o = window.__seen = { ev: [], signs: [], freeFrames: 0, freeAlarmFrames: 0, alarmFrames: 0 };
   if (window.__observing) return;
   window.__observing = true;
-  let phase = null, rep = 0, done = 0, shots = 0, rest = false, res = false, alarm = false, line = null;
+  let phase = null, rep = 0, done = 0, shots = 0, rest = false, res = false, alarm = false, sign = null;
   const frame = () => {
     const s = window.__tdt(), n = performance.now(), o = window.__seen, d = s.drill;
     if (d) {
@@ -23,8 +23,7 @@ module.exports = function observe() {
     if (s.onRest && !rest) o.ev.push({ k: 'rest', n });
     if (s.drillResOpen && !res) o.ev.push({ k: 'res', n });
     alarm = s.alarmActive; rest = s.onRest; res = s.drillResOpen;
-    const l = document.getElementById('drillLine').textContent;
-    if (l !== line) { o.lines.push(l); line = l; }
+    if (s.command !== sign) { sign = s.command; o.signs.push(sign); }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

@@ -32,7 +32,7 @@ function showSummary() {
   go('summary');
   const n = TT.engine.view().shots.length;
   sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
-  drawTarget(TT.engine.view(), $('sumTarget'), Infinity, false);
+  drawTarget(TT.engine.view(), $('sumTarget'));
   const plotted = TT.engine.view().shots.filter(x => x.motion).length;
   $('sumPlotNote').textContent = !n ? 'No shots yet' : plotted < n ? `${plotted} of the last ${n} shots; the others were not measured` : m.shots > n ? `Last ${n} of ${m.shots} shots` : 'All shots';
 }
@@ -46,7 +46,6 @@ function bindSummary() {
   onTap($('sumNew'), () => {
     leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
     newEngine(); TT.sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
-    drawTarget(TT.engine.view());
   });
 }
 

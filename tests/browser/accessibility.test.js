@@ -49,8 +49,8 @@ test('ARIA', async p => {
   const attr = (sel, a) => p.page.$eval(sel, (e, a) => e.getAttribute(a), a);
   for (const name of at.OVERLAYS) check(`the ${name} screen is a labelled modal dialog`, await p.page.$eval(at[name].ov, e => {
     const l = document.getElementById(e.getAttribute('aria-labelledby')); return e.getAttribute('role') === 'dialog' && e.getAttribute('aria-modal') === 'true' && !!l && l.textContent.trim().length > 0; }));
-  check('the status pill and #drillLine are polite live regions', await attr(at.trainer.status, 'aria-live') === 'polite' && await attr(at.trainer.drillLine, 'aria-live') === 'polite');
-  check('the REC pill, the gear and Set downrange carry an aria-label', !!(await attr(at.trainer.rec, 'aria-label')) && !!(await attr(at.trainer.settings, 'aria-label')) && /^Set downrange/.test(await attr(at.trainer.downrange, 'aria-label') || ''));
+  check('the command is a polite live region, and its icon is hidden from a screen reader', await attr(at.trainer.region, 'aria-live') === 'polite' && await attr(at.trainer.region, 'role') === 'status' && await attr(at.trainer.region + ' svg', 'aria-hidden') === 'true');
+  check('REC and Set downrange carry an aria-label, Pause has its word', !!(await attr(at.trainer.rec, 'aria-label')) && (await p.text(at.trainer.pause)).trim() === 'Pause' && /^Set downrange/.test(await attr(at.trainer.downrange, 'aria-label') || ''));
   check('user-scalable=no is kept (D-130)', /user-scalable=no/.test(await attr('meta[name=viewport]', 'content')));
 });
 
@@ -60,12 +60,12 @@ test('contrast', async p => {                              // WCAG relative lumi
     const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
     const ratio = (a, b) => { const x = lum(a), y = lum(b); return +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2); };
     const own = e => { const s = getComputedStyle(e); return ratio(s.color, s.backgroundColor); };
-    const st = q(at.status), keep = st.className;
-    for (const k of ['', 'safe', 'warn', 'bad', 'trig']) { st.className = 'pill ' + k; out['pill.' + (k || 'plain')] = own(st); }
-    st.className = keep; out.rec = own(q(at.rec));
+    const st = q(at.stage), keep = st.dataset.tone, slide = document.querySelector('.slide');
+    for (const k of ['steel', 'safe', 'hold', 'bad', 'trig']) { st.dataset.tone = k; slide.style.transition = 'none'; out['command/' + k] = ratio(getComputedStyle(q(at.region)).color, getComputedStyle(slide).backgroundColor); }
+    st.dataset.tone = keep; out.rec = own(q(at.rec));
     const tip = getComputedStyle(q(at.tip)).color; out['tip/start'] = ratio(tip, getComputedStyle(q(at.ov)).backgroundColor);
     for (const v of ['--bg', '--panel']) { probe.style.color = `var(${v})`; out['tip/' + v] = ratio(tip, getComputedStyle(probe).color); }
     return out;
-  }, { status: at.trainer.status, rec: at.trainer.rec, tip: at.start.tip, ov: at.start.ov });
-  check('status pill texts, the REC pill and .tip are at least 4.5:1', Object.values(c).length === 9 && Object.values(c).every(v => v >= 4.5), c);
+  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: at.start.tip, ov: at.start.ov });
+  check('the command in each tone, REC and .tip are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 9 && Object.values(c).every(v => v >= 4.5), c);
 });

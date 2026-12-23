@@ -8,16 +8,16 @@ test('a training session', async p => {
   await p.start(); let s = await p.st();
   check('starts unarmed', !s.armed && s.running && !s.paused, s);
   await p.onFrame(5); s = await p.st();
-  check('finger on frame arms and is safe', s.armed && s.onRest && await p.text(at.trainer.status) === 'SAFE', s);
+  check('finger on frame arms and is safe', s.armed && s.onRest && s.command === 'SAFE TO MOVE', s);
   await p.wobble(80); s = await p.st();
   check('moving with finger on frame: no alarm', !s.alarmActive, s);
   await p.offFrame(); await p.wobble(80); s = await p.st();
-  check('finger off, phone moving: alarm, on screen and as sound', s.alarmActive && s.violations === 1 && s.alarmSound === 'move' && /ALARM/.test(await p.text(at.trainer.status)), s);
+  check('finger off, phone moving: alarm, on screen and as sound', s.alarmActive && s.violations === 1 && s.alarmSound === 'move' && s.tone === 'bad' && s.command === 'FINGER ON THE FRAME' && await p.text(at.trainer.command) === s.command, s);
   await p.onFrame(); s = await p.st();
   check('finger back on frame clears alarm', s.onRest && !s.alarmActive && s.alarmSound === null, s);
 
-  await p.offFrame(); await p.press(); s = await p.st();
-  check('full pull while still fires a clean shot', s.shots === 1 && s.lastGrade === 'Clean' && /Clean/.test(await p.text(at.trainer.lastShot)), s);
+  await p.offFrame(); await p.press(); await p.wait(300); s = await p.st();
+  check('full pull while still fires a clean shot', s.shots === 1 && s.lastGrade === 'Clean' && s.info.word === 'Clean' && /^Clean/.test(await p.text(at.trainer.info)) && await p.shown(at.trainer.dial), s);
   await p.onTrigger(); await p.pull(30); await p.motion(-15, 0, 6); await p.pull(75); s = await p.st();
   check('drift graded as moved', s.shots === 2 && s.lastGrade === 'Moved', s);
   await p.still(40); await p.wobble(80); await p.pull(0); await p.pull(70); s = await p.st();
@@ -25,11 +25,12 @@ test('a training session', async p => {
   // A second finger beside the frame finger does not count (D-115): the browser's touch list carries both.
   await p.onFrame(); await p.touch('touchStart', [FRAME, TRIGGER]); await p.still(3); await p.touch('touchMove', [FRAME, pulled(70)]); await p.still(3); s = await p.st();
   check('a second finger on the trigger while the frame finger controls: no trigger contact, no shot, safe', s.trig === null && s.shots === 3 && s.onRest && !s.alarmActive && s.ignored === 1, s);
-  await p.onFrame();
+  await p.onFrame(); await p.wait(300); check('for 4 s after a shot the dial has the place of Set downrange', !(await p.shown(at.trainer.downrange)) && await p.shown(at.trainer.dial));
+  await p.wait(4000);
 
   await p.setDownrange(); s = await p.st();
   check('Set downrange turns the 180 check on', s.refSet && s.dev180 < 2, s);
-  check('the button now reads Reset downrange', await p.text(at.trainer.downrange) === 'Reset downrange');
+  check('the button now reads Downrange set', await p.text(at.trainer.downrange) === 'Downrange setHold to set again');
   await p.swing(-120, s => s.dev180 > 95); s = await p.st();
   check('swing past 90° with finger on the frame: 180 alarm', s.alarmActive && s.alarmReason === '180' && s.breaks180 === 1 && s.alarmSound === '180', s);
   await p.swing(120, s => s.dev180 < 30); await p.still(5); s = await p.st();
@@ -49,7 +50,7 @@ test('a training session', async p => {
 
 for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {     // drawn and touch-sensitive at the same place (D-71, D-72, D-87)
   await p.start(); await p.set(at.settings.hand, hand); await p.wait(32);
-  const box = sel => p.page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const box = sel => p.page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   const tr = await box(at.trainer.trigger), fr = await box(at.trainer.frame), guard = await box(at.trainer.guard), left = hand === 'left';
   const z = zoneFor('trigger', W), ex = (left ? 1 - z.x - z.w / 2 : z.x + z.w / 2) * W;
   check(`trigger drawn ${K.TRIGGER_FWD_PX} px toward the muzzle`, Math.abs(tr.x - ex) < 0.5, { tr, ex });
@@ -62,12 +63,17 @@ for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {
   const sx = left ? guard.l + 10 : guard.r - 10, old = 0.50 * W + K.TRIGGER_FWD_PX;
   s = await put(sx, tr.t + 20, 3);
   check("touch 10 px behind the guard's front edge engages the trigger (trigOn)", !!s.trig && !s.alarmActive && (left ? sx < W - old : sx > old), { s, sx });
-  for (const [w, h] of [[852, 393], [667, 375]]) {
+  for (const [w, h] of [[852, 340], [667, 331]]) {
     await p.liftAll(); await p.turnPhone([w, h]);
-    const blade = await box(at.trainer.blade), label = await box(at.trainer.triggerLabel), g = await box(at.trainer.guard);
-    const face = left ? blade.l : blade.r, inner = left ? g.l + 7 : g.r - 7, lo = Math.min(face, inner), hi = Math.max(face, inner);
-    check(`${w}×${h}: TRIGGER label centred between the blade face and the guard bar, touching neither`, label.l > lo && label.r < hi && Math.abs(label.x - (lo + hi) / 2) <= 1, { blade, label, g });
+    const blade = await box(at.trainer.blade), g = await box(at.trainer.guard), zone = await box(at.trainer.trigger);
+    check(`${w}×${h}: the blade stands inside the guard and inside the touch zone; the guard ends where the zone ends`, blade.l > g.l + 7 && blade.r < g.r - 7 && blade.l > zone.l && blade.r < zone.r && blade.t >= zone.t && Math.abs(left ? g.l - zone.l : g.r - zone.r) < 4, { blade, zone, g });
   }
+  await p.turnPhone([W, H]); await p.onFrame(); s = await p.st();                        // the blade shows the pull, and the dashes where the shot breaks
+  const tx = left ? W - (z.x + z.w / 2) * W : (z.x + z.w / 2) * W, back = left ? 1 : -1, ty = tr.y;
+  await p.liftAll(); await p.touch('touchStart', [[tx, ty, 2]]); await p.still(3); const rest = await box(at.trainer.blade);
+  await p.touch('touchMove', [[tx + back * 59, ty, 2]]); await p.still(3); const near = await box(at.trainer.blade), mark = await box(at.trainer.breakMark), one = await p.st();
+  await p.touch('touchMove', [[tx + back * 61, ty, 2]]); await p.still(3); s = await p.st();
+  check('the blade follows the finger to the dashes, and there the shot breaks', Math.abs(near.x - rest.x - back * 59) < 0.6 && Math.abs(near.x - mark.x) < 1.5 && one.shots === 0 && s.shots === 1, { rest, near, mark });
 });
 
 test('debug readout', { settings: { debug: true }, init: () => Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => false }) }, async p => {
@@ -79,17 +85,50 @@ test('debug readout', { settings: { debug: true }, init: () => Object.defineProp
 test('next student', async p => {                         // New session: what the next student must not inherit (WQ-065)
   await p.start(); await p.setDownrange(); await p.onFrame(); await p.offFrame(); await p.press();
   await p.finish(); await p.tap(at.summary.newSession); let s = await p.st();
-  check('New session clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && await p.text(at.trainer.lastShot) === '', s);
+  check('New session clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
   await p.motion(150, 0, 60);
   await p.start(); await p.onFrame(12); s = await p.st();
-  check('next student, phone turned far away: no 180 alarm, the button reads Set downrange', s.armed && !s.alarmActive && s.breaks180 === 0 && await p.text(at.trainer.downrange) === 'Set downrange', s);
+  check('next student, phone turned far away: no 180 alarm, the button reads Set downrange', s.armed && !s.alarmActive && s.breaks180 === 0 && await p.text(at.trainer.downrange) === 'Set downrange' && !(await p.shown(at.trainer.dial)), s);
 });
 
 test('laptop demo', async p => {
   await p.start();
   await p.page.mouse.move(FRAME[0], FRAME[1]); await p.page.mouse.down(); await p.wait(150);
-  const on = await p.st(), g = await (await p.page.$(at.trainer.settings)).boundingBox();
+  const on = await p.st(), g = await (await p.page.$(at.trainer.pause)).boundingBox();
   await p.page.mouse.move(g.x + g.width / 2, g.y + g.height / 2, { steps: 1 }); await p.page.mouse.up(); await p.wait(150);
   const off = await p.st();
-  check('a mouse button released over the gear leaves no finger on the frame', on.onRest && !off.onRest && !off.restContact && !(await p.shown(at.settings.ov)), [on.onRest, off]);
+  check('a mouse button released over Pause leaves no finger on the frame', on.onRest && !off.onRest && !off.restContact && !(await p.shown(at.settings.ov)), [on.onRest, off]);
+});
+
+// One button (D-151): a tap sets downrange, a hold of 0.7 s sets it again, and a short tap then says so.
+test('Set downrange', async p => {
+  const label = () => p.text(at.trainer.downrange), b = async () => { const r = await (await p.page.$(at.trainer.downrange)).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  await p.start(); await p.setDownrange(); await p.onFrame(); await p.motion(60, 0, 40); let s = await p.st(); const turned = s.dev180;
+  await p.liftAll(); await p.page.touchscreen.tap(...await b()); await p.wait(48); s = await p.st();
+  check('a tap on Downrange set changes nothing and says Hold it longer', turned > 15 && Math.abs(s.dev180 - turned) < 1 && await label() === 'Hold it longer', [s.dev180, turned, await label()]);
+  await p.wait(1400); check('... for 1.3 s', await label() === 'Downrange setHold to set again', await label());
+  await p.touch('touchStart', [[...await b(), 7]]); await p.wait(640); s = await p.st();
+  check('held for 0.64 s: not yet, and the button fills', Math.abs(s.dev180 - turned) < 1 && await p.page.$eval(at.trainer.downrange, e => e.classList.contains('holding')), s.dev180);
+  await p.wait(100); s = await p.st(); check('held for 0.7 s: set again, before the finger lifts', s.dev180 < 1 && s.refSet && await label() === 'Set again', [s.dev180, await label()]);
+  await p.liftAll(); await p.wait(100); check('the lift is not a tap', await label() === 'Set again', await label());
+  await p.onFrame(); await p.motion(60, 0, 40); await p.liftAll(); const [x, y] = await b(); await p.page.mouse.move(x, y); await p.page.mouse.down(); await p.wait(750); await p.page.mouse.up(); await p.wait(50);
+  check('the mouse can hold too', (await p.st()).dev180 < 1, (await p.st()).dev180);
+  await p.onFrame(); await p.motion(60, 0, 40); await p.page.focus(at.trainer.downrange); await p.page.keyboard.press('Enter'); await p.wait(50);
+  check('a keyboard and a screen reader set it again with one press, because they cannot hold', (await p.st()).dev180 < 1);
+  await p.wait(1400); await p.liftAll(); await p.sensor('none'); await p.wait(300); await p.touch('touchStart', [[...await b(), 7]]); await p.wait(750); s = await p.st();
+  check('without fresh motion data it is refused, and says why', await label() === 'No motion data', await label());
+  await p.liftAll();
+});
+
+test('a command stays long enough to read', async p => {
+  await p.start(); await p.onFrame(30); const shows = () => p.text(at.trainer.command);
+  check('SAFE TO MOVE on the frame, with a check mark and a green slide', await shows() === 'SAFE TO MOVE' && await p.page.$eval(at.trainer.stage, e => e.dataset.tone) === 'safe');
+  await p.offFrame(6); check('green goes at once', await shows() === 'HOLD STILL');
+  await p.onTrigger(2); check('the next command waits', await shows() === 'HOLD STILL' && (await p.st()).command === 'PRESS STRAIGHT BACK', await shows());
+  await p.wait(300); check('... for 0.3 s after the one before', await shows() === 'PRESS STRAIGHT BACK');
+  await p.offFrame(20); await p.wobble(80, 12); let s = await p.st(); const alarm = s.alarmActive;
+  check('an alarm shows in the frame in which it sounds', !alarm || await shows() === 'FINGER ON THE FRAME');
+  await p.wobble(80); s = await p.st();
+  check('it is read out at once; the other commands wait for a pause of the screen reader', s.alarmActive && await p.page.$eval(at.trainer.region, e => e.getAttribute('aria-live')) === 'assertive');
+  await p.onFrame(30); check('... and then polite again', await shows() === 'SAFE TO MOVE' && await p.page.$eval(at.trainer.region, e => e.getAttribute('aria-live')) === 'polite');
 });

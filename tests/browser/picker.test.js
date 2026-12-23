@@ -34,7 +34,7 @@ test('choice', async p => {
   let s = await p.st();
   check('Cancel closes the picker, stores nothing and keeps Freestyle', !s.pickerOpen && await drill() === null && /Freestyle/.test(await button()) && s.drillSel === 'freestyle', s);
   await p.start(); await p.onFrame(5); s = await p.st();
-  check('Freestyle run: drill is null, the drill line is empty and the page still arms', s.drill === null && s.armed && await p.drillLine() === '', s);
+  check('Freestyle run: drill is null, the trainer names Freestyle and still arms', s.drill === null && s.armed && / \| 1 Freestyle$/.test(await p.sign()), s);
   await p.reload(); await p.openPicker();
   check('reopening the picker after a reload highlights Freestyle', await p.highlighted() === 'freestyle');
   await p.tap(at.picker.cancel);

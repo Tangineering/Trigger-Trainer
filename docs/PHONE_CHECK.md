@@ -21,15 +21,16 @@ Do these steps after the release, on a phone that has used the trainer before.
 
 1. Tap **Start**. Put the finger on the trigger before the frame. The alarm sounds until the finger is on the frame,
    and the shot count stays at 0.
-2. Hold one finger on the frame. Tap **Set downrange**, then the gear, with another finger. Each button responds.
+2. Hold one finger on the frame. Tap **Set downrange**, then **Pause**, with another finger. Each button responds.
 3. Rest a grip finger on the glass and tap **Start** with another finger. Training starts, or the page asks for one
    finger.
 4. Start training and then receive a call or lock the phone. Return to the page and move with the finger off the frame.
    The alarm is audible.
 5. Turn on the rotation lock and tap **Start** with the phone upright. The page explains the lock, and **Back** returns.
 6. Hold the phone upright for more than 3 seconds with the finger on the frame. Turn it back. No alarm sounds.
-7. Refuse motion access and tap **Start**. The page shows DEMO: NO ALARMS and never a green SAFE.
-8. Train for one minute with normal motion. WAITING FOR MOTION DATA does not flicker.
+7. Refuse motion access and tap **Start**. Settings opens with the fix. Tap **Resume** and put the finger on the frame. The
+   trainer shows DEMO: NO ALARMS and nothing green.
+8. Train for one minute with normal motion. DEMO: NO ALARMS does not show.
 9. Android: press the trigger with touch feedback on, then with it off, in the phone settings. Note when the shot
    vibration is felt.
 
@@ -42,3 +43,18 @@ Do these steps after the release, on a phone that has used the trainer before.
 4. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Again**. The trainer asks for
    the finger on the frame.
 5. iPhone: during training, swipe from the left and the right edge of the screen. The page stays.
+
+## Trainer screen (WQ-073, engine 0.21.0)
+
+1. Hold the phone at arm's length. Read each command: FINGER ON THE FRAME, SAFE TO MOVE, HOLD STILL, PRESS STRAIGHT BACK. Each
+   one is on one line, and the camera cutout covers nothing. Do this step for both hands.
+2. Press and fire in Freestyle. The text under the muzzle is readable, and the dial goes after 4 seconds.
+3. Tap **Set downrange**. Tap it again: it reads "Hold it longer". Hold it for a second: it reads "Set again".
+4. Hold the pistol grip with the support hand near the muzzle for one minute. Note if the hand sets downrange again.
+5. Move with the finger off the frame. The screen is red at once, and the alarm sounds as before.
+6. Turn the muzzle past 90°. The trainer shows POINT DOWNRANGE. Turn back with the finger off the frame. It then shows FINGER ON
+   THE FRAME.
+7. Do one run of each drill. Every command is readable before the next one replaces it.
+8. Fire the last shot of the Bill Drill, put the finger on the frame, and turn past 90° at once. The results show only after the
+   alarm has stopped.
+9. Turn on reduced motion in the phone settings. The trainer has no flash and no moving parts except the trigger.

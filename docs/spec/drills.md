@@ -185,7 +185,7 @@ The row `['r', t, drill, seed]` calls `startDrill`, and `['x', t]` calls `cancel
 
 ## 8. Page
 
-`DRILL_MODES` lists the picker entries `{id, name, sub, how, svg, ready}`. `DRILL_SVG` holds the diagrams inline, taken
+`DRILL_MODES` lists the picker entries `{id, name, sub, how, svg, ready, go, lowStart}`. `DRILL_SVG` holds the diagrams inline, taken
 from `docs/mockups/drills/diagrams.js`.
 
 **Selection.** `#drillBtn` on the start screen opens the picker `#drillOv` (`openPicker`, `renderPicker`). **Choose**
@@ -205,16 +205,28 @@ and **Again** all call it. `leaveToStart()` serves **Change drill** and **New se
 | `drillEnd` | `Snd.complete()`: C5–E5–G5–C6; 0.35 s later except in Low Ready, whose end already comes 750 ms after the OK tone |
 | `drillCancel` | none |
 
-**Drill line.** `#drillLine` under the status pill shows the step. `drillLineText(status)` takes the texts from
-`DRILL_LINE` (D-106, D-108, D-112 k). A step without a text of its own takes the general text
-under `other`. The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
+**Commands** (D-147). The trainer shows the step of `status()` as a command. `js/command.js` holds the texts, and the entry
+`go` of a drill in `DRILL_MODES` holds the text of the start beep. The commands for an alarm, for lost sound and for an extra
+finger come first; see "Trainer" in `page.md`.
 
-| Drill | Texts in order |
-|---|---|
-| Bill | "Bill Drill · finger on the frame, wait for the beep"; "Go"; "Shot n of 6"; "Finger back on the frame"; "Done" |
-| Low Ready | "Rep 1 of 5 · finger on the frame"; "Rep n of 5 · wait for the beep"; "Go — raise and fire two"; "Shot 1 of 2 — fire again"; "Finger back on the frame"; "Hold…"; "Done" |
-| Box Drill | "Box Drill · finger on the frame, wait for the beep"; "Spot 1 of 5 · fire 2 or more"; "Spot n · shot 1 of 2"; "Finger on the frame to move"; "Move to spot n · fire 2 or more"; "Back at spot 1 · fire 2 or more"; "Spot 1 (last) · shot 1 of 2"; "Finger on the frame to finish"; "Done" |
-| Transitions | "Transitions · finger on the frame, wait for the beep"; "Go — two at the first target"; "Target n · fire again"; "Next target · finger may stay on the trigger"; "Finger back on the frame"; "Done" |
+| Step | Command | Tone |
+|---|---|---|
+| Not armed, or `place` | FINGER ON THE FRAME | grey |
+| `wait` | WAIT FOR THE BEEP | green |
+| `wait`, in the first 1.2 s after the three beeps of Low Ready | BACK TO LOW READY | green |
+| `place` or `wait`, finger off the frame | HOLD STILL, or FINGER ON THE FRAME from the trigger | amber, blue |
+| `go` | FIRE SIX (Bill Drill), FIRE TWO OR MORE (Box Drill), RAISE, FIRE TWO (Low Ready, Transitions) | blue |
+| `go`, finger on the trigger | PRESS STRAIGHT BACK | blue |
+| `again` | PRESS AGAIN | blue |
+| `target` | NEXT TARGET | blue |
+| `frame` | FINGER ON THE FRAME | blue |
+| `keep` | KEEP IT THERE | green |
+| `move` | MOVE TO SPOT 2, 3, 4, then BACK TO SPOT 1 | green |
+| `done` | The commands of Freestyle | |
+
+Before the beep, the panel under the muzzle shows the number and the name of the drill, with the rep or the number of shots.
+During the run it shows the number of shots, with the rep, the pair or the spot. After a cancel it says "Cancelled. Start
+again." until the finger is on the frame, then "Cancelled. New run." until the beep.
 
 **Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. The row functions are `lowReadyRows`,
 `boxRows` and `transitionsRows`; the rows of Bill are inline.

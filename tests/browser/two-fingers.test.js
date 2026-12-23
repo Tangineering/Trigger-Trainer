@@ -54,15 +54,15 @@ for (const [name, pt] of [['frame', FRAME], ['grip', GRIP]]) test(`finger on the
   await h.tap(at.trainer.downrange); let s = await p.st();
   check('second finger taps Set downrange: set, with no browser click', s.refSet && await clicks() === before, s.refSet);
   check('... the tapping finger never reaches the engine; the other finger is unchanged', s.ignored === 0 && !s.trig && s.onRest === (name === 'frame'), s);
-  await h.tap(at.trainer.settings); s = await p.st();
-  check('second finger taps the gear: Settings opens and pauses', await p.shown(at.settings.ov) && s.paused, s.paused);
+  await h.tap(at.trainer.pause); s = await p.st();
+  check('second finger taps Pause: Settings opens and pauses', await p.shown(at.settings.ov) && s.paused, s.paused);
   await h.tap(at.settings.resume);
   check('... and Resume closes it', !(await p.shown(at.settings.ov)) && !(await p.st()).paused);
 });
 
 test('not a tap', { init }, async p => {
   const h = hand(p); await p.start(); await h.hold(FRAME);
-  const [x, y] = await h.place(at.trainer.settings);       // it starts on a button and slides onto the trigger
+  const [x, y] = await h.place(at.trainer.pause);       // it starts on a button and slides onto the trigger
   await p.touch('touchStart', [FRAME, [x, y, 7]]); await p.touch('touchMove', [FRAME, TRIGGER7]); await p.touch('touchMove', [NEAR, TRIGGER7]); await p.still(5);
   let s = await p.st(); const beside = s.ignored === 0 && s.onRest && !s.trig;
   await p.touch('touchEnd', [NEAR]); await p.touch('touchMove', [[TRIGGER[0] - 1, TRIGGER[1], 7]]); await p.still(9); s = await p.st();
@@ -78,15 +78,17 @@ test('not a tap', { init }, async p => {
   await h.lift();
 
   await p.setDownrange(); await h.hold(FRAME); await p.motion(60, 0, 40); const d = (await p.st()).dev180;
-  await h.tap(at.trainer.downrange, { ms: 1000 }); s = await p.st();
-  check('a second finger that rests 1 s on Set downrange and lifts does not set it again', d > 15 && Math.abs(s.dev180 - d) < 1, [d, s.dev180]);
-  await h.tap(at.trainer.downrange);
-  check('... a tap does', (await p.st()).dev180 < 1);
-  await h.tap(at.trainer.settings, { slide: 40 });
+  await h.tap(at.trainer.downrange); s = await p.st();
+  check('a second finger that taps Downrange set does not set it again', d > 15 && Math.abs(s.dev180 - d) < 1 && await p.text(at.trainer.downrange) === 'Hold it longer', [d, s.dev180]);
+  await h.tap(at.trainer.downrange, { ms: 400, slide: 40 }); s = await p.st();
+  check('... nor one that slides away', Math.abs(s.dev180 - d) < 1, [d, s.dev180]);
+  await h.tap(at.trainer.downrange, { ms: 750 });
+  check('... a hold does (D-151)', (await p.st()).dev180 < 1);
+  await h.tap(at.trainer.pause, { slide: 40 });
   check('a second finger that slides 40 px does not press the button', !(await p.shown(at.settings.ov)));
   await h.lift();
   await p.page.touchscreen.tap(x, y); await p.wait(100);
-  check('one-finger tap on the gear works as before', await p.shown(at.settings.ov));
+  check('one-finger tap on Pause works as before', await p.shown(at.settings.ov));
   await p.page.focus(at.settings.resume); await p.page.keyboard.press('Enter'); await p.wait(100);
   check('the keyboard still presses a button', !(await p.shown(at.settings.ov)));
 });
@@ -102,11 +104,11 @@ test('session controls', { init }, async p => {
   check('Keep training beside another finger', !(await p.st()).summaryOpen);
   await h.lift();
   // A new engine must know a finger that stays down and sends nothing.
-  await h.hold(FRAME); for (const b of [at.trainer.settings, at.settings.finish, at.summary.newSession, at.start.go]) await h.tap(b);
+  await h.hold(FRAME); for (const b of [at.trainer.pause, at.settings.finish, at.summary.newSession, at.start.go]) await h.tap(b);
   await p.started(); await p.still(8); let s = await p.st();
   check('frame finger held still, second finger taps New session and Start: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
-  await h.tap(at.trainer.settings); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
+  await h.tap(at.trainer.pause); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
   check('trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', s.recording && !s.paused && !!s.trig && s.alarmActive && s.alarmReason === 'move', s);
 });
 

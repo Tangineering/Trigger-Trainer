@@ -5,7 +5,7 @@ const { test, check } = require('../lib/test.js');
 const { Rig, TDT } = require('../lib/rig.js');
 const { FRAME, TRIGGER, STEP_MS } = require('../lib/geometry.js');
 
-const see = r => { const v = r.engine.view(), d = r.engine.status(); return { armed: v.armed, onRest: v.onRest, onTrigger: v.onTrigger, fired: v.fired,
+const see = r => { const v = r.engine.view(), d = r.engine.status(); return { armed: v.armed, onRest: v.onRest, onTrigger: v.onTrigger, fired: v.fired, shotOnTouch: v.shotOnTouch,
   alarm: v.alarmActive ? v.alarmReason : null, muzzleBack: v.muzzleBack, extraFinger: v.extraFinger, step: d && d.step, d }; };
 const is = (r, want) => { const s = see(r); return Object.keys(want).every(k => s[k] === want[k]); };
 const at = (name, r, want) => check(name, is(r, want), see(r));
@@ -17,9 +17,11 @@ test('Freestyle rows', async () => {
   await r.onFrame(); at('SAFE TO MOVE: finger on the frame', r, { armed: true, onRest: true, extraFinger: false });
   await r.offFrame(6); at('HOLD STILL: off the frame, not on the trigger', r, { armed: true, onRest: false, onTrigger: false, alarm: null });
   await r.onTrigger(); at('PRESS STRAIGHT BACK: on the trigger, no shot yet', r, { onTrigger: true, fired: false, alarm: null });
-  await r.pull(70); at('FINGER ON THE FRAME: shot fired, finger still on the trigger', r, { onTrigger: true, fired: true });
+  await r.pull(70); at('FINGER ON THE FRAME: shot fired, finger still on the trigger', r, { onTrigger: true, fired: true, shotOnTouch: true });
   const v = r.engine.view(); check('the shot is there for the dial', v.shots.length === 1 && v.shots[0].t > 0 && v.trace.length > 1 && v.traceBreak > 0 && v.pull === 70, [v.shots, v.traceBreak]);
-  await r.offFrame(); r.wobble(80); at('FINGER ON THE FRAME: movement alarm', r, { armed: true, onRest: false, alarm: 'move' });
+  await r.pull(0); at('still FINGER ON THE FRAME after the reset: the shot belongs to this touch', r, { onTrigger: true, fired: false, shotOnTouch: true });
+  await r.offFrame(); at('the finger leaves the trigger: HOLD STILL again', r, { onTrigger: false, shotOnTouch: false });
+  r.wobble(80); at('FINGER ON THE FRAME: movement alarm', r, { armed: true, onRest: false, alarm: 'move' });
 });
 
 test('alarm before the frame', async () => {

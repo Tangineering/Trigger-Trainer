@@ -13,8 +13,8 @@ of the engine instead, which Settings shows beside the release number. Format fo
   complete.
 - The start screen says when a new version is ready on the phone.
 - Start screen: a one-line disclaimer, a privacy line and a **Source on GitHub** link.
-- A **No motion data** banner when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
-  HTTP), with the fix for the platform; the status pill is prefixed NO MOTION meanwhile.
+- **No motion data** under the muzzle when no motion sample arrives after Start (iPhone **Don't Allow**, laptop, plain
+  HTTP). A tap on it opens the fix for the phone. The trainer shows DEMO: NO ALARMS meanwhile.
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
 - Offline use: after the first load the page opens with no connection (a service worker caches the site's own
   files; Settings shows "offline ready").
@@ -33,6 +33,12 @@ of the engine instead, which Settings shows beside the release number. Format fo
   Escape does the same.
 
 ### Changed
+- New trainer screen. One command in large letters says what to do now, for example SAFE TO MOVE, HOLD STILL or POINT DOWNRANGE.
+  The text under the muzzle gives the reason, the number of shots or the result of the last shot. During an alarm the whole
+  screen is red. Two fingers, missing sound and missing motion data have a command of their own.
+- **Set downrange**: when downrange is set, hold the button to set it again. A short tap no longer changes it. Low Ready and
+  Transitions do not show the button until downrange is set.
+- **Pause** replaces the gear on the trainer. While you record, **REC** with the time takes its place.
 - The offline copy is saved when the page opens, not only after **Start**. On a weak connection the page opens from this
   copy after about 2.5 seconds, also when only a part of the page arrives or the server reports an error.
 - The trainer is not drawn while another screen covers it, so the phone has less work to do.
@@ -41,7 +47,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
   completion tone and the results then come. The time of the drill still stops at the last shot, except in Low Ready.
 - When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
   Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
-  with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has
+  with motion still missing (a laptop demo) keeps training as a demo; Settings opens again only after motion has
   come back and stopped once more.
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.

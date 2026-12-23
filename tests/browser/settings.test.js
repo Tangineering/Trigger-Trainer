@@ -65,7 +65,7 @@ test('stored class settings', { drill: 'lowready', settings: { volume: 0.35, cla
   await p.setSlider('beepHz', 1500); await p.reload();
   check('a later change does not store the cycle again', !(await old()).length && await p.stored(KEY) === json({ volume: 0.35, beepHz: 1500 }), await p.stored(KEY));
   await p.start(); await p.onFrame(6); const s = await p.st();
-  check('Low Ready runs as the ordinary drill', s.drill.phase === 'standby' && s.drill.dueSet && await p.drillLine() === 'Rep 1 of 5 · wait for the beep', s.drill);
+  check('Low Ready runs as the ordinary drill', s.drill.phase === 'standby' && s.drill.dueSet && await p.sign() === 'WAIT FOR THE BEEP | 2 Low Ready, Rep 1 of 5', s.drill);
   await p.liftAll(); await p.openSettings(); await p.page.evaluate(() => { navigator.canShare = undefined; });
   await p.startRecording('drill-low-ready'); await p.onFrame(6);
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec)), r = rec.log.filter(x => x[0] === 'r');

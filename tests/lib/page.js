@@ -5,7 +5,7 @@
 // Every test gets a fresh browser context with empty storage and the simulated clock of sim.js, unless it asks for { real: true }.
 // { site: () => ({ root, ... }) } gives it a server of its own (server.js).
 const fs = require('fs'), path = require('path'), playwright = require('playwright');
-const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js');
+const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js'), words = require('./words.js');
 const { serve, ROOT } = require('./server.js');
 const { W, H, STEP_MS } = require('./geometry.js');
 const at = require('./screens.js');
@@ -80,7 +80,9 @@ class PageBase {
   value(sel) { return this.page.$eval(sel, e => (e.type === 'range' ? +e.value : e.type === 'checkbox' ? e.checked : e.value)); }
   shown(sel) { return this.page.$eval(sel, e => !e.hidden && getComputedStyle(e).display !== 'none'); }
   stored(key) { return this.page.evaluate(k => localStorage.getItem(k), key); }
-  drillLine() { return this.text(at.trainer.drillLine); }
+  // What the trainer tells the student at this moment, as one line: COMMAND | text under the muzzle. The screen may still show
+  // the command before it for SHOW_MS (js/command.js).
+  async sign() { const s = await this.st(); return `${s.command} | ${words(s.info)}`; }
   async rows() {                                          // the results table: [label, value] pairs, and by label
     const list = await this.page.$$eval(at.results.rows, trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
     list.of = k => (list.find(r => (k instanceof RegExp ? k.test(r[0]) : r[0] === k)) || [])[1];
@@ -126,7 +128,7 @@ class PageBase {
     }
   }
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
-  openSettings() { return this.tap(at.trainer.settings); }
+  openSettings() { return this.tap(at.trainer.pause); }                 // Pause leads to Settings
   resume() { return this.tap(at.settings.resume); }
   async finish() { await this.openSettings(); await this.tap(at.settings.finish); }
   setDownrange() { return this.tap(at.trainer.downrange, 48); }

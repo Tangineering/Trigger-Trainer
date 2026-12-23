@@ -84,36 +84,27 @@ return { release: RELEASE, complete, ready };
 <link rel="stylesheet" href="css/problems.css?v=1.0.0">
 </head>
 <body>
-<div id="stage">
+<div id="stage" data-tone="steel" data-command="place">
   <div id="gun" aria-hidden="true">
-    <div class="z slide" data-z="slide"><div class="serr"></div><div class="label muzzle-tag" id="muzzleTag">MUZZLE ▸</div></div>
+    <div class="z slide" data-z="slide"></div>
+    <div class="nub"></div>
     <div class="z frame" data-z="frame"></div>
-    <div class="z grip" data-z="grip"><span class="label">GRIP<br>(ignored)</span></div>
-    <div class="z guard" data-z="guard"><svg aria-hidden="true"><path class="fillet" id="guardFillet"/><path class="bar" id="guardBar"/></svg></div>
-    <div class="z rest" data-z="rest" id="restZone"><span class="label">INDEX FINGER — FLAT ON FRAME</span></div>
-    <div class="z trigger" data-z="trigger" id="trigZone"><div id="blade"></div><span class="label">TRIGGER<br>press &amp; pull back</span></div>
+    <div class="z grip" data-z="grip"></div>
+    <svg class="art" id="trigArt"><path id="guardFill"/><path id="guardBar"/><path id="breakMark"/><rect id="blade"/><g id="chevrons"></g></svg>
+    <div class="z rest dim" data-z="rest" id="restZone"><i class="stripes"></i><span class="lb"><b>FRAME</b><span id="restText"></span></span></div>
+    <svg class="art" id="fingerArt"></svg>
+    <span id="trigLabel">Trigger</span>
+    <div class="z trigger" data-z="trigger" id="trigZone"></div>
   </div>
-  <div id="readout" data-z="slide">
-    <div id="motionBanner" role="status"><b id="motionHead">No motion data. The alarms cannot work.</b><span id="motionFix"></span></div>
-    <div id="soundNotice" role="status"></div>
-    <div id="statusBox">
-      <div id="status" class="pill" aria-live="polite">TAP START</div>
-      <div id="drillLine" aria-live="polite"></div>
-      <div class="subrow">
-        <div id="stats"></div>
-        <button id="recPill" class="ui" aria-label="Recording, tap to stop and save" hidden>● REC</button>
-      </div>
-    </div>
-    <button id="gear" class="ui" aria-label="Settings and pause">⚙︎</button>
+  <div id="top" data-z="slide">
+    <div id="command" role="status" aria-live="polite"><span id="commandIcon"></span><span id="commandText"></span></div>
+    <button id="pauseBtn" class="btn ui" type="button"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z" fill="currentColor"/></svg>Pause</button>
+    <button id="recPill" class="btn ui" type="button" aria-label="Recording, tap to stop and save" hidden><span><b id="recTime">REC</b><small>Tap to stop</small></span></button>
   </div>
-  <div id="shotPanel" data-z="target">
-    <div id="shotText">
-      <div id="dirLine"></div>
-      <div id="lastShot"></div>
-      <div id="warnLine"></div>
-      <button id="downrangeBtn" class="btn ui" type="button" aria-label="Set downrange: the muzzle direction now is downrange for the 180 rule">Set downrange</button>
-    </div>
-    <canvas id="target"></canvas>
+  <div id="panel">
+    <div id="info"><canvas id="dial" aria-hidden="true"></canvas><div id="infoText"></div></div>
+    <button id="downrangeBtn" class="btn ui" type="button">Set downrange</button>
+    <button id="motionFixBtn" class="btn ui" type="button" hidden><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 22 20.5H2zM12 9.5v5"/><circle cx="12" cy="17.5" r="1" fill="currentColor"/></svg><span>No motion data<small>Tap to fix</small></span></button>
   </div>
   <div id="debug" data-z="debug"></div>
   <div id="flash"></div>
@@ -307,6 +298,8 @@ return { release: RELEASE, complete, ready };
 <script src="js/sound.js?v=1.0.0"></script>
 <script src="js/drill-art.js?v=1.0.0"></script>
 <script src="js/drills.js?v=1.0.0"></script>
+<script src="js/icons.js?v=1.0.0"></script>
+<script src="js/command.js?v=1.0.0"></script>
 <script src="js/recorder.js?v=1.0.0"></script>
 <script src="js/input.js?v=1.0.0"></script>
 <script src="js/motion-check.js?v=1.0.0"></script>

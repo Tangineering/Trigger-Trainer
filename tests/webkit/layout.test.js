@@ -30,8 +30,10 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   if (portrait) { await upright(); await p.wait(3300); await fits(p, 'rotate page', rotate.ov, [rotate.back]); await sideways(); }
   else {
     await p.onFrame();
-    check('a finger on the frame (mouse) reads SAFE', await p.text(trainer.status) === 'SAFE', await p.text(trainer.status));
-    await fits(p, 'trainer', null, [trainer.settings, trainer.downrange, trainer.status, trainer.frame, trainer.trigger]);
+    await p.wait(400); const audio = await p.page.evaluate(() => !!window.AudioContext), sign = await p.text(trainer.command);   // on Windows this WebKit has no sound, so no alarm either
+    const { tone } = await p.st();
+    check('a finger on the frame (mouse): WAIT FOR THE BEEP, green only in a browser with sound', sign === 'WAIT FOR THE BEEP' && tone === (audio ? 'safe' : 'steel'), [audio, sign, tone]);
+    await fits(p, 'trainer', null, [trainer.pause, trainer.downrange, trainer.command, trainer.info, trainer.frame, trainer.trigger]);
   }
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await own();
   check('a whole Bill Drill ends with the results', (await p.st()).drillResOpen, (await p.st()).drill);

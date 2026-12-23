@@ -14,25 +14,41 @@
 
 ## Student setup (about 1 minute)
 1. Open the link, tap **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
-   below if the **No motion data** banner appears).
+   below if the trainer shows **No motion data**).
 2. Turn the phone sideways. Left-handed: Settings → Shooting hand → Left. If the screen does not turn, switch off
    rotation lock (the page shows how).
 3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
 4. **Point the muzzle downrange and tap Set downrange** (under the muzzle). Until then the 180
-   check is off. Tap it again to reset; if the page goes to the background, set it again.
+   check is off. To set it again, hold the button for a second until it reads "Set again". If the page goes to the
+   background, set it again. Low Ready and Transitions do not show the button.
 5. Lay the index finger flat on the dashed strip. It turns green and plays the OK tone.
 
-WQ-045: if a **No motion data** banner appears over the slide on an iPhone, the alarms cannot work: close the tab, reopen
+## What the trainer says
+The trainer always shows one command in large letters at the top. The student does what it says.
+
+| Command | Meaning |
+|---|---|
+| **FINGER ON THE FRAME** | Lay the index finger flat on the frame strip. In red: the alarm sounds until the finger is there |
+| **SAFE TO MOVE** | The finger is on the frame. The student may move |
+| **HOLD STILL** | The finger is off the frame. Do not move the phone |
+| **PRESS STRAIGHT BACK** | The finger is on the trigger |
+| **POINT DOWNRANGE** | 180 alarm. Turn the muzzle back, with the finger on the frame |
+| **LIFT EXTRA FINGER** | A second finger lies on the frame or on the trigger |
+| **TAP FOR SOUND** | The sound is off. Tap anywhere |
+| **DEMO: NO ALARMS** | The alarms cannot work. Tap **No motion data** under the muzzle for the fix |
+
+To help one student, read the command first, then the text under the muzzle.
+
+WQ-045: if **No motion data** appears under the muzzle on an iPhone, the alarms cannot work: close the tab, reopen
 the link and tap **Allow** (or turn on Settings → Safari → Motion & Orientation Access).
 
-WQ-062: without rotation data the trainer never shows SAFE. The pill reads **DEMO: NO ALARMS** in amber, shots are **Not
-measured**, and **Set downrange** does nothing. If the banner reads **No rotation data**, the phone may have no
-gyroscope: use another phone.
+WQ-062: without rotation data the trainer never shows SAFE TO MOVE. It shows **DEMO: NO ALARMS** in amber, and shots are
+**Not graded**. If Settings says **No rotation data**, the phone may have no gyroscope: use another phone.
 
 WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
 sounds until the finger is flat on the frame, and the shot does not count.
 
-WQ-055: Android shows no prompt for motion access. If the **No motion data** banner appears on an Android phone, allow
+WQ-055: Android shows no prompt for motion access. If **No motion data** appears on an Android phone, allow
 **Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings → Site settings → Motion
 sensors; then reload the page. Vanadium on GrapheneOS blocks them by default; there also check Settings → Apps → the
 browser → Permissions → **Sensors**. Other privacy browsers (Brave, Cromite, DuckDuckGo) may block them too; stock
@@ -64,7 +80,8 @@ trigger; only movement during the pull counts in the grade. The alarms still app
   several wobbles adding up to more than about a third of a second (300 ms by default), alarms. A jerk
   that moves the muzzle more than the drift limit (5° by default) alarms as well.
 - **180:** turn and move freely with the finger on the frame. Past 90° from downrange a lower "wail" alarm
-  sounds even with the finger on the frame. "Muzzle N° from downrange" under the muzzle shows how close they are.
+  sounds even with the finger on the frame. During the alarm the text under the muzzle
+  shows how far they are from downrange. Settings shows the angle at any time.
 
 ## Timed drills (Bill Drill, Low Ready, Box Drill, Transitions)
 The **Drill** button on the start screen (above **Start**) opens the drill picker. **Freestyle** is the trainer
@@ -120,7 +137,7 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   still sounding at the beep (shots fired during an alarm show as "alarm", not graded), and the best total of the session among runs with no alarm.
   **Again** starts a new run with a new random delay; **Change drill** goes back to the start screen.
 - Opening Settings, the summary, switching away from the page or holding the phone in portrait cancels the run
-  (no tone); the line under the status says so, and the next run starts once the finger is back on the frame.
+  (no tone); the text under the muzzle says so, and the next run starts once the finger is back on the frame.
 - Results last for this session (**New session** or **Reset stats** clears them); nothing is saved.
 
 ## Low Ready with the whole class
@@ -141,19 +158,20 @@ One phone gives every beep: the phone of the instructor. The student phones stay
    you put the finger back.
 9. After five reps your phone plays the completion tone. Tap **Again** for five more.
 
-To stop between two beeps, open **Settings** on your phone. This cancels the run. After **Resume**, the run starts again at
+To stop between two beeps, tap **Pause** on your phone. This cancels the run. After **Resume**, the run starts again at
 rep 1 when your finger is on the frame.
 
 Each student phone still sounds its alarms and shows the grade of each shot. It does not measure the reaction time. For that,
 students choose **Low Ready** and practice alone at home.
 
 ## Reading the target
+After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.
 - Dot in the green ring: clean press.
 - Amber: the muzzle moved. Red: jerked. The label gives the direction (e.g. "low-left").
 - Only valid once the axis check has been done on that phone (Settings → Aim trace axis check).
 
 ## End of the session
-- **⚙︎ → Finish** shows the session summary: time, shots, shots fired during an alarm, how many were clean /
+- **Pause → Finish** shows the session summary: time, shots, shots fired during an alarm, how many were clean /
   moved / jerked, average and steadiest movement during the press, most common miss direction, movement alarms
   and 180 violations. Shots fired during an alarm count in the total and on the plot, but the clean / moved /
   jerked figures and the movement figures cover only the shots fired with no alarm. Students can show it to you
@@ -180,7 +198,7 @@ also replaced automatically when the phone's "reduce motion" accessibility setti
 If the phone stops sending motion data (2 s after **Start** with none, or 5 s after it stopped), the trainer pauses and
 opens Settings at **Motion data**, because the alarms cannot work without it. Follow the fix line shown there (iPhone:
 close the tab, reopen the link and tap **Allow**), then tap **Resume**. Once the data comes back the section reads
-"Motion data OK". If you tap **Resume** with motion still missing (a laptop demo), the trainer runs on with the banner and
+"Motion data OK". If you tap **Resume** with motion still missing (a laptop demo), the trainer runs on as a demo and
 Settings does not open again until motion has come back and stopped once more.
 
 WQ-056: new students can tap **How it works** on the start screen (above **Drill**): eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end.

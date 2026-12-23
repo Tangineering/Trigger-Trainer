@@ -90,7 +90,8 @@ renewal of the frozen engine.
 | Subject | Fields of `__tdt()` |
 |---|---|
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
-| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
+| Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (TAP FOR SOUND stays until the sound runs), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
+| Command | `command`, `tone`, `info`, `button`: the result of `js/command.js` for this moment, without the minimum time of 300 ms |
 | Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
 | Drill | `drillSel`, `drillRuns`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, nextBeepIn, result}` |
 | Screens | `screen` (the name in the screen table), `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
@@ -107,6 +108,8 @@ state to `test-results/`.
 | `finger.js` | Actions of the hand (`onFrame`, `press`, `turn`), shared by the page and the engine tests |
 | `screens.js` | The selector of each control. When the page changes, change the selector here |
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
+| `trainer-tour.js` | The way to each picture of the trainer, for `trainer-layout.test.js` and the screenshots |
+| `words.js` | The words of the text under the muzzle |
 | `observer.js` | Notes the frame in which each event was first shown |
 | `rig.js` | The engine in Node with the actions of `finger.js` |
 | `site.js` | The site under another release number, and the site at a git tag or commit, in temporary folders |
@@ -124,6 +127,8 @@ state to `test-results/`.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule
   ignores the new touch.
+- **Command.** `p.sign()` returns the command and the text of the present moment. `p.text(at.trainer.command)` returns
+  what the screen shows, which can be up to 300 ms older. Each command has a row in `tests/engine/command.test.js`.
 - **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
 - **Screens.** `screens.test.js` goes to every screen and checks the pause, the focus and **Back**. Add a new screen there.
 - **Fullscreen.** `requestFullscreen` is absent, as on an iPhone, so that a test can turn the screen. The option

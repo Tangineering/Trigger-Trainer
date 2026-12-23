@@ -53,9 +53,9 @@ test('the focus returns', async p => {
   await p.page.focus(at.start.drill); await p.page.keyboard.press('Enter'); await p.wait(50);
   check('Enter on the Drill button opens the picker, which takes the focus', await id() === at.picker.ov, await id());
   await p.page.keyboard.press('Escape'); check('back on the start screen the Drill button has it again', await id() === at.start.drill, await id());
-  await p.start(); await p.page.focus(at.trainer.settings); await p.page.keyboard.press('Enter'); await p.wait(50);
+  await p.start(); await p.page.focus(at.trainer.pause); await p.page.keyboard.press('Enter'); await p.wait(50);
   check('Settings takes it', await id() === at.settings.ov, await id());
-  await p.page.keyboard.press('Escape'); check('back on the trainer the gear has it', await id() === at.trainer.settings, await id());
+  await p.page.keyboard.press('Escape'); check('back on the trainer Pause has it', await id() === at.trainer.pause, await id());
 });
 
 // A finger that stays on the glass while another screen opens: its lift must still reach the engine, although the trainer is inert.
@@ -70,11 +70,11 @@ test('a finger on the trainer while another screen opens', async p => {
 });
 
 test('the trainer is drawn only when it shows', async p => {
-  await p.page.evaluate(sel => { const c = document.querySelector(sel).getContext('2d'), f = c.clearRect; window.__drawn = 0; c.clearRect = function (...a) { window.__drawn++; return f.apply(this, a); }; }, at.trainer.target);
+  await p.page.evaluate(() => { const f = TT.engine.status; window.__drawn = 0; TT.engine.status = () => { window.__drawn++; return f(); }; });       // drawing a frame asks for the state
   const frames = async () => { await p.wait(100); const n = await p.page.evaluate(() => window.__drawn); await p.wait(320); return await p.page.evaluate(() => window.__drawn) - n; };
   check('not behind the start screen', await frames() === 0);
   await p.start(); const n = await frames(); check('in each frame of the training', n === 20, n);
   await p.openSettings(); check('not behind Settings', await frames() === 0);
   await p.set(at.settings.hand, 'left'); await p.click(at.settings.resume); await p.wait(16);
-  check('its first frame after Settings is complete', (await p.text(at.trainer.status)) === 'PLACE FINGER ON FRAME' && await frames() === 20);
+  check('its first frame after Settings is complete', (await p.text(at.trainer.command)) === 'FINGER ON THE FRAME' && await p.page.$eval(at.trainer.stage, e => e.classList.contains('lh')) && await frames() === 20);
 });

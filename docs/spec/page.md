@@ -12,7 +12,7 @@ The trainer is `#stage`. Seven elements can cover it.
 | `#startOv` | Start screen | Load, **Change drill**, **New session** |
 | `#drillOv` | Drill picker | `#drillBtn` |
 | `#tutorialOv` | How it works | `#howBtn` |
-| `#settingsOv` | Settings | The gear, **Settings** on the start screen, the end of a recording, missing motion data |
+| `#settingsOv` | Settings | **Pause**, **Settings** on the start screen, the end of a recording, missing motion data |
 | `#summaryOv` | Session summary | **Finish** in Settings |
 | `#drillResOv` | Drill results | The end of a drill run |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
@@ -74,20 +74,67 @@ finger (`#startNote`).
 screen and creates a new engine. The next student therefore starts without shots, without downrange and without an axis
 estimate (D-157 e). `sessionT0` is the start of the summarized time.
 
-## 2. Trainer layout
+## 2. Trainer
 
-`layout()` places each element with a `data-z` attribute through `rectFor()`, which uses `TDT.zoneFor`. It runs at load,
-at a resize, at an orientation change and after a change of hand.
+The trainer shows one command at a time. The command stands on the slide of the pistol, the finger zones are the frame
+strip and the trigger, and the panel under the muzzle holds a short text and at most one button.
 
-- **Blade.** `sizeBlade()` places the front face of the trigger blade in px from the edge of the trigger zone on the
-  muzzle side. The CSS properties are `--bladeOff` for the face and `--gapMid` for the label. The label is centered
-  between the face and the inner edge of the guard bar (D-87, D-88).
-- **Guard.** `drawGuard()` builds the SVG path of the trigger guard from the pixel size of its zone (D-73).
-- **Dial.** `layout()` reserves 160 px beside the dial `#target` for the shot text and **Set downrange**. The button
-  therefore stays clear of the guard on a small phone (D-83).
+**Layout.** `layout()` places each element with a `data-z` attribute through `rectFor()`, which uses `TDT.zoneFor`. It runs
+at load, at a resize, at an orientation change and after a change of hand. The pictures never change a zone. For the left
+hand the picture is mirrored, and the texts and the icons are not. The exception is the arrow of PRESS STRAIGHT BACK, which
+points to the rear.
+
+- **Pistol.** `drawPistol()` draws the slide, the frame, the trigger guard and the blade from the pixel sizes of their
+  zones. The dashed line behind the blade shows where the shot breaks (`S.pullPx`). The blade follows the finger, and the
+  chevrons before the line disappear after 8 px of pull.
+- **Letter size.** `fitCommand()` selects one size at which every command of `commandTexts()` fits beside **Pause**. The
+  size does not change with the command.
+- **Safe area.** The style sheet keeps the texts and the buttons out of the area of a camera cutout.
 
 `user-scalable=no` stays in the viewport tag. A zoom would move the frame strip and the trigger under the finger
 (D-130).
+
+**Command** (D-146, D-147). `js/command.js` calculates the command, the text and the button from `view()`, `status()`, the
+state of the sound and the state of the motion data. It has no DOM. The first row that applies wins.
+
+| Condition | Command | Tone |
+|---|---|---|
+| 180 alarm, muzzle outside the limit | POINT DOWNRANGE | red |
+| Any other alarm, or a 180 alarm that waits only for the finger | FINGER ON THE FRAME | red |
+| The sound is off for 0.5 s; at once in place of a green command | TAP FOR SOUND | amber |
+| A second finger lies on the frame strip or on the trigger | LIFT EXTRA FINGER | amber |
+| Not armed | FINGER ON THE FRAME | grey |
+| Freestyle, finger on the frame | SAFE TO MOVE | green |
+| The same, but an alarm could not sound | DEMO: NO ALARMS | amber |
+| Freestyle, finger off the frame | HOLD STILL | amber |
+| Freestyle, finger on the trigger | PRESS STRAIGHT BACK | blue |
+| Freestyle, after a shot, until the finger leaves the trigger | FINGER ON THE FRAME | blue |
+| A drill runs | See "Page" in `drills.md` | |
+
+- **Green.** A command is green only while rotation data is fresh and the sound runs. A drill command that is otherwise
+  green is then grey. The frame strip follows the same rule.
+- **Color.** Each command has words and an icon, so the color is never the only sign.
+- **Minimum time.** `steady()` keeps a command for at least 300 ms (`SHOW_MS`), so that a quick change can be read. An
+  alarm, the end of a green command and the command of the start beep do not wait. Commands in between are not shown.
+- **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. Sound, vibration
+  and timing of the alarm do not depend on the command.
+
+**Panel.** `infoFor()` selects the text. After a Freestyle shot the panel shows the **dial** for 4 s (`RESULT_MS`), or
+longer while the finger stays on the trigger. The dial shows the drift during the pull, and beside it stand the grade and
+the direction. It takes the place of the button. A shot without rotation data reads "Shot, Not graded" and has no dial.
+In a drill the panel shows the number of shots. The rep, the pair or the spot stands below it.
+
+`buttonFor()` selects the button:
+
+- **Set downrange** while downrange is not set. The button is amber before the training and quiet during a drill. Low
+  Ready and Transitions do not show it, because they start at low ready (`lowStart`).
+- **Downrange set, Hold to set again** after that (D-151). A hold of 0.7 s (`HOLD_MS`) sets downrange again, and the button
+  then reads "Set again". A shorter tap changes nothing and reads "Hold it longer". A press on the keyboard or by a screen
+  reader sets it at once.
+- **No motion data, Tap to fix** while rotation data is missing; see section 6.
+- No button during a movement alarm, and none while the setting of the 180 rule is off.
+
+`buttonNote()` shows an answer on the button for 1.3 s. **Pause** opens Settings.
 
 The start screen carries the disclaimer, the privacy line, the Ko-fi link and the source link (D-63, D-122, D-125).
 
@@ -107,6 +154,8 @@ another finger. The page therefore takes such a tap from its `touchend`:
 - The tap may move at most 15 px (`TAP_SLOP_PX`) and last at most 700 ms (`TAP_MAX_MS`, D-155 d). A support hand that
   rests on a button is therefore not a tap.
 - A tap with one finger, the mouse, the keyboard and a screen reader use the `click` of the browser.
+- `onTap(el, fn, hold)` adds a hold: `hold.fn` runs after a finger or the mouse has stayed on the button for 700 ms
+  (`HOLD_MS`). The class `holding` shows the progress. The end of that press is not a tap.
 - `fn` receives `{multi}`, which is true for a tap beside another finger.
 
 ## 4. Sound, vibration and flash
@@ -139,7 +188,8 @@ the flash.
   the context stops, so that no old sound remains.
 - `Snd.want` holds the active alarm. The alarm starts again when the context runs. Other sounds are lost.
 - `Snd.play(fn)` serves a sound that answers a tap. It keeps the last such sound for up to 3 s.
-- After 0.5 s without a running context (`SOUND_OFF_MS`), the trainer shows **TAP FOR SOUND** in `#soundNotice`. Every
+- After 0.5 s without a running context (`SOUND_OFF_MS`), the trainer shows the command TAP FOR SOUND. It shows at
+  once in place of a green command. Every
   tap and every return to the page try to start the context again.
 
 ## 5. Settings and storage
@@ -192,20 +242,20 @@ detects this with its own clock, and this time is never an engine input (D-123).
 - **Condition.** The page must be running, visible and in landscape. No sample with rates has arrived for
   `NO_MOTION_START_MS` (2 s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time
   starts again at `watchT0`, when the page becomes running, visible and in landscape.
-- **Banner.** `updateMotionBanner(t)` opens `#motionBanner` in the rear part of the slide. The banner does not intercept
-  touches. The next sample with rates closes the banner. The heading is "No motion data." or, when acceleration still
-  arrives, "No rotation data."
-- **Status pill.** With the finger on the frame, the pill never reads SAFE without fresh rotation data. It reads
-  "WAITING FOR MOTION DATA" until the banner opens, and "DEMO: NO ALARMS" while the banner is open. Other texts then
-  start with "DEMO · ", except the alarm texts. The frame strip is amber instead of green.
-- **Downrange.** `#dirLine` reports that the direction is unknown. **Set downrange** gives a low tone and does nothing.
+- **Demo.** `updateMotionBanner(t)` sets `motionBannerOpen`. The trainer is then a demo until the next sample with rates.
+  The button under the muzzle reads **No motion data, Tap to fix** and opens the section **Motion data**.
+- **Command.** With the finger on the frame, the trainer never shows SAFE TO MOVE without fresh rotation data. It shows
+  DEMO: NO ALARMS as soon as the data is not fresh. The text is "Waiting for motion data." until the demo starts, and
+  "The alarm cannot sound." afterwards. The commands of a drill stay, but none is green. The frame strip is grey with a
+  white border.
+- **Downrange.** **Set downrange** without fresh rotation data gives a low tone, reads "No motion data" and does nothing.
 - **Pause.** If no dialog is open, the page also stops a recording and opens Settings at the section **Motion data**. It
   pauses the engine in the same frame (D-134, D-141). An active drill run is cancelled, and an alarm stops. A recording
   that was stopped stays available under **Save last recording**.
 - **Once for each episode.** The variable `motionPauseArmed` permits this pause once, and only a new sample permits it
-  again. After **Resume** without motion data, the trainer runs with the banner, for example in a laptop demonstration.
+  again. After **Resume** without motion data, the trainer runs as a demo, for example on a laptop.
 - **Section.** `#motionSection` is visible only while `motionNotice` is true. `closeSettings()` clears `motionNotice`.
-  The section shows the help text, or "Motion data OK" after samples return.
+  The section shows the reason and the help text, or "Motion data OK" after samples return.
 
 `motionFixText()` selects the help text. It checks these conditions in this order:
 
@@ -216,17 +266,17 @@ detects this with its own clock, and this time is never an engine input (D-123).
 4. `DeviceMotionEvent.requestPermission` exists: open the page again and tap **Allow**, or use the Safari settings.
 5. Otherwise: open the page over HTTPS on a phone.
 
-**Axis notice.** When `TDT.axisMismatch` names another gyro axis order, `#warnLine` and `#axisNotice` in Settings say
-that the 180 rule may miss a turn. The mapping does not change (D-156 f).
+**Axis notice.** When `TDT.axisMismatch` names another gyro axis order, the panel under the muzzle and `#axisNotice` in
+Settings say that the 180 rule may miss a turn. The mapping does not change (D-156 f).
 
 ## 7. Recorder
 
 - `startRecording()` creates a new engine, so that a replay starts from the same state. A selected drill starts first.
-- While a recording runs, the page writes each engine input as a row and each event to `rec.observed`. The status row
-  shows the **REC** button.
+- While a recording runs, the page writes each engine input as a row and each event to `rec.observed`. The **REC**
+  button with the time takes the place of **Pause**.
 - `stopRecording(share)` ends the recording and opens Settings at the recorder. With `share`, it also saves the file.
 - `saveRecording()` uses the share sheet when the phone accepts files, first as `.json` and then as `.txt`. Otherwise it
-  downloads the file. `#warnLine` and Settings show the outcome.
+  downloads the file. The panel under the muzzle and Settings show the outcome.
 - `openSettings()` stops a recording without saving it.
 - A recording also stops at 3 minutes without saving, and Settings opens at the recorder. When the drill results show at
   that moment, they stay on the screen (D-170). In both cases **Save last recording** offers it.
@@ -317,9 +367,8 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
 ## 10. Accessibility
 
 - Focus, covered screens and Escape: see "Screen table" in section 1.
-- `#status`, `#drillLine` and `#motionState` are polite live regions. `#motionBanner` and `#soundNotice` have
-  `role="status"`, and `#startNote` has `role="alert"`.
-- The gear, the **REC** button and **Set downrange** have an `aria-label`.
-- White text on `.pill.bad` and `#recPill` (#d13438) and on `.pill.trig` (#2563eb) has a contrast of at least 4.5:1
-  (D-130). The variables `--bad` and `--trig` keep their lighter values for other uses.
-- A `prefers-reduced-motion` rule stops the flash and the tutorial animations.
+- `#command` has `role="status"` and is a polite live region, so a screen reader reads each new command. `#motionState` is
+  a polite live region too, and `#startNote` has `role="alert"`. The icons are hidden from a screen reader.
+- The **REC** button and **Set downrange** have an `aria-label`.
+- Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
+- A `prefers-reduced-motion` rule stops the flash, the movements of the trainer and the tutorial animations.

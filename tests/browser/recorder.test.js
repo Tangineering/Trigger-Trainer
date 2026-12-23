@@ -47,7 +47,7 @@ test('record, save, share', opts, async p => {
 
 test('finger down before the recording', opts, async p => {     // it sends no touch event, but it must be in the log
   await p.start(); await p.onFrame(2);
-  await p.press1(at.trainer.settings); await p.press1(at.settings.record); await p.still(12);
+  await p.press1(at.trainer.pause); await p.press1(at.settings.record); await p.still(12);
   await p.offFrame(10); await p.onFrame(5);
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec));
   check('finger already down at Start recording: armed live', of(rec, 'armed').length === 1, rec.observed); same(rec);

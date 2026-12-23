@@ -1,9 +1,9 @@
 // Owns the engine: start and end of a run, engine events, the pause rule, the frame loop.
 (TT => {
 'use strict';
-const { now, $, stage, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
-  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, renderStats, flash, updateSoundNotice, render,
-  layout } = TT;
+const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
+  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, openMotionHelp, flash, updateSoundNotice, render,
+  buttonNote, layout } = TT;
 
 TT.drillCancelled = false;
 TT.engine = null; TT.enginePaused = true;
@@ -27,22 +27,17 @@ function leaveToStart() {
 function newEngine() {
   TT.engine = TDT.createEngine(S, { onEvent });
   TT.enginePaused = true;
-  stage.classList.remove('alarm'); Snd.stopAlarm();
-  renderStats();
+  Snd.stopAlarm();
   applyTouches(TT.fed);                               // a finger that stays down sends nothing until it moves
 }
 function onEvent(e) {
   if (TT.rec) TT.rec.observed.push(TDT.packEvent(e));
   switch (e.type) {
     case 'armed': case 'ok': Snd.ok(); break;
-    case 'alarmStart': Snd.startAlarm(e.reason); buzz(e.reason === '180' ? [600, 150, 600] : [300, 120, 300]); stage.classList.add('alarm'); renderStats(); break;
-    case 'alarmStop': Snd.stopAlarm(); stage.classList.remove('alarm'); break;
-    case 'shot': Snd.shot(); buzz(45); flash(); renderStats(); break;
-    case 'downrange': {
-      Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30);
-      const b = $('downrangeBtn'); b.classList.add('ack'); setTimeout(() => b.classList.remove('ack'), 400);
-      break;
-    }
+    case 'alarmStart': Snd.startAlarm(e.reason); buzz(e.reason === '180' ? [600, 150, 600] : [300, 120, 300]); break;
+    case 'alarmStop': Snd.stopAlarm(); break;
+    case 'shot': Snd.shot(); buzz(45); flash(); break;
+    case 'downrange': Snd.play(() => { Snd.tone(1320, 0, 0.07); Snd.tone(1320, 0.1, 0.07); }); buzz(30); break;
     case 'downrangeLost': Snd.tone(330, 0, 0.25, 'triangle'); break;
     case 'drillBeep': TT.drillCancelled = false; Snd.timerBeep(); buzz(80); break;
     // Low Ready's cue comes 750 ms after the finger is back on the frame, clear of the OK tone, so it plays at once;
@@ -50,8 +45,8 @@ function onEvent(e) {
     case 'drillCue': Snd.cue3(e.cue === 'move' ? 0.35 : 0); buzz([50, 50, 50, 50, 50]); break;
     // Bill and Box: the completion tone starts as the OK tone of the same tick ends (D-98 g). Low Ready's end, like
     // its cue, comes 750 ms after the OK tone, so it plays at once.
-    case 'drillEnd': Snd.complete(e.drill === 'lowready' ? 0 : 0.35); buzz([60, 60, 60]); renderStats(); TT.showDrillResult(e.result); break;
-    case 'drillCancel': TT.drillCancelled = true; break;                          // no sound: status line only
+    case 'drillEnd': Snd.complete(e.drill === 'lowready' ? 0 : 0.35); buzz([60, 60, 60]); TT.showDrillResult(e.result); break;
+    case 'drillCancel': TT.drillCancelled = true; break;                          // no sound: the text under the muzzle says it
   }
 }
 function setEnginePaused(p, t) {
@@ -85,7 +80,7 @@ function tick() {
       if (TT.screen === 'results') endRecording(); else stopRecording(false);
       saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
     }
-    else $('recPill').textContent = `● REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')} · tap to stop`;
+    else $('recTime').textContent = `REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')}`;
   }
   updateMotionBanner(t);
   updateSoundNotice(t);
@@ -117,7 +112,7 @@ async function start(tap) {
   beginDrillRun(TT.startedAt);
   if (!TT.sessionT0) TT.sessionT0 = TT.startedAt;
   go('trainer');
-  layout(); renderStats();
+  layout();
 }
 
 function bindSession() {
@@ -130,12 +125,19 @@ function bindSession() {
   ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.resume(), { capture: true, passive: true }));
   addEventListener('resize', layout);
   if (screen.orientation) screen.orientation.addEventListener('change', layout);
-  onTap($('downrangeBtn'), () => {
+  onTap($('motionFixBtn'), openMotionHelp);
+  // Set downrange needs a tap. Once it is set, a hold sets it again (D-151), so that a touch in passing does not turn the 180
+  // rule. A keyboard and a screen reader cannot hold: their press sets it at once.
+  const setDownrange = () => {
     Snd.init(); Snd.resume();
-    const t = now();
-    if (TT.engine.setDownrange(t) === false) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data (#dirLine says so)
+    const t = now(), again = TT.engine.view().refSet;
+    const done = TT.engine.setDownrange(t) !== false;
+    if (!done) Snd.play(() => Snd.tone(330, 0, 0.25, 'triangle'));   // refused: no rotation data
     logRow(['d', t]);
-  });
+    if (!done || again) buttonNote(done ? 'Set again' : 'No motion data');
+  };
+  const isSet = () => TT.engine.view().refSet;
+  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: isSet, fn: setDownrange });
 }
 
 Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, leaveToStart, tick, bindSession });

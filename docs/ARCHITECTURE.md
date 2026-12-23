@@ -103,7 +103,7 @@ The engine starts paused.
 
 | Subject | Fields of `view()` |
 |---|---|
-| Finger | `armed`, `onRest`, `restContact`, `onTrigger`, `pull`, `fired`, `inPress`, `ignored` (a count), `touches` |
+| Finger | `armed`, `onRest`, `restContact`, `onTrigger`, `pull`, `fired`, `shotOnTouch` (a shot has counted since this finger came onto the trigger), `inPress`, `ignored` (a count), `touches` |
 | Extra finger | `extraFinger`: an ignored finger (D-115) lies on the frame strip or on the trigger |
 | Alarm | `alarmActive`, `alarmReason`, `violations`, `breaks180`, `drillFree` |
 | 180 alarm | `muzzleBack`: the muzzle is back inside the limit, so the alarm waits only for the finger |
@@ -148,7 +148,9 @@ last 200 shots for drawing only.
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
 | `js/drill-art.js` | The diagrams of the picker. No DOM |
-| `js/drills.js` | The names and texts of the drills, the status line, the rows of the results. No DOM |
+| `js/drills.js` | The names and texts of the drills, the rows of the results. No DOM |
+| `js/icons.js` | `icon()`: the icons of the trainer as SVG. No DOM |
+| `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |
 | `js/recorder.js` | The recorder and its labels, `logRow` |
 | `js/input.js` | `onMotion`, `onTouch`, `onMouse`, the portrait hold |
 | `js/motion-check.js` | The check for missing rotation data |
@@ -229,11 +231,12 @@ A drill touches the engine, the page and the tests:
    - A drill never changes the alarm rules in `core.js`. It can only suspend the movement alarm through `free`, while the
      finger is on the trigger.
    - Delays come from `mulberry32(seed)`, so a recorded run replays to the same beep times.
-2. **The page.** In `js/drills.js`, add the picker entry to `DRILL_MODES`, the status line texts to `DRILL_LINE` and a
+2. **The page.** In `js/drills.js`, add the picker entry to `DRILL_MODES`, with the text of the start beep in `go` (at most 19
+   characters) and with `lowStart: true` when the drill starts at low ready, and a
    function for the results rows (like `lowReadyRows`, `boxRows` and `transitionsRows`), and call it in `showDrillResult()`
    (`js/screens/results.js`). Add the diagram to `DRILL_SVG` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
-   and a recorder label to `DRILLS` (`js/recorder.js`). A step without a text in `DRILL_LINE` takes the general one under
-   `other`.
+   and a recorder label to `DRILLS` (`js/recorder.js`). `js/command.js` has a command for each existing step. Give a new
+   step a command there and a row in `tests/engine/command.test.js`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
    `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, its steps in `tests/engine/view.test.js`,
    a page test in `tests/browser/`, and real phone recordings once it runs on a phone. The number of drills in
