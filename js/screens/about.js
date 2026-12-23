@@ -2,11 +2,11 @@
 // Its <nav> has the link to the page for instructors (instructor.html), which opens in the same window.
 (TT => {
 'use strict';
-const { $, onTap, go } = TT;
+const { $, onTap, go, settled } = TT;
 
 function openAbout() { go('about'); $('aboutOv').scrollTop = 0; }
 function bindAbout() {
-  onTap($('aboutBtn'), openAbout);
+  onTap($('aboutBtn'), settled(openAbout));             // Back and Done of other screens can lie over it
   onTap($('aboutBack'), () => go('start'));
 }
 

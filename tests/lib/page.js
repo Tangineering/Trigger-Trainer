@@ -136,7 +136,7 @@ class PageBase {
       await this.page.waitForTimeout(10);
     }
   }
-  async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
+  async start(settleMs = 150) { await this.ready(); await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
   pause() { return this.tap(at.trainer.pause); }
   async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
   // A panel of Advanced: from the start screen, the trainer, Pause, Settings, or another panel.

@@ -57,8 +57,10 @@ for each screen. Only `go(name)` shows or hides a screen.
   the browser leaves the page.
 - **Double tap** (D-183). A new screen comes under the finger that has tapped. In the first 500 ms (`TAP_GUARD_MS`) after `go()` a button that is
   bound with `settled()` takes no tap, so that the second tap of a double tap changes nothing. These are **Set downrange** (a tap and a
-  hold), the drill list, **Start** on a drill page, the actions of Finished, the hands of Next student and the choices of Settings and
-  Advanced. The keyboard and a screen reader are not held back.
+  hold), the drill list, **Start** on a drill page, the actions of Finished, the hands of Next student, the choices of Settings and
+  Advanced, and on the start screen **Start**, the drill card, **About** and **New version ready**. A link opens nothing in this time
+  (D-190), because **Back** and **Done** of other screens lie over the links of the start screen. A screen calls `guardTaps()` when its
+  buttons have moved. The keyboard and a screen reader are not held back.
 - **Full screen.** `train()` leads to the trainer from every other screen of a session and requests full screen again
   (`fullScreen()`). When full screen ends while the trainer shows, `onFullScreen()` opens Pause (D-173). Chrome on Android is
   expected to use the first Back to leave full screen, so that this Back also pauses. This is not checked on a phone. A
@@ -133,8 +135,7 @@ everything on it that can change.
 - **Sound line.** It names the loud alarm and the flash. It names the flash only when a shot flashes the screen. The volume slider and
   **Test sound** are below it.
 - **Hand.** **Left hand** and **Right hand** set `S.hand`, as **Shooting hand** in Settings does. In landscape a change mirrors the
-  screen, so **Start** can come under the finger. **Start** and the drill card therefore ignore a tap for 500 ms after a change
-  (`HAND_GUARD_MS`).
+  screen, so **Start** can come under the finger. The change therefore calls `guardTaps()`; see "Double tap" above.
 - **Drill card** (`#drillBtn`). It shows the number, the name and the short text of the selected drill, and opens the drill list.
 - **Notes.** `#startNote` stands above **Start** and takes the place of the short text of the drill. `#updateNote` takes the place
   of **Ko-fi** and **Source**.
