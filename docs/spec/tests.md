@@ -125,8 +125,9 @@ state to `test-results/`.
 - **Larger letters.** `audit` and `trainer-layout.test.js` repeat each check with letters 8% larger. A Samsung font, bold text or a
   San Francisco that is up to 8% wider than Inter then still fits. This check runs in Chromium only.
 - **The font is really in use.** Each page compares the width of a sample with the known width, and the test fails when it differs.
-  `fonts.test.js` also asks the browser for the font of every text on 11 screens. Exceptions are the monospace sensor values, the
-  loudspeaker of **How it works**, `⋮` and `→`. These signs are not in the font files.
+  `fonts.test.js` also asks the browser for the font of every text on 11 screens, and on every page of
+  **How it works**. Exceptions are the monospace sensor values, the loudspeaker of **How it works**, and the signs `⋮ → ▸ ⚙ ✓ ✋ ♪ ●`,
+  which are not in the font files.
 - **Simulated clock.** The clock stands still until a test moves it, for example with `wait` or `onFrame`. One step is
   16 ms: the due timers, one motion sample, one frame. The result does not depend on the speed of the computer. The
   clock of Playwright (`page.clock`) is not used, because it needs about 0.6 s of real time for each simulated second.

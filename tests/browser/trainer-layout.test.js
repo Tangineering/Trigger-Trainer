@@ -52,7 +52,7 @@ const audit = ([sel, insets, hand, wide]) => {
   const label = box(stage.querySelector('.rest .lb')), art = [...stage.querySelectorAll('#fingerArt > g')].filter(shows)[0];
   if (art) { const f = box(art); if (label.left < f.right + 4 && f.left < label.right + 4) out.push(`the text on the frame strip is ${Math.max(label.left - f.right, f.left - label.right).toFixed(0)} px from the finger`); }
   const px = parseFloat(getComputedStyle(document.querySelector(sel.region)).fontSize);
-  if (px < (wide ? 32 : 34)) out.push(`the command has letters of ${px} px`);
+  if (px < (wide ? 33 : 34)) out.push(`the command has letters of ${px} px`);
   return [...new Set(out)];
 };
 

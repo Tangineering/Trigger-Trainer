@@ -20,20 +20,25 @@ test('the font of the tests is in use', async p => {
 
 test('the page itself loads no font', async p => check('no @font-face in the style sheets', !/@font-face|@import/.test(css)));
 
-// Every letter comes from the font of the tests, in every screen. Not checked: the numbers of the sensors (monospace), the loudspeaker of How it works (emoji), and ⋮,
-// which the files do not have.
+// Every letter comes from the font of the tests, in every screen. Not checked: the numbers of the sensors (monospace) and the
+// loudspeaker button of How it works (emoji). The files do not have the SIGNS, so these come from the computer.
+const SIGNS = '⋮→▸⚙✓✋♪●';
 const WAYS = { start: async () => {}, about: p => p.tap(at.start.about), picker: p => p.openPicker(), drill: async p => { await p.openPicker(); await p.tap(at.picker.how('box')); }, tutorial: p => p.tap(at.start.how), settings: p => p.tap(at.start.settings),
   trainer: p => p.start(), pause: async p => { await p.start(); await p.pause(); }, summary: async p => { await p.start(); await p.finish(); }, motion: async p => { await p.page.evaluate(() => Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'Android' } })); await p.start(); await p.sensor('none'); await p.wait(5500); }, rotate: async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); } };
 for (const [name, way] of Object.entries(WAYS)) test(`the letters of ${name}`, async p => {
-  await way(p); await p.wait(50); const cdp = await p.ctx.newCDPSession(p.page), foreign = []; let n = 0;
-  const texts = await p.page.evaluate(sel => { const all = [...document.querySelector(sel).querySelectorAll('*')].filter(e => e.getClientRects().length && !e.closest('.live, #debug, #tutHear') && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim())); all.forEach((e, i) => e.setAttribute('data-look', i)); return all.map(e => e.textContent); }, name === 'trainer' ? at.trainer.stage : at[name].ov);
-  await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); const { root } = await cdp.send('DOM.getDocument');
-  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-look]' });
-  for (const [i, nodeId] of nodeIds.entries()) {
-    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId }), other = fonts.filter(f => !f.isCustomFont); n += fonts.length;
-    if (other.reduce((sum, f) => sum + f.glyphCount, 0) > texts[i].split('⋮').length - 1) foreign.push([texts[i], other]);
+  await way(p); await p.wait(50); const cdp = await p.ctx.newCDPSession(p.page); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+  const pages = name === 'tutorial' ? 8 : 1;
+  for (let page = 1; page <= pages; page++) {
+    const foreign = []; let n = 0;
+    const texts = await p.page.evaluate(sel => { document.querySelectorAll('[data-look]').forEach(e => e.removeAttribute('data-look')); const all = [...document.querySelector(sel).querySelectorAll('*')].filter(e => e.getClientRects().length && !e.closest('.live, #debug, #tutHear') && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim())); all.forEach((e, i) => e.setAttribute('data-look', i)); return all.map(e => e.textContent); }, name === 'trainer' ? at.trainer.stage : at[name].ov);
+    const { root } = await cdp.send('DOM.getDocument'), { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-look]' });
+    for (const [i, nodeId] of nodeIds.entries()) {
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId }), other = fonts.filter(f => !f.isCustomFont); n += fonts.length;
+      if (other.reduce((sum, f) => sum + f.glyphCount, 0) > [...texts[i]].filter(c => SIGNS.includes(c)).length) foreign.push([texts[i], other]);
+    }
+    check(`all from the font of the tests${pages > 1 ? `, page ${page}` : ''}`, texts.length > 3 && nodeIds.length === texts.length && n >= texts.length && foreign.length === 0, [texts.length, n, foreign]);
+    if (page < pages) await p.tap(at.tutorial.next, 16);
   }
-  check('all from the font of the tests', texts.length > 3 && nodeIds.length === texts.length && n >= texts.length && foreign.length === 0, [texts.length, n, foreign]);
 });
 
 // The other screens are audited in the file of their subject.
