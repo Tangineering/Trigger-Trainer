@@ -36,9 +36,9 @@ test('no motion after Start, then a gap', { motion: 'none', drill: 'bill' }, asy
   check('samples stopped for more than 5 s: banner and pill again; one sample re-armed the stop, so Settings reopens and pauses', l.banner && /^DEMO · /.test(l.pill) && l.settings && l.section && l.s.paused && l.s.motionPaused, l);
   check('the drill run in standby was cancelled (fresh standby), no completion tone (no run kept, no results screen)', l.s.drill.phase === 'standby' && !l.s.drill.dueSet && l.s.drillRuns === 0 && !l.s.drillResOpen, l.s.drill);
   await p.page.evaluate(() => __sim.send('ok')); await p.wait(48); l = await look(p);
-  check('the next sample hides it again; the open section reads Motion data OK', !l.s.motionBannerOpen && !l.banner && !/DEMO/.test(l.pill) && l.settings && l.section && /Motion data OK/.test(l.sectionText) && !l.s.motionPaused, l);
+  check('the next sample hides it again; the open section reads Motion data OK', !l.s.motionBannerOpen && !l.banner && l.settings && l.section && /Motion data OK/.test(l.sectionText) && !l.s.motionPaused, l);
   await p.tap(at.settings.record); l = await look(p);
-  check('recording started, Settings closed, section hidden', l.s.recording && !l.settings && !l.section && !l.s.paused, l);
+  check('recording started, Settings closed, section hidden; the pill no longer reads DEMO', l.s.recording && !l.settings && !l.section && !l.s.paused && !/DEMO/.test(l.pill), l);       // the pill is drawn only while the trainer shows (WQ-071)
   await p.wait(5500); l = await look(p);
   check('stale motion during a recording stops it and opens Settings at Motion data', !l.s.recording && l.settings && l.section && l.s.paused && l.s.motionPaused, l);
   check('the stopped recording is kept (Save last recording available)', /Last recording/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save));

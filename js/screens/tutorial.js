@@ -1,7 +1,7 @@
 // How it works (#tutorialOv).
 (TT => {
 'use strict';
-const { reducedMotion, $, onTap, S, Snd, bindTestSound, start, tutPics } = TT;
+const { reducedMotion, $, onTap, go, home, S, Snd, bindTestSound, start, tutPics } = TT;
 
 // Opened only from the start screen's How it works button: never by itself, nothing stored (D-140 b, c). The engine
 // is not running while it is open (Start has not been tapped). Eight steps at most (D-140 e). Pictures are inline SVG
@@ -59,8 +59,8 @@ function renderTutorial() {
   $('tutDots').innerHTML = steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
   $('tutorialOv').scrollTop = 0;
 }
-function openTutorial() { TT.tutStep = 1; renderTutorial(); $('tutorialOv').classList.add('show'); try { $('tutorialOv').focus({ preventScroll: true }); } catch (e) {} }
-function closeTutorial() { stopHearSound(); TT.tutStep = 0; $('tutorialOv').classList.remove('show'); }
+function openTutorial() { TT.tutStep = 1; go('tutorial'); renderTutorial(); }
+function closeTutorial() { stopHearSound(); TT.tutStep = 0; home(); }
 function tutGo(d) { stopHearSound(); TT.tutStep = Math.max(1, Math.min(TUT_N, TT.tutStep + d)); renderTutorial(); }
 
 function bindTutorial() {
@@ -68,12 +68,12 @@ function bindTutorial() {
   onTap($('tutBack'), () => tutGo(-1));
   onTap($('tutNext'), tap => {
     if (TT.tutStep < TUT_N) return tutGo(1);
+    closeTutorial();                                  // first: a refused start shows its note on the start screen
     start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
-    closeTutorial();
   });
   bindTestSound($('tutHear'));
 }
 
-Object.assign(TT, { openTutorial, bindTutorial });
+Object.assign(TT, { openTutorial, closeTutorial, bindTutorial });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/tutorial.js'] = '1.0.0';   // written by scripts/stamp.js

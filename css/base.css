@@ -16,6 +16,7 @@ html, body {
 .ov { position: fixed; inset: 0; background: #0f1113; z-index: 10; display: none;
       overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .ov.show { display: block; }
+.ov:focus { outline: none; }                        /* go() gives the focus to the screen itself */
 .ov .inner { max-width: 640px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 32px; box-sizing: border-box; }
 .ov h1 { font-size: 22px; margin: 6px 0 8px; }
 .ov h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }

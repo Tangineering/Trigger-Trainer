@@ -1,8 +1,9 @@
 // Owns the engine: start and end of a run, engine events, the pause rule, the frame loop.
 (TT => {
 'use strict';
-const { now, $, stage, onTap, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote, applyTouches,
-  isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, renderStats, flash, render, layout } = TT;
+const { now, $, stage, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
+  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, renderStats, flash, updateSoundNotice, render,
+  layout } = TT;
 
 TT.drillCancelled = false;
 TT.engine = null; TT.enginePaused = true;
@@ -20,8 +21,7 @@ function leaveToStart() {
   if (TT.engine.state.drill) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
   endRecording('It ended when you left the trainer. Tap Save last recording.');
   TT.running = false;
-  $('rotateOv').classList.remove('show');
-  TT.buildSettings(); TT.renderDrillBtn(); $('startOv').classList.add('show');
+  TT.buildSettings(); TT.renderDrillBtn(); go('start');
 }
 
 function newEngine() {
@@ -63,22 +63,19 @@ function setEnginePaused(p, t) {
 
 /* ======================= main loop ======================= */
 TT.running = false; TT.startedAt = 0; TT.sessionT0 = 0;   // sessionT0: start of the stats shown in the summary
-const overlayOpen = () => ['startOv', 'settingsOv', 'summaryOv', 'drillOv', 'drillResOv', 'tutorialOv'].some(id => $(id).classList.contains('show'));
 function tick() {
   requestAnimationFrame(tick);
   const t = now();
-  const settingsOpen = $('settingsOv').classList.contains('show');
-  if (settingsOpen) { TT.renderLive(); TT.drawAxis(); }
-  const summaryOpen = $('summaryOv').classList.contains('show');
-  const drillResOpen = $('drillResOv').classList.contains('show');
+  const training = TT.screen === 'trainer';
+  if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
   else {
     if (TT.portraitT0 === null) TT.portraitT0 = t;
     if (t - TT.portraitT0 >= PORTRAIT_HOLD_MS || (TT.running && !TT.landSeen)) TT.portraitHeld = true;
   }
   // The rotate page covers the trainer only: results, summary and Settings can be read upright (WQ-063).
-  $('rotateOv').classList.toggle('show', TT.running && TT.portraitHeld && !overlayOpen());
-  setEnginePaused(!TT.running || settingsOpen || summaryOpen || drillResOpen || TT.portraitHeld || document.visibilityState !== 'visible', t);
+  if (TT.screen === 'trainer' || TT.screen === 'rotate') go(TT.portraitHeld ? 'rotate' : 'trainer');
+  setEnginePaused(!engineRuns(), t);
   logRow(['f', t]);
   TT.engine.tick(t);
   if (TT.rec) {
@@ -87,7 +84,9 @@ function tick() {
     else $('recPill').textContent = `● REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')} · tap to stop`;
   }
   updateMotionBanner(t);
-  render(t);
+  updateSoundNotice(t);
+  // Nothing is drawn behind another screen. The frame that opens one still draws, so that the trainer shows its last state.
+  if (training || TT.screen === 'trainer') render(t);
 }
 
 /* ======================= lifecycle ======================= */
@@ -113,7 +112,7 @@ async function start(tap) {
   TT.running = true; TT.startedAt = now(); TT.landSeen = !isPortrait();
   beginDrillRun(TT.startedAt);
   if (!TT.sessionT0) TT.sessionT0 = TT.startedAt;
-  $('startOv').classList.remove('show');
+  go('trainer');
   layout(); renderStats();
 }
 
@@ -135,6 +134,6 @@ function bindSession() {
   });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, overlayOpen, setEnginePaused, start, leaveToStart, tick, bindSession });
+Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, leaveToStart, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js

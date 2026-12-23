@@ -43,6 +43,14 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await fits(p, 'summary', summary.ov, [summary.back, summary.newSession]);
 });
 
+test('Escape and the focus', webkit(), async p => {
+  const back = async () => { await p.page.keyboard.press('Escape'); await p.wait(50); return (await p.st()).screen; };
+  await p.openPicker(); check('Escape closes the picker', await back() === 'start');
+  await p.start(); await p.openSettings();
+  check('Settings has the focus, and the trainer behind it is inert', await p.page.evaluate(([s, t]) => document.activeElement.matches(s) && document.querySelector(t).inert, [settings.ov, trainer.stage]));
+  check('Escape leads from Settings to the trainer and back', await back() === 'trainer' && await back() === 'settings');
+});
+
 test('storage', webkit(), async p => {
   await p.choose('box'); await p.tap(at.start.settings); await p.setSlider('pullPx', 80); await p.reload();
   check('the drill choice and a moved slider survive a reload', (await p.st()).drillSel === 'box' && await p.value(at.slider('pullPx')) === 80);

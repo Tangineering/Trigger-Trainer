@@ -1,7 +1,7 @@
 // Drill picker (#drillOv).
 (TT => {
 'use strict';
-const { $, onTap, DRILL_MODES, drillMode, DRILL_KEY, renderDrillBtn } = TT;
+const { $, onTap, go, home, DRILL_MODES, drillMode, DRILL_KEY, renderDrillBtn } = TT;
 
 let pickerHi = 'freestyle';                          // the highlighted drill
 function renderPicker() {
@@ -16,8 +16,8 @@ function renderPicker() {
   $('drillDiagram').innerHTML = m.svg;
   $('drillHow').textContent = m.how;
 }
-function openPicker() { pickerHi = TT.drillSel; renderPicker(); $('drillOv').classList.add('show'); $('drillOv').scrollTop = 0; }
-function closePicker() { $('drillOv').classList.remove('show'); }
+function openPicker() { pickerHi = TT.drillSel; renderPicker(); go('picker'); $('drillOv').scrollTop = 0; }
+function closePicker() { home(); }
 
 function bindPicker() {
   onTap($('drillChoose'), () => {
@@ -28,6 +28,6 @@ function bindPicker() {
   onTap($('drillCancelBtn'), closePicker);
 }
 
-Object.assign(TT, { openPicker, bindPicker });
+Object.assign(TT, { openPicker, closePicker, bindPicker });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/picker.js'] = '1.0.0';   // written by scripts/stamp.js

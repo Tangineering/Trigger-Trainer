@@ -1,7 +1,7 @@
 // Session summary (#summaryOv).
 (TT => {
 'use strict';
-const { now, $, sizeCanvas, onTap, S, drawTarget, leaveToStart, newEngine, closeSettings } = TT;
+const { now, $, sizeCanvas, onTap, go, home, S, drawTarget, leaveToStart, newEngine, closeSettings } = TT;
 
 function showSummary() {
   const m = TDT.summarize(TT.engine.state);
@@ -29,7 +29,7 @@ function showSummary() {
     [k, v].forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
     return tr;
   }));
-  $('summaryOv').classList.add('show');
+  go('summary');
   const n = TT.engine.state.shots.length;
   sizeCanvas($('sumTarget'), Math.max(120, Math.min(220, innerHeight - 140)));
   drawTarget(TT.engine.state, $('sumTarget'), Infinity, false);
@@ -42,12 +42,8 @@ function bindSummary() {
     closeSettings();                                  // opening settings already stopped any recording
     showSummary();
   });
-  onTap($('sumBack'), () => {
-    $('summaryOv').classList.remove('show');
-    if (!TT.running) $('startOv').classList.add('show');
-  });
+  onTap($('sumBack'), home);
   onTap($('sumNew'), () => {
-    $('summaryOv').classList.remove('show');
     leaveToStart();                                 // first: it ends a recording, which belongs to the old engine
     newEngine(); TT.sessionT0 = 0;                     // no stats, no downrange, no collected gyro drift for the next student (WQ-065)
     drawTarget(TT.engine.state);

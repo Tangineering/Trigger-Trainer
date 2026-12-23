@@ -1,7 +1,7 @@
 // Drill results (#drillResOv).
 (TT => {
 'use strict';
-const { $, onTap, now, DRILL_MODES, boxRows, lowReadyRows, transitionsRows, secs2, beginDrillRun, leaveToStart } = TT;
+const { $, onTap, now, go, DRILL_MODES, boxRows, lowReadyRows, transitionsRows, secs2, beginDrillRun, leaveToStart } = TT;
 
 function showDrillResult(r) {
   const m = DRILL_MODES.find(x => x.id === r.drill);
@@ -26,14 +26,16 @@ function showDrillResult(r) {
     [k, v].forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
     return tr;
   }));
-  $('drillResOv').classList.add('show'); $('drillResOv').scrollTop = 0;
+  go('results'); $('drillResOv').scrollTop = 0;
 }
+
+function drillAgain() { go('trainer'); beginDrillRun(now()); }
 
 function bindResults() {
-  onTap($('drillAgain'), () => { $('drillResOv').classList.remove('show'); beginDrillRun(now()); });
-  onTap($('drillChange'), () => { $('drillResOv').classList.remove('show'); leaveToStart(); });
+  onTap($('drillAgain'), drillAgain);
+  onTap($('drillChange'), leaveToStart);
 }
 
-Object.assign(TT, { showDrillResult, bindResults });
+Object.assign(TT, { showDrillResult, drillAgain, bindResults });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/results.js'] = '1.0.0';   // written by scripts/stamp.js

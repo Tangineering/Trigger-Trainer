@@ -10,7 +10,7 @@ const { $, S, stopRecording, isPortrait } = TT;
 const NO_MOTION_START_MS = 2000, NO_MOTION_GAP_MS = 5000;
 let watchT0 = null; TT.lastRotT = null; TT.lastAccelOnlyT = null; TT.motionBannerOpen = false;
 /* Stale motion pauses the trainer (WQ-050, D-134): when the banner is up and nothing else is on screen, Settings opens at
-   its Motion data section, which pauses and disarms the engine through the settingsOpen path (a recording is stopped
+   its Motion data section, which pauses and disarms the engine (router.js) (a recording is stopped
    first). Armed once per no-motion episode: after the user closes Settings with motion still absent it stays closed
    until a sample has arrived (onMotion re-arms) and the data has gone stale again, so a laptop demo keeps working. */
 TT.motionPauseArmed = true; TT.motionNotice = false;   // motionNotice: Settings was opened by this path and is still open
@@ -29,7 +29,7 @@ function updateMotionBanner(t) {
     if (open) { $('motionHead').textContent = TT.motionHeadText(); $('motionFix').textContent = ' ' + TT.motionFixText(); }
     $('motionBanner').classList.toggle('show', open);
   }
-  if (TT.motionBannerOpen && TT.motionPauseArmed && !TT.overlayOpen()) {   // WQ-050 (D-134)
+  if (TT.motionBannerOpen && TT.motionPauseArmed && TT.screen === 'trainer') {   // WQ-050 (D-134)
     TT.motionPauseArmed = false;
     TT.motionNotice = true;
     if (TT.rec) stopRecording(false);                  // the recording ends here; Settings then opens at Motion data

@@ -86,7 +86,6 @@ function updateSoundNotice(t) {
 }
 function render(t) {
   const s = TT.engine.state;
-  updateSoundNotice(t);
   const rotOk = TDT.rotationFresh(TT.lastRotT, t);
   $('restZone').classList.toggle('on', s.restContact);
   $('restZone').classList.toggle('nodata', !rotOk);
@@ -207,6 +206,6 @@ function drawTarget(s, cv = $('target'), count = 10, trace = true) {
   ctx.globalAlpha = 1;
 }
 
-Object.assign(TT, { renderStats, flash, render, layout, drawTarget });
+Object.assign(TT, { renderStats, flash, updateSoundNotice, render, layout, drawTarget });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/trainer-view.js'] = '1.0.0';   // written by scripts/stamp.js

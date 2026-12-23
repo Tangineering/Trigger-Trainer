@@ -11,7 +11,8 @@
 <meta name="theme-color" content="#121417">
 <script>
 // Load check and offline worker (WQ-068). This is the first script and it is part of the page, because it must also work
-// when another file does not load. The last script calls PageLoad.complete() before it starts and PageLoad.ready() at its end.
+// when another file does not load. The last script, also part of the page, calls PageLoad.complete()
+// before it starts the trainer (TT.main() in js/main.js), which calls PageLoad.ready() at its end.
 window.PageLoad = (() => {
 'use strict';
 // The files of this site carry the release number. A browser extension or an in-app browser may insert scripts of its own.
@@ -118,7 +119,7 @@ return { release: RELEASE, complete, ready };
   <div id="flash"></div>
 </div>
 
-<div id="startOv" class="ov show ui" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+<div id="startOv" class="ov show ui" role="dialog" aria-modal="true" aria-labelledby="startTitle" tabindex="-1">
   <div class="inner">
     <h1 id="startTitle">Trigger Discipline Trainer</h1>
     <div class="loud" role="alert">
@@ -149,7 +150,7 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="settingsOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+<div id="settingsOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
   <div class="inner">
     <h1 id="settingsTitle">Settings <span style="font-size:13px;color:var(--muted);font-weight:400">(training paused)</span></h1>
     <div class="row">
@@ -222,7 +223,7 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="summaryOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+<div id="summaryOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="summaryTitle" tabindex="-1">
   <div class="inner">
     <h1 id="summaryTitle">Session summary</h1>
     <div class="row">
@@ -237,7 +238,7 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="drillOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillTitle">
+<div id="drillOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillTitle" tabindex="-1">
   <div class="inner">
     <h1 id="drillTitle">Choose a drill</h1>
     <div id="drillBody">
@@ -252,7 +253,7 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="drillResOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillResTitle">
+<div id="drillResOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillResTitle" tabindex="-1">
   <div class="inner">
     <h1 id="drillResTitle">Bill Drill</h1>
     <div class="row">
@@ -277,7 +278,7 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" tabindex="-1">
   <div class="inner">
     <h1 id="rotateTitle">Turn the phone sideways</h1>
     <p class="big">Training is paused while the phone is upright.</p>
@@ -292,6 +293,7 @@ return { release: RELEASE, complete, ready };
 
 <script src="engine.js?v=1.0.0"></script>
 <script src="js/ui.js?v=1.0.0"></script>
+<script src="js/router.js?v=1.0.0"></script>
 <script src="js/settings.js?v=1.0.0"></script>
 <script src="js/sound.js?v=1.0.0"></script>
 <script src="js/drill-art.js?v=1.0.0"></script>

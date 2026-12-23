@@ -4,7 +4,7 @@ module.exports = {
   slider,
   start: { ov: '#startOv', go: '#startBtn', settings: '#startSettingsBtn', drill: '#drillBtn', how: '#howBtn', testSound: '#testSoundStart',
     volume: '#startOv input[data-k="volume"]', warning: '.loud', note: '#startNote', version: '#versionLine', release: '#startVersion', update: '#updateNote', updateNow: '#updateBtn', tip: '#startOv p.tip' },
-  trainer: { settings: '#gear', downrange: '#downrangeBtn', rec: '#recPill', status: '#status', drillLine: '#drillLine', dirLine: '#dirLine',
+  trainer: { stage: '#stage', target: '#target', settings: '#gear', downrange: '#downrangeBtn', rec: '#recPill', status: '#status', drillLine: '#drillLine', dirLine: '#dirLine',
     lastShot: '#lastShot', stats: '#stats', warning: '#warnLine', sound: '#soundNotice', banner: '#motionBanner', bannerHead: '#motionHead', bannerFix: '#motionFix',
     debug: '#debug', frame: '#restZone', trigger: '#trigZone', blade: '#blade', triggerLabel: '#trigZone .label', guard: '.z.guard', flash: '#flash' },
   settings: { ov: '#settingsOv', resume: '#doneBtn', finish: '#finishBtn', restore: '#resetDefaults', hand: '#hand', sensitivity: '#sensitivity', axisMode: '#axisMode',
@@ -19,4 +19,4 @@ module.exports = {
   rotate: { ov: '#rotateOv', back: '#rotateBack' },
 };
 // Every modal screen, for checks that go over all of them.
-module.exports.OVERLAYS = ['start', 'settings', 'summary', 'picker', 'results', 'tutorial'];
+module.exports.OVERLAYS = ['start', 'settings', 'summary', 'picker', 'results', 'tutorial', 'rotate'];
