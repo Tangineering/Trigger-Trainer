@@ -5,8 +5,8 @@
 // - A file takes the functions and constants of the files above it in index.html by name, in its first line. It calls
 //   those of the files below it as TT.name(), because they do not exist yet while it loads.
 // - A variable that more than one file uses is a field of TT and is always written TT.name.
-// - A file only defines things while it loads. js/main.js is the last file: it checks that all files are here, then it
-//   calls the load and bind functions. A page with a missing or old file therefore does nothing.
+// - A file only defines things while it loads. The last script of index.html checks that all files are here and calls
+//   TT.main() (js/main.js), which loads the settings and connects everything. A page with a missing or old file does nothing.
 (TT => {
 'use strict';
 // User-agent test only (D-53): Android Chrome also exposes DeviceMotionEvent.requestPermission.

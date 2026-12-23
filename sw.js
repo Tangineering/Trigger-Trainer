@@ -21,10 +21,11 @@ const FILES = {
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '1bf15fd386e66a50',
+  'index.html': 'bbdc5e1647687d25',
   'js/drill-art.js': 'f5f3d2502646885b',
   'js/drills.js': 'e7f988078e8f409c',
   'js/input.js': '95acdd8ac8dcb966',
+  'js/main.js': '96dd8861fbe04871',
   'js/motion-check.js': '576447c569428d91',
   'js/recorder.js': '566e64bb36ffde3a',
   'js/screens/picker.js': '1cf9bfe5021bdf04',
@@ -39,7 +40,7 @@ const FILES = {
   'js/settings.js': '10222568b340e531',
   'js/sound.js': 'dfb266d9867bb7db',
   'js/trainer-view.js': '19191943b9ea3510',
-  'js/ui.js': '694236f1f3bc9572',
+  'js/ui.js': 'f7fe924a9f92a6cc',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };
 const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache
