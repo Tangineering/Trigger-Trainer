@@ -5,8 +5,7 @@ const { $, onTap, now, open, icon, drillMode, DRILL_MODES, train, beginDrillRun,
 
 const freestyle = () => TT.drillSel === 'freestyle';
 function openPause() {
-  const m = drillMode(TT.drillSel), n = TT.engine.view().tally.shots, free = freestyle();
-  $('pauseInfo').textContent = `${DRILL_MODES.indexOf(m) + 1} ${m.name}, ${n} ${n === 1 ? 'shot' : 'shots'}${TT.rec ? ', recording' : ''}`;
+  const free = freestyle();
   $('pauseOv').classList.toggle('timed', !free);
   $('pauseRestart').innerHTML = icon('restart', free ? 26 : 44) + `<span>Restart${free ? '<small>Shots back to 0</small>' : ''}</span>`;
   $('pauseRestart').className = free ? 'btn' : 'btn go';
@@ -14,8 +13,12 @@ function openPause() {
   renderPause();
   open('pause'); $('pauseOv').scrollTop = 0;
 }
-/** In each frame: motion data can stop and come back while the menu is open. */
-function renderPause() { if ($('pauseFix').hidden === TT.motionBannerOpen) $('pauseFix').hidden = !TT.motionBannerOpen; }
+/** In each frame: motion data can stop and come back while the menu is open, a recording can end, and Settings can reset the shots. */
+function renderPause() {
+  const m = drillMode(TT.drillSel), n = TT.engine.view().tally.shots, info = `${DRILL_MODES.indexOf(m) + 1} ${m.name}, ${n} ${n === 1 ? 'shot' : 'shots'}${TT.rec ? ', recording' : ''}`;
+  if ($('pauseInfo').textContent !== info) $('pauseInfo').textContent = info;
+  if ($('pauseFix').hidden === TT.motionBannerOpen) $('pauseFix').hidden = !TT.motionBannerOpen;
+}
 
 /** Restart: a new run of the drill, which keeps the shots of the session; in Freestyle the count starts again. Downrange stays. */
 function restart() {

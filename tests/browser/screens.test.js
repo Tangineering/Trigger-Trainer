@@ -54,6 +54,12 @@ test('Back of the system', { init: system }, async p => {
   check('the page adds nothing to the history (no swipe back on an iPhone)', await p.page.evaluate(() => history.length) === depth);
 });
 
+test('a held Escape acts once', async p => {
+  await p.start(); const hold = () => p.page.evaluate(() => { for (let i = 0; i < 3; i++) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true, cancelable: true })); });
+  await hold(); await p.wait(50); check('the repeats change nothing', (await p.st()).screen === 'trainer', (await p.st()).screen);
+  await p.page.keyboard.press('Escape'); await hold(); await p.wait(50); check('Pause opens and stays', (await p.st()).screen === 'pause', (await p.st()).screen);
+});
+
 test('the focus returns', async p => {
   const id = () => p.page.evaluate(() => '#' + document.activeElement.id);
   await p.page.focus(at.start.drill); await p.page.keyboard.press('Enter'); await p.wait(50);

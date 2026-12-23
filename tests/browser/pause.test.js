@@ -33,6 +33,21 @@ test('Freestyle', async p => {
   await p.tap(at.summary.back); check('Keep training goes back to the trainer', await screen(p) === 'trainer');
 });
 
+test('the time of the summary', async p => {
+  const time = async () => { await p.finish(); return (await p.text(at.summary.rows)).match(/^\s*Time(\d+:\d\d)/)[1]; };
+  await p.start(); await p.wait(8000); await p.pause(); await p.tap(at.pause.restart); await p.wait(3000);
+  let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.tap(at.summary.back); await p.wait(5000);
+  await p.pause(); await p.tap(at.pause.next); await p.wait(4000); await p.start(); await p.wait(2000);
+  t = await time(); check('Next student too, and the start screen does not count', t === '0:02', t);
+});
+
+test('the title after Settings', async p => {
+  await p.start(); await shoot(p); await p.openSettings(); await p.press1('#resetStats'); await p.tap(at.settings.done);
+  check('Reset stats: no shots', await p.text(at.pause.info) === '1 Freestyle, 0 shots', await p.text(at.pause.info));
+  await p.tap(at.pause.settings); await p.startRecording('free'); await back(p); const was = await p.text(at.pause.info); await p.tap(at.pause.settings); await p.tap(at.settings.done);
+  check('Settings ends the recording: the title no longer names it', /recording/.test(was) && !(await p.st()).recording && await p.text(at.pause.info) === '1 Freestyle, 0 shots', [was, await p.text(at.pause.info)]);
+});
+
 test('timed drill', { drill: 'lowready' }, async p => {
   await p.start(); await p.pause();
   check('the title counts zero shots; a run cannot be resumed, so there is no Resume', await p.text(at.pause.info) === '2 Low Ready, 0 shots' && !(await p.shown(at.pause.resume)), await p.text(at.pause.info));
@@ -72,6 +87,10 @@ test('no motion data', { motion: 'none' }, async p => {
 const full = p => p.page.evaluate(() => !!document.fullscreenElement);
 const isFull = async (p, want) => { for (let i = 0; i < 100; i++) { if (await full(p) === want) return true; await p.page.waitForTimeout(30); } return false; };   // the browser changes it in real time
 const leave = async p => { await p.page.evaluate(() => document.exitFullscreen()); await isFull(p, false); await p.page.evaluate(() => __sim.realFrames(2)); await p.wait(50); };
+test('full screen that ends at once', { fullscreen: true }, async p => {      // a browser that refuses it again and again
+  await p.start(); const was = await isFull(p, true); await p.wait(150); await leave(p); await p.wait(300); const s = await p.st();
+  check('the training goes on', was && s.screen === 'trainer' && !s.paused && !(await full(p)), [was, s.screen]);
+});
 test('full screen', { drill: 'bill', fullscreen: true }, async p => {
   await p.start(); check('Start asks for it', await isFull(p, true)); await p.wait(1200);
   await leave(p); let s = await p.st();
@@ -107,6 +126,7 @@ test('a Freestyle recording across Resume and Restart', { gravity: true, init: (
 test('the 3-minute limit on Pause', { init: () => { navigator.canShare = undefined; } }, async p => {
   await p.tap(at.start.settings); await p.startRecording('free'); await back(p); await p.wait(181000); const s = await p.st();
   check('the recording ends and Pause stays', !s.recording && s.screen === 'pause', s);
+  check('its title no longer says that it records', await p.text(at.pause.info) === '1 Freestyle, 0 shots', await p.text(at.pause.info));
 });
 
 test('Finish ends a recording and keeps it', async p => {

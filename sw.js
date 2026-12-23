@@ -43,7 +43,7 @@ const FILES = {
   'js/recorder.js': '7d244628449f113c',
   'js/router.js': '8e46d366daf9154e',
   'js/screens/about.js': 'd48a1be7ed64422f',
-  'js/screens/pause.js': '340380e27bf39d72',
+  'js/screens/pause.js': '5c5dc542943d2a6d',
   'js/screens/picker.js': 'efc21d73dd2f7a86',
   'js/screens/problems.js': '3951092f8abb93e2',
   'js/screens/results.js': '95956465f35994a4',
