@@ -1,4 +1,4 @@
-// Compares engine.js with a frozen engine (tests/fixtures/engine-frozen.js) and fails on every difference that
+// Compares the engine (engine.js and engine/) with a frozen engine (tests/fixtures/engine-frozen.js) and fails on every difference that
 // tests/differential-intended.js does not state. Inputs: every recording, seeded random sessions and targeted logs
 // (tests/differential-logs.js). Compared for each log: the full events, values at each frame, the final state, the
 // session summary and the packed events; and the exported constants and helpers. All values must be exactly equal.
@@ -12,7 +12,7 @@ const path = require('path');
 const Module = require('module');
 const { session, targeted, feed } = require('./differential-logs.js');
 
-const WORK = path.join(__dirname, '..', 'engine.js'), FROZEN = path.join(__dirname, 'fixtures', 'engine-frozen.js');
+const ROOT = path.join(__dirname, '..'), FROZEN = path.join(__dirname, 'fixtures', 'engine-frozen.js');
 const INTENDED = path.join(__dirname, 'differential-intended.js');
 const args = process.argv.slice(2), has = a => args.includes(a);
 const known = ['--shots', '--renew', '--faults', '--sessions'];
@@ -22,6 +22,12 @@ if (wrong || !(SESSIONS >= 0)) { console.error(`Unknown argument ${wrong || '--s
 
 const lf = s => s.replace(/\r\n/g, '\n');
 const compile = (src, name) => { const m = new Module(name); m._compile(src, name); return m.exports; };
+/** The working copy as one file: the engine scripts that index.html loads, in its order, with a global object of their own.
+ *  The comparison and the frozen engine both use this text. The other tests load engine.js as Node does. */
+function bundle() {
+  const files = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="(engine[^"?]*)/g)].map(m => m[1]);
+  return `(function (globalThis, require) {\n${files.map(f => `// ===== ${f}\n${lf(fs.readFileSync(path.join(ROOT, f), 'utf8'))}`).join('\n')}})({}, () => {});\n`;
+}
 
 /* ---------- logs ---------- */
 const recordings = () => {
@@ -155,7 +161,7 @@ if (has('--faults')) {
 }
 
 /* ---------- compare ---------- */
-const started = Date.now(), W = compile(lf(fs.readFileSync(WORK, 'utf8')), WORK);
+const started = Date.now(), work = bundle(), W = compile(work, 'working copy');
 let failures = 0;
 const check = (pass, text) => { console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${text}`); if (!pass) failures++; };
 console.log(`engine.js ${W.VERSION} against the frozen engine ${F.VERSION}`);
@@ -208,7 +214,7 @@ console.log(`${failures ? `\n${failures} failed` : '\nall passed'} (${((Date.now
 
 if (has('--renew')) {
   if (failures) { console.log('Not renewed: the comparison fails.'); process.exit(1); }
-  fs.writeFileSync(FROZEN, lf(fs.readFileSync(WORK, 'utf8')));
+  fs.writeFileSync(FROZEN, work);
   const src = lf(fs.readFileSync(INTENDED, 'utf8')), head = src.slice(0, src.indexOf('module.exports'));
   fs.writeFileSync(INTENDED, `${head}module.exports = {\n  frozen: '${W.VERSION}',\n  changes: [],\n};\n`);
   console.log(`The frozen engine is now ${W.VERSION}; the intended list is empty.`);
