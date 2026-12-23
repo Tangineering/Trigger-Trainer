@@ -1,5 +1,5 @@
 /* About (#aboutOv): the full disclaimer, the warnings, the privacy line and the links. */
 #about { align-content: start; }
 #about p { margin: 0; line-height: 1.28; }
-@media (orientation: landscape) { #about { gap: 5px; } #about p { line-height: 1.23; } }
+@media (orientation: landscape) and (max-width: 700px) { #about { gap: 5px; } #about p { line-height: 1.23; } }
 #about nav { display: flex; flex-wrap: wrap; gap: 0 28px; }

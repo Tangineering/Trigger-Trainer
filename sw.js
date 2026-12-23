@@ -7,7 +7,7 @@
 'use strict';
 const RELEASE = '1.0.0';
 const FILES = {
-  'css/about.css': '52efeb9364fa4ecf',
+  'css/about.css': '5cb725288cc47c61',
   'css/base.css': '5b1a6ab2cebcda8d',
   'css/pause.css': 'c7115b89113ed139',
   'css/picker.css': '047b385195f57c87',
