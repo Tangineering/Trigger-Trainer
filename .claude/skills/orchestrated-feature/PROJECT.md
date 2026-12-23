@@ -7,12 +7,15 @@ derive it from CLAUDE.md / README / CI and propose text for it here. -->
 
 ## Code layout
 
-- `engine.js` — all trainer logic and the record/replay helpers; no DOM, no
-  `performance.now()`, no `window`. Runs in the browser as `TDT` and in Node
-  via `require`.
-- `index.html` — markup, CSS and UI wiring only: browser events → engine
-  inputs, engine events → sound, vibration and pixels. Settings (`S`,
-  `SLIDERS`), `Snd`, the recorder, the Settings and Summary overlays.
+- `engine/` and `engine.js` — the engine: all trainer logic and the
+  record/replay helpers; no DOM, no `performance.now()`, no `window`.
+  `engine.js` holds `VERSION` and the public object `TDT`; it runs in the
+  browser and in Node via `require`.
+- `index.html` (markup), `css/` and `js/` — the page: browser events → engine
+  inputs, engine events → sound, vibration and pixels. It reads the engine
+  only through `view()` and `status()`.
+- The file tables in `docs/ARCHITECTURE.md` say what each file of `engine/`
+  and `js/` holds, and the rules for a new file.
 - `manifest.webmanifest`, `icon.svg` — static companions.
 - `tests/` — Node replay harness, Playwright browser tests, drill
   expectations, synthetic-recording generator; real phone recordings under
@@ -66,14 +69,19 @@ None.
 For a setting, a threshold or an engine event, the places a reader or writer
 can live:
 
-- `engine.js`: `DEFAULTS`, `ZONES`, `K`, `createEngine` state, the emitted
-  event list, `summarize`, `replay` and its `overrides`.
-- `index.html`: `S` and its `localStorage['tdt.settings.v2']` load (a diff
-  against `DEFAULTS` since D-64; a `v1` whole-object save is migrated once,
-  D-66; bump the key on an incompatible schema change), `SLIDERS`, `onEvent`, the Settings
-  readout, the Summary table, `window.__tdt()`.
-- Tests: `tests/expectations.js`, `tests/make-synthetic.js`, the drill list
-  in `index.html` (`id`, `name`, `hint`), `tests/lib/screens.js`
+- Engine: `DEFAULTS` and `K` in `engine/settings.js`, `ZONES` in
+  `engine/geometry.js`, the state and the emitted event list in
+  `engine/core.js`, the drills and `status()` in `engine/drills.js`, `view()`
+  in `engine/view.js`, `summarize` in `engine/grading.js`, `replay` and its
+  `overrides` in `engine/recording.js`.
+- Page: `S`, `SLIDERS` and the load of `localStorage['tdt.settings.v2']` in
+  `js/settings.js` (a diff against `DEFAULTS` since D-64; a `v1` whole-object
+  save is migrated once, D-66; bump the key on an incompatible schema
+  change), `onEvent` in `js/session.js`, the texts of the drills in
+  `js/drills.js`, the Settings readout in `js/screens/settings.js`, the
+  Summary table in `js/screens/summary.js`, `window.__tdt()` in `js/main.js`.
+- Tests: `tests/expectations.js`, `tests/make-synthetic.js`, the recorder
+  labels `DRILLS` in `js/recorder.js` (`id`, `name`, `hint`), `tests/lib/screens.js`
   (selectors), the file of the subject in `tests/browser/` or `tests/engine/`.
 - Docs: the tables in `docs/spec/` (settings in `behavior.md`, storage in
   `page.md`, `__tdt()` fields in `tests.md`), the event table in
@@ -82,15 +90,16 @@ can live:
 
 ## Mechanisms to mirror
 
-- A new tunable setting → `jerkMs` (D-35): default in `engine.js`
-  `DEFAULTS`, read in the press branch of `tick`, Settings slider in
-  `index.html` `SLIDERS`, drill `press-wobble` in the drill list,
+- A new tunable setting → `jerkMs` (D-35): default in `DEFAULTS`
+  (`engine/settings.js`), read in `tickMoveAlarm()` (`engine/core.js`),
+  Settings slider in `SLIDERS` (`js/settings.js`), label `press-wobble` in
+  `DRILLS` (`js/recorder.js`),
   `tests/make-synthetic.js` and `tests/expectations.js`, row in
   `docs/RECORDINGS.md`.
 
 ## Conventions and invariants
 
-- Every decision lives in `engine.js`; every engine input carries its own
+- Every decision lives in the engine (`engine/`, `engine.js`); every engine input carries its own
   timestamp. The engine never reads `performance.now()`, `window` or the DOM.
 - Static files, no build step, no runtime dependencies, no CDN scripts.
 - No data leaves the phone: no network calls, analytics or cookies;
