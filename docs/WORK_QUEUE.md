@@ -49,16 +49,13 @@ updated: 2026-12-22
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
 | WQ-054 | Android Motion Setting Hint | No-motion banner: name the browser's Motion sensors setting on Android (D-123 c) | P2 | S | blocked:owner-machine | — | platform |
 | WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
-| WQ-086 | Class Code Removal | Remove the class code from the page and describe the class method that works | P1 | M | queued | — | drills |
-| WQ-071 | Page Split | Move the page into css/ and js/ files | P1 | L | queued | WQ-086 | hygiene |
-| WQ-072 | Engine Split | Split the engine and give drills one interface | P1 | L | queued | — | hygiene |
-| WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | WQ-071, WQ-072 | ui |
+| WQ-073 | Trainer Screen | Show one large command and Pause on the trainer | P1 | L | queued | — | ui |
 | WQ-074 | Pause and Drill List | Restart in 2 taps and change drill in 3 | P1 | L | queued | WQ-073 | ui |
-| WQ-075 | Home Screen | Fit the start screen on one screen | P1 | M | queued | WQ-071 | ui |
-| WQ-076 | Problem Pages | Tell the student how to repair motion access and rotation | P1 | M | queued | WQ-071 | platform |
+| WQ-075 | Home Screen | Fit the start screen on one screen | P1 | M | queued | — | ui |
+| WQ-076 | Problem Pages | Tell the student how to repair motion access and rotation | P1 | M | queued | — | platform |
 | WQ-077 | Results Screens | Lead with one verdict and one tip | P2 | M | queued | WQ-073 | ui |
 | WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | WQ-074 | ui |
-| WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | WQ-071 | ui |
+| WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | — | ui |
 | WQ-080 | Tutorial Update | Correct the hold and teach Pause | P2 | M | queued | WQ-073, WQ-074 | ui |
 | WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | WQ-073 | ui |
 | WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-080, WQ-082 | docs |
@@ -651,72 +648,11 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 ---
 
-### WQ-086 Class Code Removal — Remove the class code from the page and describe the class method that works
-
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** drills · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (D-165)
-- **Depends on:** — · **Blocks:** WQ-071
-
-**Context.** D-165 and D-154 (Ricky). In a real class the shared beeps varied too much across phones.
-
-**Scope.**
-- Page: remove the class code field, its seed and clock calls, the countdown text, the result row, the recorder label and the **Class cycle** slider. Remove a stored `classCycleMs` and `tdt.classCode` once at load.
-- Engine: no change of behavior and no `VERSION` change. Mark the shared-run code (`slotAt`, `nextSlotAfter`, `joinSlot`, `syncWall`, rows `r` with a fifth value and `w`) as replay only. The synthetic recording stays.
-- `docs/CLASS_USE.md`: students in Freestyle with low volume; the instructor runs ordinary Low Ready on a loud phone or a speaker; no beep before the room is quiet; every student phone says Freestyle; Low Ready alone at home. Correct `docs/spec/` and README.
-- Out of scope: a beep button (I-35), a follow mode, a microphone.
-
-**Acceptance.**
-- No text or control of the page names a class code or Class cycle. The shared-run rules are tested in Node only. All recordings replay to identical events.
-
-**Verification.** `npm test`; report counts.
-
----
-
-### WQ-071 Page Split — Move the page into css/ and js/ files
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-086 · **Blocks:** WQ-073, WQ-075, WQ-076, WQ-079
-
-**Context.** D-148 (Ricky), I-13, review P8: 1,782 lines in one file.
-
-**Scope.**
-- Plain `<script src>` files, each in its own closure with one shared namespace, by the file map in `docs/review-2026-12-22/page.md`. Move only; element ids and `window.__tdt()` stay. Then one screen table that derives the pause rule, Back, focus and `inert` (review P7, P15, P6).
-- Render the trainer only when it shows (P13). Same order of pause, `f` row, tick and render in each frame.
-- Out of scope: new screens; engine.
-
-**Acceptance.**
-- All suites pass. Recordings and round trips are identical. The page opens from disk.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-072 Engine Split — Split the engine and give drills one interface
-
-- **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** hygiene · **Env:** any
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-073
-
-**Context.** D-148 (Ricky), review E7, E8, E14: drill behavior is spread over nine core functions.
-
-**Scope.**
-- Plain files that load in the browser and in Node, by the module map in `docs/review-2026-12-22/engine.md` (zones and math, axis estimate, grading, schedule, drills, recording). Touch, trigger and alarm logic stay together.
-- Two drill families behind one interface; `status()` for the current drill step; `view()` for what the page reads.
-- Out of scope: behavior changes; `VERSION` stays.
-
-**Acceptance.**
-- The comparison test shows exact equality.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-073 Trainer Screen — Show one large command and Pause on the trainer
 
 - **Status:** queued · **Priority:** P1 · **Size:** L · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071, WQ-072 · **Blocks:** WQ-074, WQ-077, WQ-080, WQ-084, WQ-082
+- **Depends on:** — · **Blocks:** WQ-074, WQ-077, WQ-080, WQ-084, WQ-082
 
 **Context.** D-146, D-147 (Ricky). Review U-07, U-12, U-16, E3. Design: `docs/mockups/gui-redesign/` (prototype `app.js`, `style.css`, `pics.js`; images `images/NN-*.png`), images 14 to 29, 52, 53, 54.
 
@@ -745,6 +681,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 **Scope.**
 - Pause: Change drill, Restart, Finish, Next student, Resume in Freestyle, How it works, Settings. Drill list starts a drill on a tap; How opens its page. Shots and downrange stay.
 - Android Back pauses during training. Drill pages use the words of the trainer.
+- Request full screen again on Resume and Again. Back on the trainer opens Pause; Settings opened from Pause returns to Pause (D-167).
 - Out of scope: Next student page (WQ-078).
 
 **Acceptance.**
@@ -759,7 +696,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071 · **Blocks:** WQ-084
+- **Depends on:** — · **Blocks:** WQ-084
 
 **Context.** D-146. Review U-05, U-17, P16. Design: images 01 to 05.
 
@@ -778,7 +715,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** platform · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071 · **Blocks:** WQ-084
+- **Depends on:** — · **Blocks:** WQ-084
 
 **Context.** Review U-08; design images 10 to 13, 26, 34. Takes over the screens of WQ-045, WQ-050 and WQ-054.
 
@@ -836,7 +773,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-071 · **Blocks:** WQ-084
+- **Depends on:** — · **Blocks:** WQ-084
 
 **Context.** Review U-15. Design: images 39 and 40.
 

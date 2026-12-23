@@ -35,6 +35,60 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-072 Engine Split — Split the engine and give drills one interface
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 3
+- **Commits / PR:** 9099128 to 3a1b289, dec44a2, 905f015, 99da333 (on `main`, not on `release`)
+
+**What was done.** The engine is split into `engine/`, with `engine.js` as the public object. Drills have two families behind one interface. The page reads the engine only through `view()` and `status()`.
+
+**Why.** D-148 (Ricky), review E7, E8, E14.
+
+**Deviations.** Motion handling stays in `engine/core.js`. An independent fuzz run of 2.9 million calls found no difference from the old engine. Details: D-168.
+
+**Verification.** `npm test` on 99da333, three times in a row: 1501 checks in 29 files passed. All groups ran again after the merge with `main`. No recording changes outcome. Not run on a phone.
+
+**Follow-ups.** Ricky to confirm D-168. WQ-073 renews the frozen engine.
+
+---
+
+### WQ-071 Page Split — Move the page into css/ and js/ files
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 3
+- **Commits / PR:** db4081c to de41c86, 6e8664f, a4633f4 (on `main`, not on `release`)
+
+**What was done.** The page is split into `css/`, `js/` and `js/screens/`. `js/router.js` holds one table of screens, which decides the pause, Back, focus and `inert`. The trainer is drawn only when it shows.
+
+**Why.** D-148 (Ricky), I-13, review P8.
+
+**Deviations.** Back uses CloseWatcher and Escape, so the browser Back of Safari still leaves the page (D-167). Full screen is not requested again after it was lost; WQ-074 decides that. The review found one regression: a recording that reached its limit removed the drill results. It is corrected (D-170). The phone half moves to WQ-084.
+
+**Verification.** `npm test` on 99da333, three times in a row: 1501 checks in 29 files passed. All groups ran again after the merge with `main`. No recording changes outcome. Not run on a phone.
+
+**Follow-ups.** Ricky to confirm D-167 and D-170. WQ-074, WQ-084.
+
+---
+
+### WQ-086 Class Code Removal — Remove the class code from the page and describe the class method that works
+
+- **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, two reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 3
+- **Commits / PR:** f643294, 56b9fbf (on `main`, not on `release`)
+
+**What was done.** The class code, its countdown, result row and the **Class cycle** slider are gone from the page. Stored values are removed at load. `docs/CLASS_USE.md` describes the class method that worked: students in Freestyle, one instructor phone on Low Ready.
+
+**Why.** D-154, D-165 (Ricky): the shared beeps varied too much across phones.
+
+**Deviations.** The engine keeps the shared-run code for replay only. New recordings still hold the default `classCycleMs`. The class steps in `docs/CLASS_USE.md` have not been tried in a class. Details: D-166.
+
+**Verification.** `npm test` on 99da333, three times in a row: 1501 checks in 29 files passed. All groups ran again after the merge with `main`. No recording changes outcome. Not run on a phone.
+
+**Follow-ups.** Ricky to confirm D-166.
+
+---
+
 ### WQ-069 Gated Release — Test before the public page changes, and describe the return
 
 - **Closed:** 2026-12-22 · **Outcome:** done-with-deviations
