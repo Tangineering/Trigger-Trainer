@@ -80,7 +80,11 @@ function tick() {
   TT.engine.tick(t);
   if (TT.rec) {
     const el = t - TT.rec.t0;
-    if (el > REC_MAX_MS) { stopRecording(false); saveNote('Recording hit the 3-minute limit. Tap Save last recording.'); }
+    if (el > REC_MAX_MS) {
+      // Settings would replace the results for good, with a finished drill behind it: the results stay (D-170).
+      if (TT.screen === 'results') endRecording(); else stopRecording(false);
+      saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
+    }
     else $('recPill').textContent = `● REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')} · tap to stop`;
   }
   updateMotionBanner(t);

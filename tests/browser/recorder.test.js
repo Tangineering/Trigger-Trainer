@@ -72,6 +72,27 @@ test('leaving the trainer', opts, async p => {             // WQ-065: it ends th
   check('Save last recording saves it, with its end time', rec.format === 'tdt-recording' && rec.t1 > rec.t0 && rec.log.length > 5);
 });
 
+test('limit on the results', { ...opts, drill: 'bill' }, async p => {     // D-170: the recording ends, the results stay
+  await p.tap(at.start.settings); await p.startRecording('drill-bill');
+  await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(4); await p.offFrame(5);
+  let s = await p.st(); check('the run has ended and still records', s.drillResOpen && s.recording, s);
+  await p.wait(181000); s = await p.st();
+  check('after 3 minutes the recording has ended and the results still show', !s.recording && s.screen === 'results' && !(await p.shown(at.trainer.rec)), s);
+  await p.again(); await p.onFrame(1); s = await p.live();
+  check('Again starts a run that beeps', s.screen === 'trainer' && s.drill.phase === 'live' && s.drillRuns === 1 && !s.recording, s);
+  await p.openSettings();
+  check('Settings say why it ended and offer it', /3-minute limit/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
+  const { json: rec } = await p.download(() => p.page.click(at.settings.save));
+  check('the saved file holds the run', rec.label === 'drill-bill' && of(rec, 'drillEnd').length === 1 && rec.t1 - rec.t0 >= 180000); same(rec);
+});
+
+test('limit in the trainer', opts, async p => {           // D-43
+  await p.tap(at.start.settings); await p.startRecording('free'); await p.onFrame(5);
+  await p.wait(181000); const s = await p.st();
+  check('Settings open at the recorder', !s.recording && s.screen === 'settings' && /3-minute limit/.test(await p.text(at.settings.recInfo)), s);
+  await p.resume(); check('Resume goes on training', (await p.st()).screen === 'trainer');
+});
+
 // One recorded run for each drill: the first log row starts the run, the replay gives the same events and the same result.
 async function record(p, id, label, name, run) {
   await p.choose(id); await p.tap(at.start.settings);

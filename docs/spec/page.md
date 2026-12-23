@@ -227,7 +227,9 @@ that the 180 rule may miss a turn. The mapping does not change (D-156 f).
 - `stopRecording(share)` ends the recording and opens Settings at the recorder. With `share`, it also saves the file.
 - `saveRecording()` uses the share sheet when the phone accepts files, first as `.json` and then as `.txt`. Otherwise it
   downloads the file. `#warnLine` and Settings show the outcome.
-- `openSettings()` stops a recording without saving it. A recording also stops at 3 minutes.
+- `openSettings()` stops a recording without saving it.
+- A recording also stops at 3 minutes without saving, and Settings opens at the recorder. When the drill results show at
+  that moment, they stay on the screen (D-170). In both cases **Save last recording** offers it.
 - A recording that ends because the trainer is left stays available under **Save last recording**, and no share sheet
   opens (D-157 f).
 
