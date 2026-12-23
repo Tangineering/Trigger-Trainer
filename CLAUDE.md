@@ -14,7 +14,7 @@ behavior are in `docs/spec/`, and the structure of the code is in `docs/ARCHITEC
 |---|---|
 | Change an alarm, a zone, the trigger, the grading or a default | `docs/spec/behavior.md` |
 | Change or add a drill | `docs/spec/drills.md`, then "Adding a drill" in `docs/ARCHITECTURE.md` |
-| Change the class code or the shared start beeps | `docs/spec/class-code.md` |
+| Change the replay-only shared run of Low Ready | `docs/spec/class-code.md` |
 | Change motion handling, orientation or a permission text | `docs/spec/platform.md` |
 | Change a screen, a sound, storage, the recorder or offline use | `docs/spec/page.md` |
 | Change or run a test, or judge a recording | `docs/spec/tests.md`, `docs/RECORDINGS.md` |
@@ -48,7 +48,8 @@ behavior are in `docs/spec/`, and the structure of the code is in `docs/ARCHITEC
 - Never mark an item done inside the queue. The run skill moves it to the archive.
 - Give queue edits their own `queue:` commits. Never bundle them into feature commits.
 - Use `scripts/wq.py` (Python 3, standard library only) for the mechanical edits.
-- Never run two items that touch `engine.js` or `index.html` in parallel.
+- Never run two items that touch the engine (`engine/`, `engine.js`) or the page (`index.html`, `js/`, `css/`) in
+  parallel.
 - A sensor or touch change has a half that only the owner can verify, on a real iPhone and a real Android phone. Write
   that half as *Owner-verifiable* acceptance lines. The orchestrator returns the item `blocked:owner-machine` for it.
 
@@ -69,10 +70,10 @@ behavior are in `docs/spec/`, and the structure of the code is in `docs/ARCHITEC
 
 Do not change these without a logged Ricky decision.
 
-1. **Static files, no build step.** `index.html` (markup, CSS, UI wiring) and `engine.js` (all logic, no DOM) are
-   served as they are. There is no framework, no bundler, no runtime dependency and no CDN script. The other served
-   files are `sw.js`, `manifest.webmanifest`, `icon.svg` and four PNG icons. D-148 permits a split of `index.html` and
-   `engine.js` into several plain static files (amends D-17).
+1. **Static files, no build step.** `index.html` (markup), `css/`, `js/` (UI wiring), and `engine/` with `engine.js`
+   (all logic, no DOM) are served as they are. There is no framework, no bundler, no runtime dependency and no CDN
+   script. The other served files are `sw.js`, `manifest.webmanifest`, `icon.svg` and four PNG icons. D-148 permits
+   these several plain static files (amends D-17).
 2. **Free static hosting.** GitHub Pages serves the `release` branch; `main` is the development branch (D-131). The
    tool must work when a person opens a URL. Motion sensors on iOS require HTTPS.
 3. **No data leaves the phone.** There are no analytics, no network calls and no cookies. Settings live in
@@ -86,9 +87,10 @@ Do not add a feature that needs a server, accounts or an app store.
 
 ## The engine and page rule
 
-**Every decision lives in `engine.js`, and every engine input carries its own timestamp.** `index.html` turns browser
-events into engine inputs. It also turns engine events into sound, vibration and pixels, and it does nothing else. For
-this reason recordings replay exactly. Never read `performance.now()`, `Date.now()`, `window` or the DOM inside the
+**Every decision lives in the engine (`engine/`, `engine.js`), and every engine input carries its own timestamp.** The
+page (`index.html`, `js/`) turns browser events into engine inputs. It also turns engine events into sound, vibration
+and pixels, and it does nothing else. It reads the engine only through `view()` and `status()`. For this reason
+recordings replay exactly. Never read `performance.now()`, `Date.now()`, `window` or the DOM inside the
 engine.
 
 ## Commands
@@ -100,7 +102,7 @@ npm test                               # every test file, two at a time
 npm test -- settings                   # only the files, or else the tests, with this text in the name
 npm run test:fast                      # Node only: recordings and engine rules, about 2 s
 npm run test:replay                    # every recording, about 1 s
-npm run test:diff                      # engine.js against the frozen engine; every difference must be stated
+npm run test:diff                      # the engine against the frozen engine; every difference must be stated
 npm run stamp                          # after each change to a served file: links, file list, checksums (docs/RELEASE.md)
 npm run axis-estimate                  # gyro axis-order estimators over the recordings
 npm run synthetic                      # regenerate tests/recordings/synthetic/
@@ -141,7 +143,8 @@ python scripts/wq.py check             # queue invariants; also: next, claim, un
 ## Repository map
 
 ```
-index.html, engine.js     the page and the engine
+index.html, css/, js/     the page; js/screens/ has one file for each screen
+engine/, engine.js        the engine; engine.js holds VERSION and the public object TDT
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
 scripts/                  wq.py (queue tool), stamp.js (release number, file list), render-icons.js
