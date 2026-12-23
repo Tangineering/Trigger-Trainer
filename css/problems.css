@@ -6,7 +6,6 @@
 #motionSteps small { display: block; font-size: 16px; line-height: 1.25; color: var(--soft); }
 #motionSide { display: flex; flex-direction: column; gap: 10px; }
 #motionSide .btn.go { flex: 1; } #motionSide .btn small { display: block; font-size: 16px; font-weight: 600; } #motionSide small[hidden] { display: none; }
-.page .btn.line { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 /* The question of the phone. It is a picture, so it does not look like a button of this page. */
 #motionAsk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 8px; border: 3px solid #7a838e; border-radius: 18px; background: #050607; text-align: center; }
 #motionAsk[hidden] { display: none; }

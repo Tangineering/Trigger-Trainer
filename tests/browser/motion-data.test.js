@@ -45,10 +45,10 @@ test('no motion after Start, then a gap', { motion: 'none', drill: 'bill' }, asy
 });
 
 test('a recording with no motion data', { init: () => { navigator.canShare = undefined; } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await p.wait(500); await p.sensor('none'); await p.wait(5500); const l = await look(p);
+  await p.startRecording('free'); await p.wait(500); await p.sensor('none'); await p.wait(5500); const l = await look(p);
   check('stale motion ends the recording and opens the steps', !l.s.recording && l.help && l.s.paused && l.s.motionPaused, l);
-  await p.tap(at.motion.back); await p.tap(at.pause.settings);
-  check('the recording is kept (Save last recording), and Settings says why it ended', /Last recording.*Recording ended: no motion data/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
+  await p.tap(at.motion.back); await p.openAdvanced('recording');
+  check('the recording is kept (Save last recording), and Settings says why it ended', /Last recording.*Recording ended: no motion data/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
 });
 
 // The wait for the first sample starts again whenever the trainer comes back on the screen, however long it was away.
@@ -139,8 +139,8 @@ test('axis notice', async p => {
   });
   await p.wait(8000); const l = await look(p);
   check('a spec-order phone under Auto: the trainer shows the axis notice', l.s.axisMismatch === 'spec' && /^The 180 rule may miss a turn/.test(l.info), l);
-  await p.openSettings();
-  check('Settings shows it at the axis mapping, which stays on Auto', await p.shown(at.settings.axisNotice) && await p.value(at.settings.axisMode) === 'auto');
+  await p.openAdvanced('sensors');
+  check('Advanced shows it at the axis mapping, which stays on Auto', await p.shown(at.advanced.axisNotice) && await p.chosen(at.advanced.axisMode) === 'auto');
 });
 
 // ---- The steps for each phone (WQ-076). The user agent chooses the words only (D-142, D-175). ----
@@ -170,7 +170,7 @@ test('allowed after a refusal', { motion: 'none', userAgent: IPHONE, init: answe
 test('refused, upright, with a recording asked for', { motion: 'none', portrait: true, userAgent: IPHONE, init: answers('denied') }, async p => {
   let l = await refused(p); check('the steps come before the rotate page', l.help, l); await p.wait(4000); check('and stay', (await look(p)).help);
   await p.tap(at.motion.demo); check('Go on without alarms, upright: the rotate page', (await p.st()).screen === 'rotate'); await p.tap(at.rotate.back);
-  await p.tap(at.start.settings); await p.page.click(at.settings.record); await p.started(); await p.wait(100); l = await look(p);
+  await p.openAdvanced('recording'); await p.page.click(at.advanced.record); await p.started(); await p.wait(100); l = await look(p);
   check('Start recording: the steps, and nothing records', l.help && !l.s.recording, l);
 });
 test('an iPhone icon', { motion: 'none', userAgent: IPHONE, init: answers('denied') + ICON }, async p => {

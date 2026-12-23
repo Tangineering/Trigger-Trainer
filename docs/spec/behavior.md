@@ -214,14 +214,14 @@ which the page pauses the engine. The page shows SAFE only while rotation data a
 | `pullPx` | 60 px | Trigger travel to fire |
 | `steadyDeg` | 0.75° | Tolerance for a Clean shot |
 | `volume` | 0.8 | Volume of the page |
-| `debug` | off | Sensor readout on the trainer screen |
+| `debug` | off | **Values on the trainer**: the sensor readout on the trainer screen |
 | `axisMode` | `'auto'` | Gyro axis order; see `platform.md` |
 | `flipH`, `flipV` | off | Inversion of the trace directions |
 | `beepHz`, `beepMs` | 1650 Hz, 350 ms | Start beep of a drill (D-109, D-110); read by the page only |
 | `classCycleMs` | 8000 ms | Replay only: the page does not show or store it (D-165); see `class-code.md` |
 
 There is no sensitivity setting and no multiplier in the engine. `tick()` reads `S.moveDps`, `S.moveAcc` and
-`S.offFrameDeg` directly. The **Overall sensitivity** list is part of the page; see `page.md`.
+`S.offFrameDeg` directly. **Movement alarm sensitivity** in Settings is part of the page; see `page.md`.
 
 Pull distance is in CSS px. Most phones have about 160 CSS px per inch. A muzzle angle of 1° corresponds to about 6.3
 inches at 10 yards.

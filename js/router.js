@@ -22,6 +22,7 @@ const SCREENS = {
   pause:    { el: 'pauseOv',    back: () => TT.pauseGo() },
   next:     { el: 'nextOv',     back: () => close() },
   settings: { el: 'settingsOv', back: () => TT.closeSettings() },
+  advanced: { el: 'advancedOv', back: () => TT.closeSettings() },
   results:  { el: 'drillResOv', back: () => TT.drillAgain() },
   summary:  { el: 'summaryOv',  back: () => TT.pauseGo() },
   details:  { el: 'detailsOv',  back: () => close() },

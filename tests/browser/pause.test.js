@@ -42,9 +42,9 @@ test('the time of the summary', async p => {
 });
 
 test('the title after Settings', async p => {
-  await p.start(); await shoot(p); await p.openSettings(); await p.press1('#resetStats'); await p.tap(at.settings.done);
+  await p.start(); await shoot(p); await p.openAdvanced('trigger'); await p.tap(at.advanced.resetStats); await p.tap(at.advanced.done); await p.tap(at.settings.done);
   check('Reset stats: no shots', await p.text(at.pause.info) === '1 Freestyle, 0 shots', await p.text(at.pause.info));
-  await p.tap(at.pause.settings); await p.startRecording('free'); await back(p); const was = await p.text(at.pause.info); await p.tap(at.pause.settings); await p.tap(at.settings.done);
+  await p.startRecording('free'); await back(p); const was = await p.text(at.pause.info); await p.tap(at.pause.settings); await p.tap(at.advanced.done);
   check('Settings ends the recording: the title no longer names it', /recording/.test(was) && !(await p.st()).recording && await p.text(at.pause.info) === '1 Freestyle, 0 shots', [was, await p.text(at.pause.info)]);
 });
 
@@ -102,7 +102,7 @@ test('full screen', { drill: 'bill', fullscreen: true, init: events }, async p =
 
 // Back opens Pause also while REC has the place of the Pause button. The recording goes on.
 test('a recording across a pause', { gravity: true, drill: 'bill', init: () => { navigator.canShare = undefined; } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('drill-bill'); await p.setDownrange();
+  await p.startRecording('drill-bill'); await p.setDownrange();
   await p.onFrame(1); await p.live(); await p.presses(2); await p.liftAll(); check('Back opens Pause', await back(p) === 'pause');
   check('the title says that it records', await p.text(at.pause.info) === '4 Bill Drill, 2 shots, recording', await p.text(at.pause.info));
   await p.wobble(90, 20); await p.tap(at.pause.restart); let s = await p.st(); check('Restart keeps the recording', s.recording && s.drill.phase === 'standby', s);
@@ -113,22 +113,22 @@ test('a recording across a pause', { gravity: true, drill: 'bill', init: () => {
 });
 
 test('a Freestyle recording across Resume and Restart', { gravity: true, init: () => { navigator.canShare = undefined; } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await p.setDownrange(); await shoot(p); await back(p); await p.tap(at.pause.resume); await shoot(p); await back(p); await p.tap(at.pause.restart);
+  await p.startRecording('free'); await p.setDownrange(); await shoot(p); await back(p); await p.tap(at.pause.resume); await shoot(p); await back(p); await p.tap(at.pause.restart);
   await shoot(p); const s = await p.st(), { json: rec } = await p.download(() => p.page.click(at.trainer.rec)), res = TDT.replay(rec);
   check('it replays to identical events, also after the shots went back to 0', s.shots === 1 && rec.observed.filter(o => o[1] === 'shot').length === 3 && JSON.stringify(rec.observed) === JSON.stringify(res.packed), { live: rec.observed, replay: res.packed });
 });
 
 test('the 3-minute limit on Pause', { init: () => { navigator.canShare = undefined; } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await back(p); await p.wait(181000); const s = await p.st();
+  await p.startRecording('free'); await back(p); await p.wait(181000); const s = await p.st();
   check('the recording ends and Pause stays', !s.recording && s.screen === 'pause', s);
   check('its title no longer says that it records', await p.text(at.pause.info) === '1 Freestyle, 0 shots', await p.text(at.pause.info));
 });
 
 test('Finish ends a recording and keeps it', async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await back(p); await p.tap(at.pause.finish); const s = await p.st();
+  await p.startRecording('free'); await back(p); await p.tap(at.pause.finish); const s = await p.st();
   check('the summary shows, nothing records', s.summaryOpen && !s.recording, s);
-  await p.tap(at.summary.resume); await p.openSettings();
-  check('Settings offer it', /ended when you tapped Finish/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
+  await p.tap(at.summary.resume); await p.openAdvanced('recording');
+  check('Advanced offers it', /ended when you tapped Finish/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
 });
 
 for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${size.name}, ${hand} hand`, { size: size.size, settings: { hand }, motion: 'none' }, async p => {

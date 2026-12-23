@@ -16,7 +16,7 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   const see = async name => { await p.wait(READ); await look(name); };
   const again = async drill => { await p.liftAll(); await p.pause(); await p.nextStudent(hand); await p.change(drill); };
 
-  await p.set(at.settings.hand, hand); await p.wait(32); await p.start();
+  await p.press1(at.settings.hand(hand)); await p.wait(550); await p.start();
   await see('place');
   await p.setDownrange(); await see('place-set');
   await on(FRAME); await see('safe');
@@ -52,5 +52,5 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   await again('box'); await on(FRAME); await p.live(); await see('box-go');
   await press(); await press(); await on(FRAME); await see('box-move');
   await again('transitions'); await on(FRAME); await p.live(); await press(); await press(); await see('transitions-target');
-  await p.liftAll(); await p.openSettings(); await p.set(at.settings.debug, true); await p.tap(at.settings.record); await p.started(); await see('recording');
+  await p.liftAll(); await p.openAdvanced('recording'); await p.press1(at.advanced.debug('on')); await p.tap(at.advanced.record); await p.started(); await see('recording');
 };

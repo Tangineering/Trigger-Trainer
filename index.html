@@ -145,7 +145,7 @@ return { release: RELEASE, complete, ready };
       <button class="btn" id="aboutBack" type="button" data-icon="back">Back</button></header>
     <main class="body" id="about">
       <p id="disclaimer">A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).</p>
-      <p>The alarm is loud: keep the phone away from your ears. Each shot flashes the screen; Settings, Other, Shot flash turns that off.</p>
+      <p>The alarm is loud: keep the phone away from your ears. Each shot flashes the screen; <b>Screen flash on each shot</b> in Settings turns that off.</p>
       <p id="privacy">Nothing leaves the phone: no accounts, no analytics, no network requests; settings stay in this browser.</p>
       <p>Free to use. A tip supports this work.</p>
       <nav aria-label="Links"><a class="link" href="https://ko-fi.com/rickytan4" target="_blank" rel="noopener noreferrer">Buy Ricky a coffee</a>
@@ -154,70 +154,69 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="settingsOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="settingsTitle">Settings</h1>
-    <div class="row">
-      <button class="btn primary" id="doneBtn">Done</button>
-    </div>
+<div id="settingsOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="settingsTitle">Settings</h1><p id="advChanged" hidden>Changed in Advanced</p></div>
+      <button class="btn" id="advancedBtn" type="button">Advanced</button><button class="btn" id="doneBtn" type="button" data-icon="check">Done</button></header>
+    <!-- Not mirrored for the left hand: a change of hand must not move the cards under the finger. -->
+    <main class="body" id="settings">
+      <section class="card"><h2 id="setHandH">Shooting hand</h2>
+        <div class="seg" id="setHand" role="group" aria-labelledby="setHandH"><button type="button" data-v="left">Left hand</button><button type="button" data-v="right">Right hand</button></div></section>
+      <section class="card" id="setVolume"><h2>Volume <output id="setVolumeOut"></output></h2>
+        <div><div id="slidersVolume"></div><button class="btn hold" id="testSoundSettings" type="button"><span>Test sound<small>Hold</small></span></button></div></section>
+      <section class="card"><h2 id="setSensH">Movement alarm sensitivity</h2>
+        <div class="seg" id="setSens" role="group" aria-labelledby="setSensH"><button type="button" data-v="low">Low</button><button type="button" data-v="default">Default</button><button type="button" data-v="high">High</button><button type="button" data-v="custom" hidden>Custom</button></div></section>
+      <section class="card"><h2 id="setFlashH">Screen flash on each shot</h2>
+        <div class="seg" id="setFlash" role="group" aria-labelledby="setFlashH"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></section>
+    </main>
+  </div>
+</div>
 
-    <h2>Shooter</h2>
-    <div class="chk"><label for="hand">Shooting hand</label>
-      <select id="hand"><option value="right">Right-handed (muzzle right)</option><option value="left">Left-handed (muzzle left)</option></select>
-    </div>
-
-    <h2>Movement alarm</h2>
-    <div class="chk"><label for="sensitivity">Overall sensitivity</label>
-      <select id="sensitivity"><option value="low">Low (limits +30%)</option><option value="default">Default</option><option value="high">High (limits −30%)</option><option value="custom" disabled>Custom</option></select>
-    </div>
-    <div class="help">Low, Default and High set the rotation, linear and max-drift limits below; slide any of them and this shows Custom.</div>
-    <div id="sliders1"></div>
-    <div class="live" id="liveSensors">waiting for sensors…</div>
-
-    <h2>Trigger and shot grading</h2>
-    <div id="sliders2"></div>
-
-    <h2>Aim trace axis check</h2>
-    <p>Hold the phone as the pistol and press <b>Re-center</b>. Tilt the muzzle <b>up</b>: the dot should go up. Swing the muzzle <b>right</b>: the dot should go right. If not, use the flips below.</p>
-    <canvas id="axisCanvas"></canvas>
-    <div class="row"><button class="btn" id="axisZero">Re-center</button></div>
-    <div class="chk"><input type="checkbox" id="flipV"><label for="flipV">Flip vertical</label></div>
-    <div class="chk"><input type="checkbox" id="flipH"><label for="flipH">Flip horizontal</label></div>
-    <div class="chk"><label for="axisMode">Gyro axis mapping</label>
-      <select id="axisMode"><option value="auto">Auto</option><option value="spec">Spec order (x = beta, y = gamma, z = alpha)</option><option value="ios">x/y/z order (Chrome, iOS)</option></select>
-    </div>
-    <p class="help" id="axisNotice" hidden></p>
-
-    <h2>180 rule</h2>
-    <div class="chk"><input type="checkbox" id="rule180"><label for="rule180">Alarm when the muzzle points past the limit from downrange (even with the finger on the frame)</label></div>
-    <div id="sliders180"></div>
-    <p class="help">The 180 check is off until you point downrange and tap <b>Set downrange</b> under the muzzle.
-      To set it again, hold the button until it reads <b>Set again</b>. If the page is put in the background, downrange has to be set again.
-      Canting the phone doesn't count; only where the muzzle points does.</p>
-    <div class="live" id="live180">not armed</div>
-
-    <h2 id="recSection">Record test data</h2>
-    <p>Records the phone's motion and touch data during one drill so it can be replayed in automated tests.
-       Nothing is sent anywhere — when you stop, you choose where the file goes.</p>
-    <div class="chk"><label for="recLabel">Drill</label><select id="recLabel"></select></div>
-    <p class="help" id="recHint"></p>
-    <input type="text" id="recNotes" placeholder="Notes (optional), e.g. phone model, grip">
-    <div class="row">
-      <button class="btn rec" id="recStart">Start recording</button>
-      <button class="btn" id="recSave" hidden>Save last recording</button>
-    </div>
-    <p class="help" id="recInfo"></p>
-
-    <h2>Other</h2>
-    <div id="sliders4"></div>
-    <div class="row"><button class="btn hold" id="testSoundSettings">Test sound (hold)</button></div>
-    <div class="chk"><input type="checkbox" id="shotFlashChk"><label for="shotFlashChk">Shot flash (whole screen flashes white on each shot; off: the trigger is outlined instead)</label></div>
-    <div class="chk"><input type="checkbox" id="debugChk"><label for="debugChk">Show sensor readout on the trainer screen</label></div>
-    <div class="row">
-      <button class="btn" id="resetStats">Reset stats &amp; target</button>
-      <button class="btn" id="resetDefaults">Restore defaults</button>
-    </div>
-    <p class="help" id="versionLine"></p>
+<div id="advancedOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="advancedTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="advancedTitle">Advanced</h1><p id="advSub"></p></div>
+      <button class="btn" id="advDone" type="button" data-icon="check">Done</button></header>
+    <main class="body mirror" id="advanced">
+      <nav id="advTabs" aria-label="Advanced settings">
+        <button class="btn" type="button" data-tab="alarm">Alarm limits</button><button class="btn" type="button" data-tab="trigger">Trigger</button>
+        <button class="btn" type="button" data-tab="rule180">180 rule</button><button class="btn" type="button" data-tab="beeps">Drill beeps</button>
+        <button class="btn" type="button" data-tab="sensors">Sensors</button><button class="btn" type="button" data-tab="axis">Axis check</button>
+        <button class="btn" type="button" data-tab="recording">Recording</button><button class="btn line" type="button" data-tab="restore">Restore defaults</button>
+      </nav>
+      <!-- One panel shows at a time (js/screens/advanced.js). The last line of a panel with sliders explains the slider in use. -->
+      <section class="card" data-panel="alarm"><div id="slidersAlarm"></div>
+        <p class="tip" id="tipAlarm">Low, Default and High in Settings set the first three.</p></section>
+      <section class="card" data-panel="trigger" hidden><div id="slidersTrigger"></div>
+        <p class="tip" id="tipTrigger">How far a pull goes, and which shots are Clean.</p>
+        <button class="btn" id="resetStats" type="button">Set shots and target to 0</button></section>
+      <section class="card" data-panel="rule180" hidden>
+        <div class="choice"><h2 id="rule180H">180 alarm</h2><div class="seg" id="setRule180" role="group" aria-labelledby="rule180H"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+        <div id="sliders180"></div>
+        <p class="live" id="live180"></p>
+        <p class="tip" id="tip180">Off until you point downrange and tap <b>Set downrange</b>. To set it again, hold the button until it reads <b>Set again</b>. Set it again after the page was in the background. Canting the phone does not count.</p></section>
+      <section class="card" data-panel="beeps" hidden><div id="slidersBeep"></div>
+        <p class="tip" id="tipBeep">The start beep of the timed drills.</p></section>
+      <section class="card" data-panel="sensors" hidden>
+        <div class="choice"><h2 id="axisModeH">Gyro axis order</h2><div class="seg" id="setAxisMode" role="group" aria-labelledby="axisModeH"><button type="button" data-v="auto">Auto</button><button type="button" data-v="spec">Spec</button><button type="button" data-v="ios">x/y/z</button></div></div>
+        <div class="choice"><h2 id="debugH">Values on the trainer</h2><div class="seg" id="setDebug" role="group" aria-labelledby="debugH"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+        <p class="live" id="liveSensors"></p>
+        <p class="tip" id="axisNotice" hidden></p>
+        <p class="tip" id="tipSensors">Keep Auto. Spec: x is beta, y is gamma, z is alpha. x/y/z: the order of Chrome and iPhone.</p>
+        <p class="tip" id="versionLine"></p></section>
+      <section class="card" data-panel="axis" hidden>
+        <div id="axisTest"><canvas id="axisCanvas" aria-hidden="true"></canvas>
+          <div><p class="tip">Hold the phone as the pistol and tap Re-center. Muzzle up: the dot goes up. Muzzle right: it goes right. If not, flip it.</p>
+            <button class="btn" id="axisZero" type="button">Re-center</button></div></div>
+        <div class="pair"><button class="btn" id="flipV" type="button"></button><button class="btn" id="flipH" type="button"></button></div></section>
+      <section class="card" data-panel="recording" hidden>
+        <div class="pair" id="recWhat"><select id="recLabel" aria-label="Drill"></select><input type="text" id="recNotes" aria-label="Notes" placeholder="Notes"></div>
+        <p class="tip" id="recHint"></p><p class="tip" id="recInfo" role="status" hidden></p>
+        <div class="pair"><button class="btn rec" id="recStart" type="button">Start recording</button><button class="btn" id="recSave" type="button" hidden>Save last recording</button></div></section>
+      <section class="card" data-panel="restore" hidden>
+        <h2 id="restoreAsk">Restore all defaults?</h2>
+        <p class="tip" id="restoreText">This also changes the hand, the volume and the sensitivity. The shots, downrange and the drill stay.</p>
+        <button class="btn" id="resetDefaults" type="button">Yes, restore</button></section>
+    </main>
   </div>
 </div>
 
@@ -279,7 +278,7 @@ return { release: RELEASE, complete, ready };
     <main class="body" id="nextHands">
       <button class="btn" id="nextLeft" type="button">Left hand</button>
       <button class="btn" id="nextRight" type="button">Right hand</button>
-      <div id="nextNotes"><p id="nextRec" hidden>A recording is not saved. It stays in Settings.</p><p id="nextText"></p></div>
+      <div id="nextNotes"><p id="nextRec" hidden>A recording is not saved. It stays in Settings, Advanced.</p><p id="nextText"></p></div>
     </main>
   </div>
 </div>
@@ -387,6 +386,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/screens/next.js?v=1.0.0"></script>
 <script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>
+<script src="js/screens/advanced.js?v=1.0.0"></script>
 <script src="js/screens/problems.js?v=1.0.0"></script>
 <script src="js/screens/details.js?v=1.0.0"></script>
 <script src="js/screens/results.js?v=1.0.0"></script>

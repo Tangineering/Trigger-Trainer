@@ -97,7 +97,7 @@ function tick() {
   requestAnimationFrame(tick);
   const t = now();
   const training = TT.screen === 'trainer';
-  if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
+  if (TT.screen === 'advanced') TT.renderAdvanced();
   if (TT.screen === 'pause') TT.renderPause();
   if (TT.screen === 'motion') TT.renderMotion();
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
@@ -113,7 +113,7 @@ function tick() {
   if (TT.rec) {
     const el = t - TT.rec.t0;
     if (el > REC_MAX_MS) {
-      // Settings opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
+      // The recorder opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
       if (TT.screen === 'trainer' || TT.screen === 'rotate') stopRecording(false); else endRecording();
       saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
     }

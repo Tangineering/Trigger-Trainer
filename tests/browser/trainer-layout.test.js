@@ -71,7 +71,7 @@ for (const { name, size, insets } of SIZES) for (const hand of ['right', 'left']
 });
 
 // Texts that the tour does not meet: the longest messages, the names of the drills, a cancelled run, the longest direction.
-const MESSAGES = ['The 180 rule may miss a turn on this phone. Tell your instructor.', 'Not saved (share cancelled). Use Save last recording in Settings.', 'Recording ended: no motion data. Settings, Save last recording.', 'Recording hit the 3-minute limit. Tap Save last recording.'];
+const MESSAGES = ['The 180 rule may miss a turn on this phone. Tell your instructor.', 'Not saved. Tap Save last recording in Settings, Advanced.', 'Recording ended: no motion data. Save it: Settings, Advanced.', 'Recording hit the 3-minute limit. Tap Save last recording.'];
 for (const { name, size, insets } of SIZES) test(`long texts, ${name}`, { size }, async p => {
   await (await p.ctx.newCDPSession(p.page)).send('Emulation.setSafeAreaInsetsOverride', { insets: insets || {} });
   await p.start(); const bad = [], look = async what => bad.push(...(await withFonts(p, wide => p.page.evaluate(audit, [at.trainer, insets, 'right', wide]))).map(x => [what, ...x]));

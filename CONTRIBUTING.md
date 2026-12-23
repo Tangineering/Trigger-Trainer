@@ -4,8 +4,8 @@ Thanks for helping. This is a small, free teaching aid; Ricky Tan (Tangineering)
 decision is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 - **Report a problem** as a [GitHub issue](https://github.com/Tangineering/Trigger-Trainer/issues). Name the phone
-  model, the OS version and the browser, and the `Version …` line from the bottom of Settings.
-- **Attach a recording** if you can: Settings → **Record test data** (how-to in [`docs/RECORDINGS.md`](docs/RECORDINGS.md)).
+  model, the OS version and the browser, and the `Version …` line on **About** (start screen).
+- **Attach a recording** if you can: Settings → **Advanced** → **Recording** (how-to in [`docs/RECORDINGS.md`](docs/RECORDINGS.md)).
   It is the most useful thing you can send. A contributed recording is committed to this repository under the MIT
   licence; it contains the browser's user-agent string, motion samples and touch positions (plus the screen size,
   settings, label, notes and date) and nothing else. Keep names out of the notes: phone model, grip and hand are enough.

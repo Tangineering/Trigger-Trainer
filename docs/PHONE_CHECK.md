@@ -60,7 +60,7 @@ Do these steps after the release, on a phone that has used the trainer before.
 11. Tap **Next student** on Pause, then a hand. With the index finger on the frame, hold **Set downrange** for a second with another
     finger. It reads "Downrange set".
 12. Set the volume in the page to 0. With the finger on the frame, the trainer shows DEMO: NO ALARMS. Set the volume up again.
-13. Set downrange, open **Pause → Settings** and turn the phone. The angle under "180 rule" follows.
+13. Set downrange, open **Pause → Settings → Advanced → 180 rule** and turn the phone. The angle follows.
 14. Start the Bill Drill. After the beep, fire one shot, slide the finger from the trigger up to the frame and wait. The text says "Lift
     your finger". Then do two fast runs. The text does not show before shot six.
 
@@ -133,3 +133,20 @@ Do steps 1 to 3 with the phone sideways and with the phone upright.
    the frame, SAFE TO MOVE shows.
 5. Android: after the tap on a hand the page is still in full screen.
 6. Turn the phone upright on **Pause**, tap **Next student** and a hand. The page asks to turn the phone.
+
+## Settings and Advanced (WQ-079)
+
+Do steps 1 to 4 for the right hand and for the left hand.
+
+1. On a phone with changed settings from before the update, open **Settings**. The hand, the volume and the sensitivity are the same as
+   before. "Changed in Advanced" shows only when another setting was changed.
+2. Read both screens at arm's length. The camera cutout covers nothing, and nothing scrolls.
+3. Tap **Settings** on the start screen two times quickly. No setting changes.
+4. Tap each button of **Advanced** and move one slider in each panel. The slider follows the finger, and the page does not scroll.
+5. Set **Movement alarm sensitivity** to **High** and train. A small movement with the finger off the frame sounds the alarm. Set it back.
+6. Hold **Test sound** in Settings and move the volume slider with another finger. The alarm becomes louder and quieter.
+7. Tap **Advanced → Restore defaults**, then **Done**. Nothing has changed. Tap it again, then **Yes, restore**. The page says "Defaults
+   restored".
+8. Record a short drill and tap **REC**. The recorder shows where the file went. **Done** leads to the trainer. Android: the page is in
+   full screen again.
+9. Ask an instructor to find the 180 limit without help. Write down the time.

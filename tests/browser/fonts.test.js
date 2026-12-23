@@ -25,7 +25,7 @@ const results = async p => { const r = run('lowready', 'C C, C Mlow-left, C C, C
 // Every letter comes from the font of the tests, in every screen. Not checked: the numbers of the sensors (monospace) and the
 // loudspeaker button of How it works (emoji). The files do not have the SIGNS, so these come from the computer.
 const SIGNS = '⋮→▸⚙✓✋♪●';
-const WAYS = { start: async () => {}, about: p => p.tap(at.start.about), picker: p => p.openPicker(), drill: async p => { await p.openPicker(); await p.tap(at.picker.how('box')); }, tutorial: p => p.tap(at.start.how), settings: p => p.tap(at.start.settings),
+const WAYS = { start: async () => {}, about: p => p.tap(at.start.about), picker: p => p.openPicker(), drill: async p => { await p.openPicker(); await p.tap(at.picker.how('box')); }, tutorial: p => p.tap(at.start.how), settings: p => p.tap(at.start.settings), advanced: p => p.openAdvanced('sensors'),
   trainer: p => p.start(), pause: async p => { await p.start(); await p.pause(); }, summary: async p => { await p.start(); await p.finish(); }, results, details: async p => { await results(p); await p.tap(at.results.details); }, motion: async p => { await p.page.evaluate(() => Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'Android' } })); await p.start(); await p.sensor('none'); await p.wait(5500); }, rotate: async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); } };
 for (const [name, way] of Object.entries(WAYS)) test(`the letters of ${name}`, async p => {
   await way(p); await p.wait(50); const cdp = await p.ctx.newCDPSession(p.page); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
@@ -46,6 +46,5 @@ for (const [name, way] of Object.entries(WAYS)) test(`the letters of ${name}`, a
 // The other screens are audited in the file of their subject.
 for (const size of SIZES) test(`room for the text, ${size.name}`, { size: size.size }, async p => {
   await size.insets(p); const see = async (what, ov) => { const bad = await audit(p, ov, { plain: true }); check(`${what}: no text is cut off, lies over another or leaves its box`, bad.length === 0, bad); };
-  await p.tap(at.start.settings); await see('Settings', at.settings.ov); await p.tap(at.settings.done);
   await p.tap(at.start.how); for (let i = 1; i <= 8; i++) { await see(`How it works ${i}`, at.tutorial.ov); if (i < 8) await p.tap(at.tutorial.next, 16); } await p.tap(at.tutorial.skip);
 });

@@ -136,9 +136,21 @@ class PageBase {
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
   pause() { return this.tap(at.trainer.pause); }
   async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
-  // Back to the trainer: Go on without alarms, or Done in Settings and then the green button of Pause, which is Restart in a timed drill.
+  // A panel of Advanced: from the start screen, the trainer, Pause, Settings, or another panel.
+  async openAdvanced(tab = 'alarm') {
+    if (await this.shown(at.start.ov)) await this.tap(at.start.settings);
+    else if (await this.shown(at.pause.ov)) await this.tap(at.pause.settings);
+    else if (!(await this.shown(at.settings.ov)) && !(await this.shown(at.advanced.ov))) await this.openSettings();
+    if (await this.shown(at.settings.ov)) await this.tap(at.settings.advanced);
+    await this.tap(at.advanced.tab(tab));
+  }
+  // The chosen button of a row such as at.settings.hand.
+  chosen(row) { return this.page.$$eval(row('x').split(' ')[0] + ' button', bs => bs.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.v).join()); }
+  async restoreDefaults() { await this.press1(at.advanced.tab('restore')); await this.press1(at.advanced.restore); }
+  // Back to the trainer: Go on without alarms, or Done in Advanced and in Settings and then the green button of Pause, which is Restart in a timed drill.
   async resume() {
     if (await this.shown(at.motion.ov)) await this.tap(await this.shown(at.motion.train) ? at.motion.train : at.motion.demo);
+    if (await this.shown(at.advanced.ov)) await this.tap(at.advanced.done);
     if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
     if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
   }
@@ -153,9 +165,10 @@ class PageBase {
   async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
   async restart() { await this.offFrame(5); await this.tap(at.results.restart); }    // on the drill results
   async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
-  async startRecording(label, notes = 'test') {
-    await this.page.selectOption(at.settings.label, label); await this.page.fill(at.settings.notes, notes);
-    await this.click(at.settings.record); await this.started(); await this.wait(100);
+  async startRecording(label, notes = 'test') {                  // from the start screen, the trainer, Settings or Advanced
+    await this.openAdvanced('recording');
+    await this.page.selectOption(at.advanced.label, label); await this.page.fill(at.advanced.notes, notes);
+    await this.click(at.advanced.record); await this.started(); await this.wait(100);
   }
   async download(action) {                                // the file that the action saves
     const [d] = await Promise.all([this.page.waitForEvent('download'), action()]);

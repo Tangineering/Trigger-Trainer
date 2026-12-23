@@ -49,21 +49,21 @@ test('the volume is 0', { settings: { volume: 0 } }, async p => {
 });
 
 test('a recording', { gravity: true, drill: 'bill', init: noShare }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('drill-bill'); await p.onFrame(1); await p.live(); await p.presses(2); await p.liftAll();
+  await p.startRecording('drill-bill'); await p.onFrame(1); await p.live(); await p.presses(2); await p.liftAll();
   await p.page.keyboard.press('Escape'); await p.wait(50); await p.tap(at.pause.next, 550);
-  check('the page says that a recording is not saved; it still runs', await p.text(at.next.rec) === 'A recording is not saved. It stays in Settings.' && await p.shown(at.next.rec) && (await p.st()).recording);
+  check('the page says that a recording is not saved; it still runs', await p.text(at.next.rec) === 'A recording is not saved. It stays in Settings, Advanced.' && await p.shown(at.next.rec) && (await p.st()).recording);
   await hand(p); check('it ends with the last student', !(await p.st()).recording && !(await p.shown(at.trainer.rec)) && await p.shown(at.trainer.pause));
-  await p.openSettings(); check('Settings give the reason and offer it', /ended when the next student started/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
-  await p.tap(at.settings.done); await p.tap(at.pause.next, 550); check('the student after that is told too', await p.shown(at.next.rec));
-  await hand(p); await p.openSettings(); const { json: rec } = await p.download(() => p.page.click(at.settings.save)), res = TDT.replay(rec);
+  await p.openAdvanced('recording'); check('Advanced gives the reason and offer it', /ended when the next student started/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
+  await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.tap(at.pause.next, 550); check('the student after that is told too', await p.shown(at.next.rec));
+  await hand(p); await p.openAdvanced('recording'); const { json: rec } = await p.download(() => p.page.click(at.advanced.save)), res = TDT.replay(rec);
   check('it holds the last student only, with the cancelled run, and replays to identical events', rec.observed.filter(o => o[1] === 'shot').length === 2 && rec.log.filter(r => r[0] === 'r').length === 1 && rec.log.some(r => r[0] === 'x') && JSON.stringify(rec.observed) === JSON.stringify(res.packed), rec.observed);
-  await p.tap(at.settings.done); await p.tap(at.pause.next); check('after it is saved the page says nothing', !(await p.shown(at.next.rec)));
+  await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.tap(at.pause.next); check('after it is saved the page says nothing', !(await p.shown(at.next.rec)));
 });
 
 test('a share that is cancelled', { init: () => { navigator.canShare = () => true; navigator.share = () => (window.__shared ? Promise.resolve() : Promise.reject(new DOMException('no', 'AbortError'))); } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await p.tap(at.trainer.rec); await p.tap(at.settings.done); if (await p.shown(at.trainer.pause)) await p.pause();
-  await p.tap(at.pause.next); check('is not saved', await p.shown(at.next.rec)); await p.tap(at.next.back); await p.tap(at.pause.settings);
-  await p.page.evaluate(() => { window.__shared = true; }); await p.tap(at.settings.save); await p.tap(at.settings.done); await p.tap(at.pause.next);
+  await p.startRecording('free'); await p.tap(at.trainer.rec); await p.tap(at.advanced.done); if (await p.shown(at.trainer.pause)) await p.pause();
+  await p.tap(at.pause.next); check('is not saved', await p.shown(at.next.rec)); await p.tap(at.next.back); await p.openAdvanced('recording');
+  await p.page.evaluate(() => { window.__shared = true; }); await p.tap(at.advanced.save); await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.tap(at.pause.next);
   check('a share that ends well is', !(await p.shown(at.next.rec)));
 });
 
@@ -96,7 +96,7 @@ for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${siz
     if (shot) await p.shoot('wq-078', `next-${name}-${size.name}-${hand}`);
   };
   const next = async () => { await p.pause(); if (!wide) await p.turnPhone(size.size); await p.tap(at.pause.next); };
-  await p.start(); await next(); await see('plain'); await p.tap(at.next.back); await p.tap(at.pause.settings);
+  await p.start(); await next(); await see('plain'); await p.tap(at.next.back); await p.openAdvanced('recording');
   await p.setSlider('volume', 0); await p.startRecording('free'); if (!wide) await p.turnPhone([700, 390]);
   await p.page.keyboard.press('Escape'); await p.wait(50); if (!wide) await p.turnPhone(size.size); await p.tap(at.pause.next); await see('volume-0-recording');
 });

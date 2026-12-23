@@ -158,11 +158,12 @@ last 200 shots for drawing only.
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
 | `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `stopTraining`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `next` (Next student), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `next` (Next student), `pause`, `settings` (Settings, and the controls that Advanced shares with it), `advanced`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one
 file for each screen. `css/results.css` also serves Finished and Details, and `css/problems.css` holds the motion page and the rotate page.
+`css/settings.css` also serves Advanced.
 
 **Rules.** The files are classic scripts, not modules, because a browser does not load a module from the disk.
 
@@ -207,7 +208,7 @@ the engine:
 
 ## Recordings are tests
 
-Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
+Settings → **Advanced** → **Recording** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
 motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a shared
 run, only in old recordings, `x` drill cancel) plus the events the page observed. `replay(rec, overrides)` runs a recording through a fresh
 engine. `tests/replay.js` replays every file in `tests/recordings/`, checks the label's expectations in

@@ -1,3 +1,38 @@
-/* Settings (#settingsOv). */
-.live { font: 12px ui-monospace, Menlo, Consolas, monospace; color: #9fe0b8; background: #0c0d0f; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
-#axisCanvas { display: block; background: #0c0d0f; border-radius: 10px; margin: 8px 0; }
+/* Settings (#settingsOv) and Advanced (#advancedOv). */
+.card { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 8px 14px; border-radius: 12px; background: var(--panel); }
+.card[hidden] { display: none; }
+.page .card h2 { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.card input[type=range] { display: block; width: 100%; min-width: 0; height: 48px; margin: 0; accent-color: var(--hold); touch-action: none; }
+#settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
+#setVolume > div { display: flex; align-items: center; gap: 12px; } #slidersVolume { flex: 1; min-width: 0; }
+.page #testSoundSettings { background: var(--hold); color: var(--hold-ink); font-weight: 700; } .page #testSoundSettings.down { background: #fff; }
+#testSoundSettings small { display: block; font-size: 16px; font-weight: 600; }
+#setSens:has(button:last-child:not([hidden])) button { font-size: 16px; }
+
+/* The tabs on the grip side, one panel beside them; .page mirrors it for the left hand. */
+#advanced { grid-template-columns: 286px minmax(0, 1fr); }
+#advTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#advTabs .btn { padding: 0 6px; font-size: 17px; white-space: normal; } #advTabs .btn[aria-pressed=true], .pair .btn[aria-pressed=true] { background: var(--ink); color: #111418; }
+#advanced .card { padding: 2px 16px; gap: 4px; } #advanced .card .btn { min-height: 48px; }
+.slider { display: grid; grid-template-columns: 8.2em minmax(0, 1fr) 5.2em; gap: 12px; align-items: center; font-size: 17px; line-height: 1.15; }
+.slider output { font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page .tip { margin: 0; font-size: 16px; line-height: 1.2; color: var(--soft); } .tip[hidden] { display: none; }
+.page #axisNotice { color: var(--hold); font-weight: 650; }
+div[id^=sliders] + .tip { min-height: 2.4em; }
+.page .live { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .choice .seg { width: 210px; flex: none; } .choice .seg button { min-height: 48px; padding: 0; }
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .pair .btn { padding: 0 6px; font-size: 17px; white-space: normal; }
+#recWhat { grid-auto-flow: row; grid-template-columns: 3fr 2fr; }
+#axisTest { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: center; } #axisTest > div { display: grid; gap: 8px; }
+.page .btn.rec { background: var(--bad); color: #fff; }
+select, input[type=text] { box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 10px; font: inherit; font-size: 16px; background: var(--key); color: var(--ink);
+                           border: 2px solid var(--line); border-radius: 12px; -webkit-user-select: text; user-select: text; }
+@media (orientation: landscape) and (max-width: 700px) {
+  #advanced { grid-template-columns: 246px minmax(0, 1fr); } #advTabs .btn { font-size: 16px; } #advanced .card { padding: 2px 12px; }
+  .slider { grid-template-columns: 7.4em minmax(0, 1fr) 4.9em; gap: 8px; font-size: 16px; } .choice .seg { width: 190px; }
+}
+@media (orientation: portrait) {
+  #settings { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; } #settings .card { padding: 14px; }
+  #advanced { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; } #advanced .card { justify-content: flex-start; gap: 12px; padding: 12px 14px; }
+  .slider { grid-template-columns: 7.4em minmax(0, 1fr) 4.9em; gap: 10px; } .choice .seg { width: 190px; }
+}

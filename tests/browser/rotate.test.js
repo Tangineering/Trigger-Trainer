@@ -65,9 +65,9 @@ test('it covers no other screen', async p => {
 });
 
 test('Back ends a recording', async p => {
-  await p.start(); await p.openSettings(); await p.page.click(at.settings.record); await p.wait(300); await p.turnPhone('portrait'); await p.wait(3300); await p.tap(at.rotate.back);
+  await p.start(); await p.openAdvanced('recording'); await p.page.click(at.advanced.record); await p.wait(300); await p.turnPhone('portrait'); await p.wait(3300); await p.tap(at.rotate.back);
   const s = await p.st();
-  check('leaving by the rotate page ends the recording and keeps it', !s.recording && !s.running && /ended when you left/.test(await p.text(at.settings.recInfo)), s);
+  check('leaving by the rotate page ends the recording and keeps it', !s.recording && !s.running && /ended when you left/.test(await p.text(at.advanced.recInfo)), s);
 });
 
 for (const hand of ['right', 'left']) test(`fits, ${hand} hand`, { settings: { hand } }, async p => {

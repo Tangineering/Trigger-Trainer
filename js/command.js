@@ -2,7 +2,7 @@
 // there. All of it is calculated from the engine's view() and status() and from what the page knows about sound and motion
 // data. No DOM: tests/engine/command.test.js runs these functions in Node, one check for each command.
 //
-// x = { v: view(), d: status(), t: time of the frame, limit180: Settings → 180 rule is on,
+// x = { v: view(), d: status(), t: time of the frame, limit180: the 180 alarm is on (Settings → Advanced → 180 rule),
 //       motion: 'ok' | 'late' (rotation data is not fresh) | 'none' (missing so long that the trainer is a demo),
 //       sound: 'on' | 'starting' (stopped for less than SOUND_OFF_MS) | 'off' (a tap can start it) | 'mute' (the volume of the page is 0) |
 //              'none' (no Web Audio),

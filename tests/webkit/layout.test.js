@@ -11,7 +11,7 @@ async function fits(p, name, ov, controls) {
   check(`${name}: every control can be reached and is not clipped`, bad.length === 0, bad);
   if (ov) check(`${name}: shown, with no sideways scrolling`, await p.shown(ov) && !(await p.overflowsSideways(ov)));
 }
-const { start, trainer, pause, next, settings, picker, drill, results, details, summary, tutorial, rotate, motion } = at;
+const { start, trainer, pause, next, settings, advanced, picker, drill, results, details, summary, tutorial, rotate, motion } = at;
 
 for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', webkit({ portrait, drill: 'bill' }), async p => {
   const upright = () => p.turnPhone('portrait'), sideways = () => p.turnPhone('landscape'), own = () => (portrait ? upright() : sideways());
@@ -43,8 +43,13 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await sideways(); await p.tap(results.restart); await p.pause(); await own();
   await fits(p, 'pause', pause.ov, [pause.change, pause.restart, pause.finish, pause.next, pause.how, pause.settings]);
   await p.tap(pause.settings);
-  const sliders = await p.page.$$eval(`${settings.ov} input[type=range]`, els => els.filter(e => e.offsetParent).map(e => '#' + e.id));
-  await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.done, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders]);
+  await fits(p, 'settings', settings.ov, [settings.done, settings.advanced, settings.hand('left'), settings.sensitivity('high'), settings.flash('off'), settings.testSound, at.slider('volume')]);
+  await p.tap(settings.advanced);
+  for (const t of await p.page.$$eval(advanced.tabs, es => es.map(e => e.dataset.tab))) {
+    await p.tap(advanced.tab(t)); const controls = await p.page.$$eval(`${advanced.panel(t)} :is(input, button, select)`, es => es.filter(e => e.offsetParent).map(e => (e.id ? '#' + e.id : `#${e.closest('.seg').id} [data-v=${e.dataset.v}]`)));
+    await fits(p, `advanced, ${t} (${controls.length} controls)`, advanced.ov, [advanced.done, advanced.tab(t), ...controls]);
+  }
+  await p.tap(advanced.done);
   await p.tap(settings.done); await p.tap(pause.finish);
   await fits(p, 'summary', summary.ov, [summary.restart, summary.next, summary.change, summary.details]);
   await p.tap(summary.next); await fits(p, 'next student', next.ov, [next.left, next.right, next.back, next.text]);

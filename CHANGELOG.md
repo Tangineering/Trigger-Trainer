@@ -1,8 +1,8 @@
 # Changelog
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
-the `Version x.y.z` line on About and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
-of the engine instead, which Settings shows beside the release number. Format follows
+the `Version x.y.z` line on About, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
+of the engine instead, which Settings → Advanced → Sensors shows beside the release number. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
@@ -19,10 +19,10 @@ of the engine instead, which Settings shows beside the release number. Format fo
   HTTP). A tap on it opens the fix for the phone. The trainer shows DEMO: NO ALARMS meanwhile.
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
 - Offline use: after the first load the page opens with no connection (a service worker caches the site's own
-  files; Settings shows "offline ready").
+  files; Settings → Advanced → Sensors shows "offline ready").
 - Box Drill: the picture on its page starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
   the class notes say so too.
-- Accessibility: a **Shot flash** switch in Settings → Other, the flash replaced by a brief trigger outline when
+- Accessibility: a **Screen flash on each shot** switch in Settings, the flash replaced by a brief trigger outline when
   it is off or the phone asks for reduced motion, dialog and live-region labels, and higher-contrast alarm and
   trigger pills.
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
@@ -41,6 +41,10 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed
+- Settings has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on each
+  shot**. All other settings, the axis check and the recorder are on **Advanced**. Saved settings stay as they are, and Settings says
+  when something on Advanced is changed.
+- **Restore defaults** asks before it changes something.
 - New start screen. **Start**, the drill, the shooting hand, the volume and **Test sound** all show without scrolling, sideways and
   upright. Tap the drill to change it.
 - A tap on a drill in the drill list starts it at once. **Choose** and **Cancel** are gone. **Change drill** on the results

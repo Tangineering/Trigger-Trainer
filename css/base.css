@@ -28,7 +28,6 @@ button * { pointer-events: none; }
       overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .ov.show { display: block; }
 .ov:focus { outline: none; }                        /* go() gives the focus to the screen itself */
-.ov .inner { max-width: 640px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 32px; box-sizing: border-box; }
 .ov h1 { font-size: 22px; margin: 6px 0 8px; }
 .ov h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
 .ov p, .ov li { font-size: 14px; line-height: 1.45; color: #cfd4d9; }
@@ -37,23 +36,9 @@ button * { pointer-events: none; }
 .btn { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
        background: #262a30; color: var(--ink); cursor: pointer; }
 .btn.primary { background: var(--safe); color: #062814; border-color: transparent; }
-.btn.rec { background: var(--bad); color: #fff; border-color: transparent; }
 .btn.hold { touch-action: none; -webkit-user-select: none; user-select: none; }
 .btn.hold.down { background: var(--bad); color: #fff; border-color: transparent; }
 .btn[hidden] { display: none; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-.set { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin: 10px 0; }
-.set label { font-size: 14px; }
-.set output { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.set input[type=range] { grid-column: 1 / -1; width: 100%; }
-.help { font-size: 12px; color: var(--muted); }
-.set .help { grid-column: 1 / -1; }
-.chk { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; }
-.chk input[type=checkbox] { width: 20px; height: 20px; }
-select, input[type=text] { font: inherit; font-size: 14px; background: #262a30; color: var(--ink); border: 1px solid var(--line);
-                           border-radius: 8px; padding: 6px 8px; -webkit-user-select: text; user-select: text; }
-select { min-width: 0; }                            /* a long choice that is not selected must not make the screen wider */
-input[type=text] { width: 100%; box-sizing: border-box; }
 
 /* --- a screen in the style of the trainer: .ov.page > .fit > .bar (title, buttons at the muzzle) and .body (a grid) ---
    For the left hand the phone is turned round, so in landscape the bar and the grid are mirrored (body.left, layout()). */
@@ -69,8 +54,13 @@ input[type=text] { width: 100%; box-sizing: border-box; }
 .page .btn { min-height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--key); color: var(--ink); font-size: 18px; line-height: 1.15; font-weight: 650;
              display: flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; }
 .page .btn[hidden] { display: none; }
+.page .btn.line { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 .page .btn.go { background: var(--safe); color: var(--safe-ink); font-size: 24px; font-weight: 800; }
 .page .bar .btn { background: var(--bg); min-width: 96px; min-height: 48px; }
+/* A row of buttons of which one is chosen. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); }
+.seg button { min-height: 52px; padding: 0 4px; border: 0; border-radius: 12px; background: none; color: var(--soft); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--ink); color: #111418; font-weight: 750; } .seg button[hidden] { display: none; }
 .page button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (orientation: landscape) {
   .left .page .bar { flex-direction: row-reverse; border-radius: 16px 10px 6px 6px; }

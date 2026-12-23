@@ -49,7 +49,7 @@ test('a training session', async p => {
 });
 
 for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {     // drawn and touch-sensitive at the same place (D-71, D-72, D-87)
-  await p.start(); await p.set(at.settings.hand, hand); await p.wait(32);
+  await p.start(); await p.press1(at.settings.hand(hand)); await p.wait(32);
   const box = sel => p.page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   const tr = await box(at.trainer.trigger), fr = await box(at.trainer.frame), guard = await box(at.trainer.guard), left = hand === 'left';
   const z = zoneFor('trigger', W), ex = (left ? 1 - z.x - z.w / 2 : z.x + z.w / 2) * W;

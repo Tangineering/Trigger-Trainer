@@ -112,11 +112,11 @@ test('a tap across the start beep', { init, drill: 'bill' }, async p => {
 });
 
 test('session controls', { init }, async p => {
-  const h = hand(p); await p.start(); await p.openSettings(); await p.tap(at.settings.record);
+  const h = hand(p); await p.start(); await p.openAdvanced('recording'); await p.tap(at.advanced.record);
   await h.hold(FRAME);
   const { name } = await p.download(() => h.tap(at.trainer.rec));
-  check('finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(name) && !(await p.st()).recording && await p.shown(at.settings.ov));
-  await h.tap(at.settings.done); await h.tap(at.trainer.pause); await h.tap(at.pause.finish);
+  check('finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(name) && !(await p.st()).recording && await p.shown(at.advanced.ov));
+  await h.tap(at.advanced.done); await h.tap(at.trainer.pause); await h.tap(at.pause.finish);
   check('Finish beside another finger', (await p.st()).summaryOpen);
   await h.tap(at.summary.resume);
   check('Resume beside another finger', !(await p.st()).summaryOpen);
@@ -127,7 +127,7 @@ test('session controls', { init }, async p => {
   await p.started(); await p.still(8); let s = await p.st();
   check('frame finger held still, second finger taps Next student and a hand: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
-  await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
+  await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.advanced); await h.tap(at.advanced.tab('recording')); await h.tap(at.advanced.record); await p.started(); await p.still(8); s = await p.st();
   check('trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', s.recording && !s.paused && !!s.trig && s.alarmActive && s.alarmReason === 'move', s);
 });
 

@@ -16,6 +16,8 @@ const WAYS = {
   next: [async p => { await p.start(); await p.pause(); await p.tap(at.pause.next); }, 'pause'],
   'next from Finished': [async p => { await p.start(); await p.finish(); await p.tap(at.summary.next); }, 'summary'],
   settings: [async p => { await p.start(); await p.openSettings(); }, 'pause'],
+  advanced: [async p => { await p.start(); await p.openAdvanced(); }, 'settings'],
+  'advanced after a recording': [async p => { await p.start(); await p.startRecording('free'); await p.page.evaluate(() => { navigator.canShare = undefined; }); await p.tap(at.trainer.rec); }, 'trainer'],
   summary: [async p => { await p.start(); await p.finish(); }, 'trainer'],
   'details of the session': [async p => { await p.start(); await p.finish(); await p.tap(at.summary.details); }, 'summary'],
   rotate: [async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); }, 'start'],
@@ -91,6 +93,6 @@ test('the trainer is drawn only when it shows', async p => {
   check('not behind the start screen', await frames() === 0);
   await p.start(); const n = await frames(); check('in each frame of the training', n === 20, n);
   await p.openSettings(); check('not behind Settings', await frames() === 0);
-  await p.set(at.settings.hand, 'left'); await p.tap(at.settings.done); await p.click(at.pause.resume); await p.wait(16);
+  await p.press1(at.settings.hand('left')); await p.tap(at.settings.done); await p.click(at.pause.resume); await p.wait(16);
   check('its first frame after Settings and Pause is complete', (await p.text(at.trainer.command)) === 'FINGER ON THE FRAME' && await p.page.$eval(at.trainer.stage, e => e.classList.contains('lh')) && await frames() === 20);
 });

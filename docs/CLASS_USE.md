@@ -6,10 +6,15 @@
 - Check volume on a demo phone: hold **Test sound** on the start screen (also in Settings). iPhones: Silent mode off.
 - Have students hold **Test sound** and turn their volume down before starting; the alarms are loud. Do not go down to 0: the
   trainer then shows DEMO: NO ALARMS.
-- Pick starting thresholds in Settings on your demo phone and tell students the same numbers if they need tuning.
-- For a quick looser or stricter class setting, use Settings → Movement alarm → **Overall sensitivity**: Low, Default and High set the rotation, linear and max-drift sliders to fixed values (Low 32.5 °/s, 1.95 m/s², 6.5°; Default 25 °/s, 1.5 m/s², 5°; High 17.5 °/s, 1.05 m/s², 3.5°). You can fine-tune any of the three sliders afterwards; the drop-down then shows **Custom**.
+- **Settings** has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on
+  each shot**. Everything else is for you, on **Advanced**.
+- For a looser or stricter class, use **Settings → Movement alarm sensitivity**. **Low** lets the phone move more before the alarm sounds, and **High** lets it move less. They set the first three sliders of **Advanced → Alarm limits** to fixed values (Low 32.5 °/s, 1.95 m/s², 6.5°; Default 25 °/s, 1.5 m/s², 5°; High 17.5 °/s, 1.05 m/s², 3.5°). When you move one of these sliders, Settings shows **Custom**.
+- For a tighter 180 rule, use **Settings → Advanced → 180 rule → Limit**. Try your values on a demo phone and tell the students the same
+  numbers.
+- To help one student, open **Settings** and look at the title bar. "Changed in Advanced" means that this phone does not have the normal
+  settings. **Advanced → Restore defaults** brings them back; it asks first.
 - A phone keeps only the settings that were changed on it; every other setting follows the current version of the page.
-  **Restore defaults** (Settings) removes all changes on that phone; the shots and downrange stay.
+  **Restore defaults** removes all changes on that phone, also the hand and the volume; the shots and downrange stay.
 - WQ-046: the public page follows the `release` branch; `main` is the development branch. Work merged to `main` reaches
   students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
 
@@ -62,7 +67,8 @@ WQ-062: without rotation data the trainer never shows SAFE TO MOVE. It shows **D
 WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
 sounds until the finger is flat on the frame, and the shot does not count.
 
-To check the sensors, turn on Settings → "Show sensor readout on the trainer screen": the rate values move when the phone moves.
+To check the sensors, open Settings → **Advanced** → **Sensors**: the values move when the phone moves. **Values on the trainer** shows
+them during the training too.
 
 WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If there is no sound, turn Silent mode off
 (it can mute the page on some iOS versions).
@@ -76,8 +82,8 @@ trigger; only movement during the pull counts in the grade. The alarms still app
 ## Drills
 - **Ready and move:** finger on the frame, move between "targets" around the room. No alarm should sound.
 - **Finger off = freeze:** lift the finger to the trigger only when the phone is still. Any movement → alarm.
-  Slow movement counts too: once the muzzle has drifted more than 5° by default (Settings, "Max muzzle drift off the
-  frame") from where it pointed when the finger left the frame, the alarm sounds, also on the trigger and
+  Slow movement counts too: once the muzzle has drifted more than 5° by default (**Advanced → Alarm limits → Muzzle
+  drift**) from where it pointed when the finger left the frame, the alarm sounds, also on the trigger and
   during a press. Twisting the phone about the barrel axis does not count. Finger back on the frame clears it.
 - **Press, don't slap:** slow rearward press; watch the blue trace and the shot dot. Green ring = clean.
 - **Reset and follow-up:** after a shot, let the trigger forward until it re-arms, press again.
@@ -90,7 +96,7 @@ trigger; only movement during the pull counts in the grade. The alarms still app
   that moves the muzzle more than the drift limit (5° by default) alarms as well.
 - **180:** turn and move freely with the finger on the frame. Past 90° from downrange a lower "wail" alarm
   sounds even with the finger on the frame. During the alarm the text under the muzzle
-  shows how far they are from downrange. Settings shows the angle at any time.
+  shows how far they are from downrange. **Settings → Advanced → 180 rule** shows the angle at any time.
 
 ## Timed drills (Bill Drill, Low Ready, Box Drill, Transitions)
 The drill card on the start screen (**Change drill**, above **Start**) opens the drill list. **Freestyle** is the trainer
@@ -181,7 +187,7 @@ After a Freestyle shot the target shows under the muzzle for 4 s, in place of th
 - White dot in the green ring: clean press.
 - Amber triangle: not clean. The word beside it says **Moved** or **Jerked**, and the arrow and the label give the direction (for example
   "low left"). The target on **Finished** uses the same signs.
-- Only valid once the axis check has been done on that phone (Settings → Aim trace axis check).
+- Only valid once the axis check has been done on that phone (Settings → **Advanced** → **Axis check**).
 
 ## Pause
 Tap **Pause** near the muzzle with the support hand. On an Android phone, Back does the same.
@@ -215,7 +221,7 @@ settings stay, also the volume. **Back** clears nothing. Show the last result, o
   hand and starts the same drill from zero: use it when you hand the phone to the next student.
 
 ## Checking the shot vibration (Android, WQ-023)
-Turn on Settings → "Show sensor readout on the trainer screen". The readout has a line
+Turn on Settings → **Advanced** → **Sensors** → **Values on the trainer**. The readout has a line
 `vib: <result> (pattern <ms>)` for the last time the page asked the phone to vibrate (a shot asks for
 pattern `45`; alarms and trigger reset ask for longer ones, so read it straight after a shot):
 - `vib: true` — Chrome accepted the request. If nothing was felt, the phone's own settings muted it
@@ -226,7 +232,7 @@ pattern `45`; alarms and trigger reset ask for longer ones, so read it straight 
 
 ## Shot flash (WQ-044)
 Each shot flashes the whole screen white. For a student who is sensitive to flashing light, turn it off in
-Settings → Other → **Shot flash**: the trigger is then outlined briefly instead, and the shot sound stays. The flash is
+Settings → **Screen flash on each shot**: the trigger is then outlined briefly instead, and the shot sound stays. The flash is
 also replaced automatically when the phone's "reduce motion" accessibility setting is on.
 
 WQ-056: new students can tap **How it works** on the start screen or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).

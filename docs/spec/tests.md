@@ -104,7 +104,7 @@ state to `test-results/`.
 
 | File in `tests/lib/` | Contents |
 |---|---|
-| `page.js` | Actions of a user (`start`, `pause`, `openSettings`, `choose`, `startRecording`) and readers of the page |
+| `page.js` | Actions of a user (`start`, `pause`, `openSettings`, `openAdvanced`, `choose`, `startRecording`) and readers of the page |
 | `finger.js` | Actions of the hand (`onFrame`, `press`, `turn`), shared by the page and the engine tests |
 | `screens.js` | The selector of each control. When the page changes, change the selector here |
 | `audit.js` | The check that a screen of the class `.page` fits, with its buttons, links and sliders: cut-outs, sizes, overlaps, scrolling; and the screen sizes for it. The option `plain` is for the other screens, which may scroll |
