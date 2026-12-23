@@ -5,7 +5,7 @@ same time. No file depends on another file.
 
 | Group | Files | Environment | Checks |
 |---|---|---|---|
-| `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills |
+| `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills; the shared run of Low Ready (replay only) |
 | `node` | `tests/differential.js` | Node | The outputs of `engine.js` against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion |
 | `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault |
@@ -30,7 +30,8 @@ GitHub Actions runs the tests on every push and every pull request (`.github/wor
 the group `node`, the job `browser` runs `browser` and `realtime`, and the job `webkit` runs `webkit`. After a failure,
 the last two jobs keep the folder `test-results/` as an artifact.
 
-`docs/review-2026-12-22/test-mapping.md` shows where each check of the former suites `smoke.js` and `roundtrip.js` is now.
+`docs/review-2026-12-22/test-mapping.md` shows where each check of the former suites `smoke.js` and `roundtrip.js` went. The
+page checks of the class code were removed later with the class code (D-165).
 
 ## 1. Recordings
 
@@ -84,14 +85,13 @@ minutes and is not part of `npm test`.
 
 - `window.__tdt()` returns a read-only snapshot of the page and the engine. The page tests depend on it. Keep its
   fields when you change the page.
-- `window.__tdtClassSeed(code)` returns the seed of a class code.
 
 | Subject | Fields of `__tdt()` |
 |---|---|
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
 | Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (**TAP FOR SOUND** is visible), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
 | Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
-| Drill | `drillSel`, `drillRuns`, `classCode`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, shared, slot, nextBeepIn, result}` |
+| Drill | `drillSel`, `drillRuns`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, nextBeepIn, result}` |
 | Screens | `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 
 ## 4. Page tests
@@ -115,7 +115,7 @@ state to `test-results/`.
   16 ms: the due timers, one motion sample, one frame. The result does not depend on the speed of the computer. The
   clock of Playwright (`page.clock`) is not used, because it needs about 0.6 s of real time for each simulated second.
 - **Real clock.** The option `{ real: true }` keeps the real clock. Use it only for a subject with a clock of its own:
-  sound, service workers, or the shared clock of a class code. Web Audio always runs in real time.
+  sound or service workers. Web Audio always runs in real time.
 - **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. One
   test starts from a public build of 0.17.0. In a clone without them it fetches the tag and the commit from `origin`. The option `site` gives a test its own server, which can answer
   with an error, stop answering or cut the connection.
@@ -128,6 +128,5 @@ state to `test-results/`.
 - **WebKit.** Playwright's WebKit is not Safari on an iPhone. It has no multi-touch input, its motion events are
   imitated, and on Windows it has no Web Audio. Touch, sound and sensors in Safari need the phone check
   (`docs/PHONE_CHECK.md`).
-- **Class code.** All page checks of the class code are in `tests/browser/class-code.test.js`.
 - **Screenshots.** The tests write screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.

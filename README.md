@@ -127,7 +127,7 @@ browser; a recording from Settings → **Record test data** helps most).
 
 Where to read more:
 
-- [docs/spec/](docs/spec/README.md): the current behavior by subject (alarms, drills, class code, phones, page, tests).
+- [docs/spec/](docs/spec/README.md): the current behavior by subject (alarms, drills, phones, page, tests).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is built, for contributors (engine / page split, engine
   calls and events, recordings as tests, adding a drill).
 - [docs/CLASS_USE.md](docs/CLASS_USE.md): how to run it in a class, step by step for students.

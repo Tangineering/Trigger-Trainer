@@ -33,7 +33,7 @@
     flipV: false,
     beepHz: 1650,        // drill start beep pitch, Hz (page only, D-110)
     beepMs: 350,         // drill start beep length, ms (page only, D-110)
-    classCycleMs: 8000, // shared Low Ready (class code): the beeps of every phone fall on this wall-clock cycle (D-135, D-136, D-138)
+    classCycleMs: 8000,  // replay only (D-165): cycle of the shared Low Ready run; the page neither shows nor stores it
   });
 
   // Fractions of the viewport for a RIGHT-handed layout (muzzle at x=1). Left-handed mirrors x.
@@ -71,8 +71,8 @@
                                  // after); longer gaps are credited 300 ms, and gaps over ORIENT_GAP_MS clear downrange
     DRILL_BEEP_HOLD_MS: 350,     // a drill start beep waits until the finger has been on the frame this long, so it
                                  // never overlaps the OK tone (D-98 g, D-104)
-    CLASS_JITTER_MS: 3000,       // shared Low Ready: each slot's beep is up to this much after its cycle start (D-135)
-    CLASS_JOIN_MS: 1500,         // shared Low Ready: a phone joins the first slot at least this far ahead (D-135)
+    CLASS_JITTER_MS: 3000,       // replay only (D-165), shared run: a slot's beep is up to this much after its cycle start
+    CLASS_JOIN_MS: 1500,         // replay only (D-165), shared run: a phone joins the first slot at least this far ahead
   });
 
   /** Zone `name` in right-handed viewport fractions for a viewport `vw` CSS px wide, with the fixed
@@ -130,7 +130,7 @@
   // the end) comes `cueHoldMs` after the finger is back on the frame. `cue` names the drillCue; `next` says what
   // follows it: 'standby' (Low Ready, D-96: the next rep's beep is delayMs after the cue) or 'live' (Box Drill, D-95:
   // the next position is live at once, no beep). In Box data a "rep" is a shooting position.
-  // `shareable` (Low Ready, D-136): with a wall time at startDrill the run takes its beeps from the shared schedule.
+  // `shareable` (Low Ready): replay only (D-165); with a wall time at startDrill the run is a shared run, see below.
   // Single-string drills (a def with `shots`, Bill and Transitions): one beep, `shots` shots, timer stopped at the last.
   // `pairShots` (Transitions, D-112 j) adds pair splits and transitions to the result; `onTriggerFree` (Transitions,
   // D-111, D-112 d) suspends the move alarm while the finger is on the trigger from the first shot to the last.
@@ -143,6 +143,8 @@
     box:      Object.freeze({ delayMs: Object.freeze([1000, 4000]), reps: 5, shotsPerRep: 2, cueHoldMs: 0,
                               cue: 'move', next: 'live', ready: true }),
   });
+  // REPLAY ONLY (D-165). The page has no class code any more and never starts a shared run. This schedule, joinSlot,
+  // syncWall, an 'r' row with a fifth value and the 'w' row stay so that recordings of such a run replay exactly.
   // Shared Low Ready (D-135, D-136): a run started with a wall time (a class code) takes its start beeps from a
   // schedule that is a pure function of the wall clock (ms) and the seed, so every phone with the same code beeps at
   // the same instant. Slot k beeps at k * cycleMs + jitter(k), jitter(k) in [0, CLASS_JITTER_MS).
@@ -777,7 +779,7 @@
       }
     };
 
-    // Shared run: the first slot at least CLASS_JOIN_MS after engine time t (no generator call).
+    // Replay only (D-165), shared run: the first slot at least CLASS_JOIN_MS after engine time t (no generator call).
     function joinSlot(d, t) {
       d.slot = nextSlotAfter(d.seed, classCycle(S), t + d.wallOff + K.CLASS_JOIN_MS, false);
       d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
@@ -800,7 +802,7 @@
 
     /** Start a run of drill `id` (a ready DRILL_DEFS key) with generator seed `seed`. Returns false and changes
      *  nothing for an unknown or not-yet-built drill. A run already in progress is cancelled first. `wall` (optional,
-     *  ms, the page's Date.now() at t) makes a shareable drill a shared run (D-135, D-136); the engine never reads it. */
+     *  ms, the wall clock at t) makes a shareable drill a shared run: replay only (D-165), the page never passes it. */
     function startDrill(t, id, seed, wall) {
       const def = Object.prototype.hasOwnProperty.call(DRILL_DEFS, id) ? DRILL_DEFS[id] : null;
       if (!def || !def.ready) return false;
@@ -811,7 +813,7 @@
       return true;
     }
 
-    /** The page's wall clock at engine time t (after a resume): re-anchor a shared run, keeping the pending slot. */
+    /** Replay only (D-165). The wall clock at engine time t (after a resume): re-anchor a shared run, keeping the pending slot. */
     function syncWall(t, wall) {
       const d = st.drill;
       if (!d || !d.shared || !Number.isFinite(wall)) return;
@@ -962,8 +964,8 @@
   //   ['f', t]                                            animation-frame tick
   //   ['d', t]                                            Set downrange pressed
   //   ['r', t, drill, seed]                               drill run requested (seed for the engine's generator)
-  //   ['r', t, drill, seed, wall]                         shared Low Ready run (class code): wall = Date.now() at t
-  //   ['w', t, wall]                                      wall clock at a resume, shared run only (syncWall)
+  //   ['r', t, drill, seed, wall]                         replay only (D-165): shared Low Ready run, wall = Date.now() at t
+  //   ['w', t, wall]                                      replay only (D-165): wall clock at a resume of a shared run (syncWall)
   //   ['x', t]                                            drill cancelled (back to the start screen)
   function fromDeviceMotion(e, t, angle) {
     const r = e.rotationRate || {}, a = e.acceleration, g = e.accelerationIncludingGravity;

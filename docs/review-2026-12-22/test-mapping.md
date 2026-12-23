@@ -7,6 +7,7 @@ dropped. Checks that were repeated, or that only prepared the next check, are jo
 - **No.** is the position of the check in the output of the old suite. Measured values in the old names are left out.
 - **New check** names the test and the check, as the runner prints them.
 - `tests/replay.js` and its 367 checks did not change.
+- `browser/class-code.test.js` was deleted later, with the class code (D-165, WQ-086). Its rows show the state before that.
 - Where the time counted, the old checks allowed for a busy computer (40 to 100 ms). On the simulated
   clock the new ones allow one frame.
 

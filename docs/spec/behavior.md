@@ -199,7 +199,7 @@ which the page pauses the engine. The page shows SAFE only while rotation data a
 
 ## 10. Settings and defaults
 
-`DEFAULTS` in `engine.js` holds every setting that the page stores.
+`DEFAULTS` in `engine.js` holds every setting that the page stores, and `classCycleMs` for old recordings.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -218,7 +218,7 @@ which the page pauses the engine. The page shows SAFE only while rotation data a
 | `axisMode` | `'auto'` | Gyro axis order; see `platform.md` |
 | `flipH`, `flipV` | off | Inversion of the trace directions |
 | `beepHz`, `beepMs` | 1650 Hz, 350 ms | Start beep of a drill (D-109, D-110); read by the page only |
-| `classCycleMs` | 8000 ms | Class cycle (D-138); see `class-code.md` |
+| `classCycleMs` | 8000 ms | Replay only: the page does not show or store it (D-165); see `class-code.md` |
 
 There is no sensitivity setting and no multiplier in the engine. `tick()` reads `S.moveDps`, `S.moveAcc` and
 `S.offFrameDeg` directly. The **Overall sensitivity** list is part of the page; see `page.md`.

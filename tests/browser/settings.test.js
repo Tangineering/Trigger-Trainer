@@ -53,6 +53,42 @@ test('old saves', async p => {                            // the stored forms of
   check('35 px chosen after that stays over reloads', await pull() === 35 && await p.stored(KEY) === json({ pullPx: 35 }), [await pull(), await p.stored(KEY)]);
   await seed(); await p.setSlider('pullPx', 35); await p.reload();
   check('35 px chosen on a new phone stays', await pull() === 35, await pull());
+  await seed('tdt.settings.v1', { classCycleMs: 12000, volume: 0.35 });
+  check('v1 save with a class cycle (D-165): only the volume is kept', await p.stored(KEY) === json({ volume: 0.35 }), await p.stored(KEY));
+});
+
+// D-165: the class code is gone. A phone that used it starts normally, and nothing of it comes back.
+const CLASS = /class ?code|class ?cycle|· class |same code/i;
+test('stored class settings', { drill: 'lowready', settings: { volume: 0.35, classCycleMs: 12000 }, storage: { 'tdt.classCode': 'Room 7' } }, async p => {
+  const old = () => p.page.evaluate(() => Object.entries(localStorage).filter(([k, v]) => /class/i.test(k + v)));
+  check('load removes the code and the cycle, and keeps the volume and the drill', !(await old()).length && await p.stored(KEY) === json({ volume: 0.35 }) && await p.value(at.start.volume) === 0.35 && (await p.st()).drillSel === 'lowready', await old());
+  await p.setSlider('beepHz', 1500); await p.reload();
+  check('a later change does not store the cycle again', !(await old()).length && await p.stored(KEY) === json({ volume: 0.35, beepHz: 1500 }), await p.stored(KEY));
+  await p.start(); await p.onFrame(6); const s = await p.st();
+  check('Low Ready runs as the ordinary drill', s.drill.phase === 'standby' && s.drill.dueSet && await p.drillLine() === 'Rep 1 of 5 · wait for the beep', s.drill);
+  await p.liftAll(); await p.openSettings(); await p.page.evaluate(() => { navigator.canShare = undefined; });
+  await p.startRecording('drill-low-ready'); await p.onFrame(6);
+  const { json: rec } = await p.download(() => p.page.click(at.trainer.rec)), r = rec.log.filter(x => x[0] === 'r');
+  check('a new recording has no class data: four values in the r row, no w row, the default cycle', r.length === 1 && r[0].length === 4 && !rec.log.some(x => x[0] === 'w') && rec.settings.classCycleMs === DEFAULTS.classCycleMs, r);
+  await p.page.evaluate(k => localStorage.setItem(k, JSON.stringify({ classCycleMs: 6000 })), KEY); await p.reload();
+  check('a save with only the cycle: the stored key is gone', await p.stored(KEY) === null, await p.stored(KEY));
+});
+
+test('no text or control names a class code', { drill: 'lowready' }, async p => {
+  // Everything a person or a screen reader can get: text, attributes and options of the whole page, hidden screens too.
+  const found = () => p.page.evaluate(re => [...document.body.querySelectorAll('*')].filter(e => !/^(SCRIPT|STYLE)$/i.test(e.tagName))
+    .flatMap(e => [...e.attributes].map(a => a.value).concat([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data))).filter(v => new RegExp(re, 'i').test(v)), CLASS.source + '|ready-class');
+  let hits = await found();
+  await p.openPicker(); for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.highlight(id); hits = hits.concat(await found()); }
+  check('the picker has no input field', !(await p.page.$$(at.picker.ov + ' input')).length); await p.tap(at.picker.cancel);
+  await p.tap(at.start.how); for (let i = 0; i < 7; i++) { hits = hits.concat(await found()); await p.tap(at.tutorial.next); }
+  hits = hits.concat(await found()); await p.tap(at.tutorial.skip);
+  await p.tap(at.start.settings);
+  const labels = await p.page.$$eval(at.settings.label + ' option', os => os.map(o => o.value));
+  for (const l of labels) { await p.page.selectOption(at.settings.label, l); hits = hits.concat(await found()); }
+  check('no class code and no Class cycle on any screen, picker entry, tutorial step or recorder label', !hits.length && labels.includes('drill-low-ready'), hits);
+  const keys = await p.page.$$eval(at.settings.otherSliders + ' input[type=range]', els => els.map(e => e.dataset.k).join());
+  check('the Other section ends with the start-beep length', keys === 'volume,beepHz,beepMs', keys);
 });
 
 test('sensitivity', async p => {                          // D-91: a preset writes three sliders

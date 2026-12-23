@@ -65,7 +65,7 @@ for (const portrait of [false, true]) test(portrait ? 'fits 390x844' : 'fits 844
     if (!portrait) {                                       // the compact landscape rule: no scrolling at all
       const fit = await p.page.$eval(at.picker.ov, o => ({ sh: o.scrollHeight, ch: o.clientHeight, top: o.scrollTop }));
       const inside = await p.page.$$eval(at.picker.option, (els, v) => els.map(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= v.height + 0.5 && b.left >= 0 && b.right <= v.width + 0.5; }), v);
-      check(`${id}: the picker needs no scrolling${id === 'lowready' ? ', with the extra field row' : ''}; all five entries are inside`, fit.sh === fit.ch && fit.top === 0 && inside.every(Boolean), { fit, inside });
+      check(`${id}: the picker needs no scrolling; all five entries are inside`, fit.sh === fit.ch && fit.top === 0 && inside.every(Boolean), { fit, inside });
     }
     const reach = [await p.reach(at.picker.choose), await p.reach(at.picker.cancel), await p.reach(`${at.picker.option}[data-id="transitions"]`)];
     check(`${id}: Choose, Cancel and the last list entry are reachable and not clipped`, reach.every(r => r === true), reach);

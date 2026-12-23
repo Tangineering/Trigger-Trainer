@@ -110,7 +110,7 @@ const S = {
     finished(t) { return this.mem.end != null && t >= this.mem.end + 0.4; },
     rot: t => ({ a: tiny(t), b: tiny(t + 2), g: 0 }),
   },
-  // Shared Low Ready (WQ-051): the same adaptive presses as 'drill-low-ready', but the 'r' row carries a wall time (drillWall + t)
+  // Shared Low Ready (WQ-051; replay only, D-165): the same adaptive presses as 'drill-low-ready', but the 'r' row carries a wall time (drillWall + t)
   // so the beeps come from the wall-clock schedule (TDT.slotAt) instead of the seeded 2-5 s delays.
   'drill-low-ready-class': {
     live: true, drillAt: 0, drillId: 'lowready', drillSeed: 20261028, drillWall: 1_700_000_000_000, dur: 0,

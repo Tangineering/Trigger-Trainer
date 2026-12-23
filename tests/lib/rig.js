@@ -41,7 +41,7 @@ class Rig {
       trig: s.trig ? { pull: s.trig.pull, fired: s.trig.fired } : null, inPress: s.inPress, rotEMA: s.rotEMA, aimH: s.aimH, aimV: s.aimV,
       refSet: s.refSet, dev180: s.dev180, devOff: s.devOff, summary: TDT.summarize(s), drillRuns: s.drillRuns.length,
       drill: d && { id: d.id, phase: d.phase, shots: d.shots.length, early: d.early, rep: d.rep, repsDone: d.reps.length, curShots: d.cur ? d.cur.shots.length : 0,
-        cuePending: d.cueDueAt != null, dueSet: d.dueAt != null, freeOnTrigger: !!s.drillFree, shared: !!d.shared, slot: d.slot ?? null, result: d.result } };
+        cuePending: d.cueDueAt != null, dueSet: d.dueAt != null, freeOnTrigger: !!s.drillFree, result: d.result } };
   }
 }
 module.exports = { Rig: finger(Rig), TDT };

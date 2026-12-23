@@ -279,7 +279,7 @@ if (lrFile) {
   }
 }
 
-// WQ-051: shared Low Ready (class code). The beep schedule is a pure function of the wall clock and the seed; the engine only
+// WQ-051: shared Low Ready, the former class code; replay only since D-165, so these are its only tests. The beep schedule is a pure function of the wall clock and the seed; the engine only
 // learns the wall clock through startDrill's fourth argument and syncWall. Engine-level checks (no browser, no Date.now()).
 const lrcFile = files.find(f => f.endsWith(path.join('synthetic', 'drill-low-ready-class.json')));
 if (lrcFile) {
@@ -442,6 +442,12 @@ if (lrcFile) {
   {
     const a = TDT.replay(rec), b = TDT.replay(rec);
     t('replaying the shared recording twice gives identical packed events', JSON.stringify(a.packed) === JSON.stringify(b.packed) && a.packed.length > 0);
+    // D-165: the page has no class cycle any more, but a recording that holds one keeps it.
+    const c = structuredClone(rec); c.settings = Object.assign({}, c.settings, { classCycleMs: 12000 });
+    const R12 = TDT.replay(c), row = rec.log.find(r => r[0] === 'r'), off = row[4] - row[1], d12 = R12.state.drill;
+    const reps12 = d12.reps.concat(d12.cur && !d12.reps.includes(d12.cur) ? [d12.cur] : []);
+    t('a recording that holds a classCycleMs of 12 s replays as a shared run with its beeps on that cycle', d12.shared === true && reps12.length > 0 &&
+      reps12.every(p => { const late = p.beepT + off - TDT.slotAt(row[3], 12000, p.slot); return late >= 0 && late < STEP + 2; }));
     const rIdx = rec.log.findIndex(r => r[0] === 'r');
     t('the log carries one five-element r row naming lowready right after the opening p row', rIdx === 1 && rec.log[rIdx].length === 5 && rec.log[rIdx][2] === 'lowready' && rec.log.filter(r => r[0] === 'r').length === 1);
     const o = JSON.parse(JSON.stringify(rec)); o.log[rIdx] = o.log[rIdx].slice(0, 4);

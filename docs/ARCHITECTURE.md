@@ -46,7 +46,7 @@ a build step: the files in the repository are the files that are served. "Releas
 | `gradeShot`, `summarize(state)` | The grade of one shot; the session totals |
 | `hasRotation(m)`, `rotationFresh(lastRotT, t)` | Whether a sample has all three rotation rates; whether the last such sample is recent |
 | `axisMismatch(est, axisMode)` | The gyro axis order that contradicts the mapping in use, or `null` |
-| `DRILL_DEFS`, `mulberry32`, `slotAt`, `nextSlotAfter` | Drill definitions, the random generator, the class schedule |
+| `DRILL_DEFS`, `mulberry32`, `slotAt`, `nextSlotAfter` | Drill definitions, the random generator, the schedule of a shared run (replay only) |
 | `rt`, `r2`, `r4`, `fromDeviceMotion`, `fromTouch` | Conversion and rounding of browser input |
 | `packMotion`, `packTouches`, `packEvent`, `unpackMotion`, `unpackTouchList` | The rows of a recording |
 | `replay(rec, overrides)` | Runs a recording through a new engine |
@@ -61,8 +61,8 @@ returns these calls:
 | `tick(t)` | One animation frame; runs the state machine |
 | `setPaused(p, t)` | Pause or resume |
 | `setDownrange(t)` | The student tapped **Set downrange**; returns `false` without fresh rotation data |
-| `startDrill(t, id, seed, wall?)`, `cancelDrill(t)` | Start or drop a timed drill; a finite `wall` makes a Low Ready run shared |
-| `syncWall(t, wall)` | Anchor a shared run to the wall clock again after a resume |
+| `startDrill(t, id, seed, wall?)`, `cancelDrill(t)` | Start or drop a timed drill; `wall` is for replay only (D-165) and makes a Low Ready run shared |
+| `syncWall(t, wall)` | Replay only (D-165): anchor a shared run to the wall clock again after a resume |
 | `resetStats()` | Clear the shots, the session totals, the drill results and the axis estimate |
 
 The page reads `state`, the live state object, for drawing and never writes to it. `version` repeats `VERSION`. The
@@ -110,7 +110,7 @@ the engine:
 
 Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
 motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a shared
-run, `x` drill cancel) plus the events the page observed. `replay(rec, overrides)` runs a recording through a fresh
+run, only in old recordings, `x` drill cancel) plus the events the page observed. `replay(rec, overrides)` runs a recording through a fresh
 engine. `tests/replay.js` replays every file in `tests/recordings/`, checks the label's expectations in
 `tests/expectations.js`, and for recordings made with the current `VERSION` requires the replayed events to equal the
 observed ones. `tests/differential.js` compares every output of the engine with a frozen engine, over the recordings and

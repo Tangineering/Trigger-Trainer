@@ -113,7 +113,7 @@ module.exports = {
       ['Low Ready reps carry reaction / split and no Box fields (no time, no splits, no startT)', !!run && run.reps.every(p => !('time' in p) && !('splits' in p) && !('startT' in p) && 'reaction' in p && 'split' in p)],
     ];
   },
-  // WQ-051: shared Low Ready (a class code): the same presses as 'drill-low-ready', but the beeps come from the wall-clock
+  // WQ-051: shared Low Ready (the former class code; replay only, D-165): the same presses as 'drill-low-ready', but the beeps come from the wall-clock
   // schedule TDT.slotAt(seed, cycle, k). Wall time of a beep = engine t + (wall - t of the 'r' row).
   'drill-low-ready-class': r => {
     const FR = 17, TDT = require('../engine.js');

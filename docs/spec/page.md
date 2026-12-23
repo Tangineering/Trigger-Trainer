@@ -47,7 +47,7 @@ If Safari refuses the permission for a tap beside another finger, the start scre
 finger (`#startNote`).
 
 **Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
-200). **Keep training** returns to the trainer. **New session** ends a recording, drops the class code, shows the start
+200). **Keep training** returns to the trainer. **New session** ends a recording, shows the start
 screen and creates a new engine. The next student therefore starts without shots, without downrange and without an axis
 estimate (D-157 e). `sessionT0` is the start of the summarized time.
 
@@ -140,7 +140,7 @@ the flash.
 - Use a new settings key when the schema changes incompatibly.
 - **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots and downrange stay
   (WQ-065). It also resets the shooting hand.
-- The page removes the obsolete key `tdt.classCode` at load.
+- The page removes the class code settings of earlier releases at load (D-165); see `class-code.md`.
 
 `SLIDERS` defines the sliders of Settings and of the start screen. `syncSliders(k)` keeps two sliders of the same
 setting equal. Settings also shows live sensor values, the axis check `#axisCanvas` and the recorder.

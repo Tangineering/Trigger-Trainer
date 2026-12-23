@@ -7,13 +7,13 @@
 'use strict';
 const RELEASE = '1.0.0';
 const FILES = {
-  'engine.js': '23b626ff083a1afa',
+  'engine.js': '9845c667e7a2d053',
   'icon-180.png': 'fe126dc2a26b5de9',
   'icon-192.png': '3902a63124e18918',
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '87324fb9849da4f2',
+  'index.html': '8abd5e8819057100',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };
 const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache

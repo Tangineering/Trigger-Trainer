@@ -37,9 +37,6 @@ of the engine instead, which Settings shows beside the release number. Format fo
   Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
   with motion still missing (a laptop demo) keeps training with the banner; Settings opens again only after motion has
   come back and stopped once more.
-- Low Ready with a class code: the code now lasts for the session only. **Again** keeps it; **New session** and
-  reopening the page clear it, so a code typed in an earlier class no longer turns the next Low Ready into a class
-  run.
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
   GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
 
@@ -61,6 +58,11 @@ of the engine instead, which Settings shows beside the release number. Format fo
   does not press it.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.
+
+### Removed
+- The **class code** of Low Ready and the **Class cycle** setting. In a real class the beeps of the phones were too far
+  apart. Low Ready on one phone works as before. In class, the instructor runs Low Ready on one loud phone and the students
+  follow its beeps in Freestyle; the class notes describe the steps. A code or a cycle that is stored on a phone is removed.
 
 ## [0.20.0] - 2026-12-22
 

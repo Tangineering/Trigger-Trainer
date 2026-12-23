@@ -40,8 +40,7 @@ check the muzzle angle and does not need **Set downrange**. It has five reps:
    frame before the cue. The student returns to low ready.
 4. The next start beep follows 2–5 s after the cue, with the finger on the frame.
 
-After rep 5 the completion tone replaces the cue. Further shots before the cue belong to the same rep. With a class
-code, the start beeps follow the schedule in `class-code.md`.
+After rep 5 the completion tone replaces the cue. Further shots before the cue belong to the same rep.
 
 ## 4. Box Drill
 
@@ -104,7 +103,7 @@ the cue comes in the first tick with the finger on the frame, after the `ok` eve
 
 ## 7. Engine data
 
-`startDrill(t, id, seed, wall)` returns `false` and changes nothing for an unknown id. Otherwise it cancels an active
+`startDrill(t, id, seed)` returns `false` and changes nothing for an unknown id. Otherwise it cancels an active
 run and creates `st.drill`. `cancelDrill(t)` sets `st.drill` to `null`, which is Freestyle. Both emit `drillCancel`
 only for an active run. `freshRun(d)` resets a run and keeps its generator, so the seed also decides the delay after a
 cancel. `resetStats()` clears `st.drillRuns`.
@@ -122,7 +121,7 @@ draws one delay for each rep.
 | `early`, `alarms` | Counts for the run |
 | `earlyPending`, `alarmsPending` | Counts from between two reps, which the next rep receives |
 | `alarmCounted`, `alarmInPending` | Flags that prevent a double count of one alarm episode |
-| `shared`, `wallOff`, `slot` | Shared run; see `class-code.md` |
+| `shared`, `wallOff`, `slot` | Shared run, replay only; see `class-code.md` |
 
 `st.restSinceT` holds the time at which the finger last came onto the frame. `st.drillFree` is true during a tick
 inside the free window of Transitions. `freeOnTrigger()` calculates it after the trigger state of that tick, and a
@@ -203,4 +202,4 @@ D-112 k). The line is empty in Freestyle, and it reads "Cancelled · finger on t
 - "Best clean total this session" is the smallest total of the runs of that drill without an alarm (D-100).
 - Low Ready shows the best average reaction of the session instead, because its total depends on the random delays.
 
-The recorder labels are `drill-bill`, `drill-low-ready`, `drill-low-ready-class`, `drill-box` and `drill-transitions`.
+The recorder labels are `drill-bill`, `drill-low-ready`, `drill-box` and `drill-transitions`.
