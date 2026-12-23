@@ -59,6 +59,9 @@ const turnPic = () => `<svg viewBox="0 0 360 200" aria-hidden="true"><rect x="14
   <path d="M108 36 C160 24 206 34 227 60 M209 53 L227 60 L228 41" fill="none" stroke="${C.beep}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   <g transform="translate(124 72) scale(.54)"><g class="turned">${phone(C.steel, 'frame')}</g></g></svg>`;
 
-Object.assign(TT, { stepPics, turnPic });
+/** The phone as it lies in the left or the right hand, for Next student. */
+const handPic = left => `<svg viewBox="0 0 420 196" aria-hidden="true"><g${left ? ' transform="translate(420) scale(-1 1)"' : ''}>${phone(C.steel, 'frame')}</g></svg>`;
+
+Object.assign(TT, { stepPics, turnPic, handPic });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/drill-art.js'] = '1.0.0';   // written by scripts/stamp.js

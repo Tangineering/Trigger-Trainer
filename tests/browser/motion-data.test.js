@@ -52,10 +52,10 @@ test('a recording with no motion data', { init: () => { navigator.canShare = und
 });
 
 // The wait for the first sample starts again whenever the trainer comes back on the screen, however long it was away.
-test('a new wait after the start screen', { motion: 'none' }, async p => {
+test('a new wait after Next student', { motion: 'none' }, async p => {
   await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.next);
-  await p.sensor('none'); await p.wait(6500); await p.start(500); let l = await look(p);
-  check('6.5 s on the start screen, then Start: 0.5 s later no demo, no help, not paused', l.s.running && !l.s.motionBannerOpen && !l.fixBtn && !l.help && !l.s.paused, l);
+  await p.sensor('none'); await p.wait(6500); await p.click(at.next.right); await p.started(); await p.wait(500); let l = await look(p);
+  check('6.5 s on Next student, then a hand: 0.5 s later no demo, no help, not paused', l.s.running && !l.s.motionBannerOpen && !l.fixBtn && !l.help && !l.s.paused, l);
   await p.sensor('ok'); await p.wait(300); l = await look(p);
   check('and the trainer runs when the samples come', l.s.running && !l.s.motionBannerOpen && !l.help && !l.s.paused, l);
 });

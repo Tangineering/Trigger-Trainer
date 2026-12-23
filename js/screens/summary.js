@@ -1,7 +1,7 @@
 // Finished (#summaryOv): the verdict and the tip of the session, and all its shots on one target.
 (TT => {
 'use strict';
-const { now, $, onTap, go, S, drawTarget, endRecording, nextStudent, sessionResult, drawVerdict, openDetails, openPicker, pauseGo } = TT;
+const { now, $, onTap, go, S, drawTarget, endRecording, openNext, sessionResult, drawVerdict, openDetails, openPicker, pauseGo } = TT;
 
 let res = null;
 function showSummary() {
@@ -25,7 +25,7 @@ function finish() {
 function bindSummary() {
   onTap($('sumDetails'), () => openDetails('This session', res.rows));
   onTap($('sumChange'), openPicker);
-  onTap($('sumNext'), nextStudent);
+  onTap($('sumNext'), openNext);
   onTap($('sumRestart'), pauseGo);
   onTap($('sumResume'), pauseGo);
 }

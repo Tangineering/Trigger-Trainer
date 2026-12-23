@@ -20,6 +20,7 @@ const SCREENS = {
   rotate:   { el: 'rotateOv',   back: () => TT.leaveToStart() },      // tick() changes between trainer and rotate
   motion:   { el: 'motionOv',   back: () => TT.motionBack() },
   pause:    { el: 'pauseOv',    back: () => TT.pauseGo() },
+  next:     { el: 'nextOv',     back: () => close() },
   settings: { el: 'settingsOv', back: () => TT.closeSettings() },
   results:  { el: 'drillResOv', back: () => TT.drillAgain() },
   summary:  { el: 'summaryOv',  back: () => TT.pauseGo() },

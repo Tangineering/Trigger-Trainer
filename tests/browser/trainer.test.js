@@ -44,8 +44,8 @@ test('a training session', async p => {
   check('the verdict: clean shots of the graded ones, and the alarms', await p.text(at.summary.verdict) === '1 of 2 clean' && await p.text(at.summary.alarms) === '3 alarms', await p.text(at.summary.ov));
   await p.motion(200, 200, 10); s = await p.st();
   check('trainer is paused while the summary is open', !s.alarmActive && s.summaryOpen && s.paused, s);
-  await p.tap(at.summary.next); s = await p.st();
-  check('Next student resets the stats and shows the start screen', !s.summaryOpen && !s.running && s.summary.shots === 0 && s.violations === 0 && await p.shown(at.start.ov), s);
+  await p.nextStudent('right', at.summary.next); s = await p.st();
+  check('Next student resets the stats and shows the trainer', !s.summaryOpen && s.running && s.summary.shots === 0 && s.violations === 0 && s.screen === 'trainer', s);
 });
 
 for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {     // drawn and touch-sensitive at the same place (D-71, D-72, D-87)
@@ -91,10 +91,9 @@ test('debug readout', { settings: { debug: true }, init: () => Object.defineProp
 
 test('next student', async p => {                         // what the next student must not inherit (WQ-065)
   await p.start(); await p.setDownrange(); await p.onFrame(); await p.offFrame(); await p.press();
-  await p.finish(); await p.tap(at.summary.next); let s = await p.st();
-  check('Next student clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
-  await p.motion(150, 0, 60);
-  await p.start(); await p.onFrame(12); s = await p.st();
+  await p.finish(); await p.nextStudent('right', at.summary.next); let s = await p.st();
+  check('Next student clears downrange, stats and the last grade', s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
+  await p.motion(150, 0, 60); await p.onFrame(12); s = await p.st();
   check('next student, phone turned far away: no 180 alarm, the button reads Set downrange', s.armed && !s.alarmActive && s.breaks180 === 0 && await p.text(at.trainer.downrange) === 'Set downrange' && !(await p.shown(at.trainer.dial)), s);
 });
 

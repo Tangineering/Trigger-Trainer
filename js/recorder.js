@@ -3,7 +3,7 @@
 'use strict';
 const { $, isIOS, now, S } = TT;
 
-TT.rec = null; TT.lastRec = null;
+TT.rec = null; TT.lastRec = null; TT.recSaved = false;    // recSaved: the last recording was shared or downloaded
 const REC_MAX_MS = 180000;
 const DRILLS = [
   { id: 'free',            name: 'Free (no expectation)',  hint: 'Anything you like. Used to check the replay matches what happened live.' },
@@ -43,7 +43,7 @@ function startRecording() {
 function endRecording(note = '') {
   if (!TT.rec) return;
   TT.rec.t1 = now();
-  TT.lastRec = TT.rec; TT.rec = null; saveMsg = note;
+  TT.lastRec = TT.rec; TT.recSaved = false; TT.rec = null; saveMsg = note;
   $('recPill').hidden = true; $('pauseBtn').hidden = false;
   updateRecUi();
 }
@@ -61,27 +61,28 @@ function recFileName(r) {
 // Every outcome is shown to the user: a silent failure looks exactly like success.
 function saveRecording(r) {
   if (!r) return;
+  const saved = () => { if (r === TT.lastRec) TT.recSaved = true; };
   const name = recFileName(r), json = JSON.stringify(r);
   const asFile = (n, type) => { try { return new File([json], n, { type }); } catch (e) { return null; } };
   const shareable = f => f && navigator.canShare && navigator.canShare({ files: [f] });
   const file = [asFile(name, 'application/json'), asFile(name.replace(/\.json$/, '.txt'), 'text/plain')].find(shareable);
   if (file) {
     navigator.share({ files: [file], title: file.name }).then(
-      () => saveNote(`Shared ${file.name}.`),
+      () => { saved(); saveNote(`Shared ${file.name}.`); },
       e => e && e.name === 'AbortError'
         ? saveNote('Not saved (share cancelled). Use Save last recording in Settings.')
-        : download(name, json));
+        : download(name, json, saved));
     return;
   }
-  download(name, json);
+  download(name, json, saved);
 }
-function download(name, json) {
+function download(name, json, saved) {
   try {
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 60000);   // Android may read the blob late
-    saveNote(`Downloaded ${name}. Look in Files › Downloads.`);
+    saved(); saveNote(`Downloaded ${name}. Look in Files › Downloads.`);
   } catch (e) {
     saveNote(`Couldn't save the recording (${e.name || e}).`);
   }

@@ -5,16 +5,17 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Twelve elements can cover it.
+The trainer is `#stage`. Thirteen elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
-| `#startOv` | Start screen | Load, **Next student** |
+| `#startOv` | Start screen | Load, **Back** on the rotate page, **Back** after a refusal of motion access |
 | `#aboutOv` | About | `#aboutBtn` |
 | `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause, on the drill results and on Finished |
 | `#drillPageOv` | Page of one drill | **How** in the drill list |
 | `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
 | `#pauseOv` | Pause | **Pause**; the end of full screen during training |
+| `#nextOv` | Next student: the choice of the hand | **Next student** on Pause and on Finished |
 | `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording |
 | `#summaryOv` | Finished: the summary of the session | **Finish** on Pause and on the drill results |
 | `#drillResOv` | Drill results | The end of a drill run |
@@ -36,6 +37,7 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `tutorial` | `#tutorialOv` | no | as **Skip**: the screen that opened it |
 | `trainer` | `#stage` | yes | opens Pause |
 | `pause` | `#pauseOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
+| `next` | `#nextOv` | no | the screen that opened it; nothing is cleared |
 | `rotate` | `#rotateOv` | no | as **Back**: the start screen |
 | `motion` | `#motionOv` | no | the start screen after a refusal at **Start**, otherwise the screen that opened it; see section 6 |
 | `settings` | `#settingsOv` | no | as **Done**: the screen that opened it |
@@ -43,7 +45,7 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `summary` | `#summaryOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
 | `details` | `#detailsOv` | no | the screen that opened it |
 
-- **Return.** More than one screen leads to the drill list, How it works, Settings, Pause and Details. `open(name)` notes the screen
+- **Return.** More than one screen leads to the drill list, How it works, Settings, Pause, Next student and Details. `open(name)` notes the screen
   that opened them, and `close()` returns to it.
 - **Covered screens.** Every other screen is `inert`. It takes no focus and no tap, and a screen reader does not read it.
   The lift of a finger that is already on the trainer still reaches the engine.
@@ -86,14 +88,36 @@ how to switch off the rotation lock on an iPhone and on Android. **Back** calls 
 | **Restart** in Freestyle | The count starts again | 0 | stays |
 | **Change drill** | Opens the drill list | stay | stays |
 | **Finish** | Shows Finished | stay | stays |
-| **Next student** | `nextStudent()`: the start screen and a new engine; the hand and the drill stay | 0 | cleared |
+| **Next student** | Opens the choice of the hand; a hand then clears the session | stay until a hand is tapped | stays until a hand is tapped |
 
 - The title names the drill, the number of shots and a running recording. It follows a change while Pause shows.
 - A pause cancels the run of a drill, so a timed drill has no **Resume**. Its green button is **Restart**.
 - **No motion data: tap to fix** (`#pauseFix`) shows while `motionBannerOpen` is true.
-- From the trainer, a restart takes two taps, and another drill takes three.
+- From the trainer, a restart takes two taps. Another drill and the next student take three.
 - In landscape the green button is at the muzzle, on the side of the support hand. For the left hand, `layout()` sets the
   class `left` on `body`, and the title bar and the grid of each `.page` are mirrored. In portrait the buttons form a list.
+
+**Next student** (`#nextOv`, D-146, D-180). The page asks "Which hand do you shoot with?" and names the drill that starts. A tap on
+**Left hand** or **Right hand** calls `nextStudent(hand, tap)`. It clears the last student, sets the hand and calls `start()`, so that the
+trainer shows after three taps: **Pause**, **Next student**, the hand.
+
+| Cleared | Kept |
+|---|---|
+| Shots, target and grades | The selected drill |
+| Alarms and their counters | The volume and every other setting |
+| Drill results and the best run | The last recording, for **Save last recording** |
+| Session time | Motion access |
+| Downrange, and the collected drift of the gyroscope | |
+| **Go on without alarms**: without motion data the steps open again | |
+
+- Before a hand is tapped, nothing changes, and **Back** returns to Pause or to Finished.
+- **Volume 0.** The button **The volume is 0: tap for sound** (`#nextSound`) shows. It sets the default volume and plays the OK tone.
+  A student who does not tap it gets DEMO: NO ALARMS.
+- **Recording.** A running recording ends when a hand is tapped, and it is kept. While a recording runs, or while the last one is not
+  saved (`recSaved`), the page says "A recording is not saved. It stays in Settings." (`#nextRec`).
+- The cards ignore a tap for 500 ms (`TAP_GUARD_MS`) after the page opens and after `#nextSound`, so that a double tap clears nothing.
+- **Left hand** is always the left card. The grid is not mirrored for the left hand.
+- With the phone upright, the rotate page shows at once.
 
 **Start screen** (D-146, D-174). It fits without scrolling at the four sizes below. `renderStart()` in `js/screens/start.js` draws
 everything on it that can change.
@@ -112,7 +136,7 @@ everything on it that can change.
 **About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
-The start screen, About, the drill list, the drill pages, Pause, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
+The start screen, About, the drill list, the drill pages, Pause, Next student, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
 their buttons at least 48 px.
 
@@ -335,7 +359,7 @@ detects this with its own clock, and this time is never an engine input (D-123).
   sample with acceleration but without rates.
 - **Condition.** The page must be running, visible and in landscape. No sample with rates has arrived for
   `NO_MOTION_START_MS` (2 s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time
-  starts again at `watchT0`, when the page becomes running, visible and in landscape.
+  starts again at `watchT0`, when the page becomes running, visible and in landscape, and at each start (`startedAt`).
   After a refusal (`motionDenied`) the condition is true at once, also upright, until the first sample.
 - **Demo.** `updateMotionBanner(t)` sets `motionBannerOpen`. The trainer is then a demo until the next sample with rates.
   The button under the muzzle reads **No motion data, Tap to fix** and opens the motion page.
@@ -348,7 +372,7 @@ detects this with its own clock, and this time is never an engine input (D-123).
   D-141, D-175). An active drill run is cancelled, an alarm stops, and a recording ends. The recording stays available under
   **Save last recording**, and Settings gives the reason.
 - **Once for each episode.** The variable `motionPauseArmed` permits this stop once, and only a new sample permits it
-  again. After **Go on without alarms** the trainer runs as a demo, for example on a laptop.
+  again. After **Go on without alarms** the trainer runs as a demo, for example on a laptop. **Next student** permits the stop again.
 
 **Motion page** (`#motionOv`, D-146, D-175). `renderMotion()` in `js/screens/problems.js` draws it in each frame.
 

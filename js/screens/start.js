@@ -38,6 +38,6 @@ function bindStart() {
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', renderVersionLine); } catch (e) {}
 }
 
-Object.assign(TT, { renderStart, renderVersionLine, bindStart });
+Object.assign(TT, { renderStart, setHand, renderVersionLine, bindStart });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/start.js'] = '1.0.0';   // written by scripts/stamp.js

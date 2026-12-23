@@ -57,7 +57,7 @@ Do these steps after the release, on a phone that has used the trainer before.
 9. Turn on reduced motion in the phone settings. The trainer has no flash and no moving parts except the trigger.
 10. Put the finger on the trigger before the frame and slide it up to the frame. The text says "Lift your finger". Lift it and lay it on
     the frame. The alarm stops.
-11. Tap **Next student** on Pause, then **Start**. With the index finger on the frame, hold **Set downrange** for a second with another
+11. Tap **Next student** on Pause, then a hand. With the index finger on the frame, hold **Set downrange** for a second with another
     finger. It reads "Downrange set".
 12. Set the volume in the page to 0. With the finger on the frame, the trainer shows DEMO: NO ALARMS. Set the volume up again.
 13. Set downrange, open **Pause → Settings** and turn the phone. The angle under "180 rule" follows.
@@ -122,3 +122,14 @@ Do steps 1 to 3 with the phone sideways and with the phone upright.
 6. Tap **Restart** with the thumb of the support hand, for the right hand and for the left hand.
 7. Tap **Finish**. Take a screenshot. It shows the verdict, the tip and the target.
 8. Give the phone to a student who has not seen it. Ask what they would work on next. Write down the answer.
+
+## Next student (WQ-078)
+
+1. Train with some shots and set downrange. Tap **Pause**, **Next student** and **Left hand**. The trainer starts at once, mirrored, with
+   0 shots, and the button reads **Set downrange**. iPhone: no question for motion access comes.
+2. Do step 1 again with **Right hand**. Tap **Next student** two times quickly. The page with the two hands stays.
+3. Give the phone to a student who has not seen it. Say only "tap your hand". Write down if the student hesitates.
+4. Set the volume in the page to 0. Tap **Pause**, **Next student** and the amber line. A short tone plays. Tap a hand: with the finger on
+   the frame, SAFE TO MOVE shows.
+5. Android: after the tap on a hand the page is still in full screen.
+6. Turn the phone upright on **Pause**, tap **Next student** and a hand. The page asks to turn the phone.

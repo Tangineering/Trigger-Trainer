@@ -197,9 +197,9 @@ It is not a setting (D-98 i).
 each step from the commands of the trainer, so that both always use the same words.
 
 **Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, a drill of the
-list, **Restart** and the start of a recording all call it. `leaveToStart()` serves **Next student**
-and **Back** on the rotate page. It cancels the run, writes the
-`x` row when a drill existed, and shows the start screen.
+list, **Restart**, the start of a recording and **Next student** all call it. `stopTraining()` serves **Next student**
+and, through `leaveToStart()`, **Back** on the rotate page. It cancels the run and writes the
+`x` row when a drill existed. **Next student** then starts a new run, and **Back** shows the start screen.
 
 **Sounds.**
 

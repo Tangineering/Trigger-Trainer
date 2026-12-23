@@ -10,6 +10,7 @@ module.exports = {
     debug: '#debug', frame: '#restZone', trigger: '#trigZone', blade: '#blade', breakMark: '#breakMark', guard: '#guardBar', flash: '#flash' },
   pause: { ov: '#pauseOv', info: '#pauseInfo', change: '#pauseChange', restart: '#pauseRestart', finish: '#pauseFinish', next: '#pauseNext', resume: '#pauseResume', how: '#pauseHow',
     settings: '#pauseSettings', fix: '#pauseFix' },
+  next: { ov: '#nextOv', left: '#nextLeft', right: '#nextRight', back: '#nextBack', sound: '#nextSound', rec: '#nextRec', text: '#nextText' },
   settings: { ov: '#settingsOv', done: '#doneBtn', restore: '#resetDefaults', hand: '#hand', sensitivity: '#sensitivity', axisMode: '#axisMode',
     axisNotice: '#axisNotice', shotFlash: '#shotFlashChk', debug: '#debugChk', firstSliders: '#sliders1', otherSliders: '#sliders4', recorder: '#recSection', live180: '#live180',
     label: '#recLabel', notes: '#recNotes', record: '#recStart', save: '#recSave', recInfo: '#recInfo' },
@@ -26,4 +27,4 @@ module.exports = {
   motion: { ov: '#motionOv', title: '#motionTitle', sub: '#motionSub', steps: '#motionSteps', step: '#motionSteps li', message: '#motionAsk', back: '#motionBack', demo: '#motionDemo', reload: '#motionReload', train: '#motionTrain' },
 };
 // Every modal screen, for checks that go over all of them.
-module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'details', 'tutorial', 'rotate', 'motion'];
+module.exports.OVERLAYS = ['start', 'about', 'pause', 'next', 'settings', 'summary', 'picker', 'drill', 'results', 'details', 'tutorial', 'rotate', 'motion'];

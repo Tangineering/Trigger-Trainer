@@ -122,9 +122,10 @@ test('session controls', { init }, async p => {
   check('Resume beside another finger', !(await p.st()).summaryOpen);
   await h.lift();
   // A new engine must know a finger that stays down and sends nothing.
-  await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.next, at.start.go]) await h.tap(b);
+  await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.next]) await h.tap(b);
+  await p.wait(550); await h.tap(at.next.right);
   await p.started(); await p.still(8); let s = await p.st();
-  check('frame finger held still, second finger taps Next student and Start: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
+  check('frame finger held still, second finger taps Next student and a hand: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
   await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
   check('trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', s.recording && !s.paused && !!s.trig && s.alarmActive && s.alarmReason === 'move', s);

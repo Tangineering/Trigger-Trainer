@@ -65,8 +65,9 @@ test('High preset', opts, async p => {                     // D-91: the recordin
 test('leaving the trainer', { ...opts, drill: 'bill' }, async p => {             // WQ-065: it ends the recording and keeps it
   await p.start(); await p.openSettings(); await p.startRecording('free'); await p.onFrame(1); await p.live(); await p.liftAll();
   check('a recording runs', (await p.st()).recording);
-  await p.page.keyboard.press('Escape'); await p.wait(50); await p.tap(at.pause.next); const s = await p.st(), info = await p.text(at.settings.recInfo);
-  check('leaving by Next student ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
+  await p.page.keyboard.press('Escape'); await p.wait(50); await p.turnPhone('portrait'); await p.wait(3300);
+  await p.tap(at.pause.restart); await p.wait(3300); await p.tap(at.rotate.back); await p.turnPhone('landscape'); const s = await p.st(), info = await p.text(at.settings.recInfo);
+  check('Back on the rotate page ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
   await p.tap(at.start.settings);
   const { json: rec } = await p.download(() => p.page.click(at.settings.save));
   check('Save last recording saves it, with its end time', rec.format === 'tdt-recording' && rec.t1 > rec.t0 && rec.log.length > 5);

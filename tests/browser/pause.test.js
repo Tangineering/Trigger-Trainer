@@ -37,8 +37,8 @@ test('the time of the summary', async p => {
   const time = async () => { await p.finish(); return (await p.rows(at.summary.details)).of('Time'); };
   await p.start(); await p.wait(8000); await p.pause(); await p.tap(at.pause.restart); await p.wait(3000);
   let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.tap(at.summary.resume); await p.wait(5000);
-  await p.pause(); await p.tap(at.pause.next); await p.wait(4000); await p.start(); await p.wait(2000);
-  t = await time(); check('Next student too, and the start screen does not count', t === '0:02', t);
+  await p.pause(); await p.tap(at.pause.next, 4000); await p.tap(at.next.back); await p.nextStudent(); await p.wait(2000);
+  t = await time(); check('Next student too, and the choice of the hand does not count', t === '0:02', t);
 });
 
 test('the title after Settings', async p => {
@@ -51,13 +51,6 @@ test('the title after Settings', async p => {
 test('timed drill', { drill: 'lowready' }, async p => {
   await p.start(); await p.pause();
   check('the title counts zero shots; a run cannot be resumed, so there is no Resume', await p.text(at.pause.info) === '2 Low Ready, 0 shots' && !(await p.shown(at.pause.resume)), await p.text(at.pause.info));
-});
-
-test('Next student', { drill: 'bill', settings: { hand: 'left' } }, async p => {
-  await p.start(); await p.setDownrange(); await p.pause(); await p.tap(at.pause.next); let s = await p.st();
-  check('it leads to the start screen and stops the trainer', s.screen === 'start' && !s.running, s);
-  await p.start(); s = await p.st();
-  check('the next session has no shots and no downrange; the drill and the hand stay', s.shots === 0 && !s.refSet && s.drill.id === 'bill' && await p.page.$eval(at.trainer.stage, e => e.classList.contains('lh')), s);
 });
 
 test('Back at each level', async p => {

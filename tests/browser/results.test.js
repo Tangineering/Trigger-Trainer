@@ -21,7 +21,7 @@ test('the drill results', { drill: 'bill' }, async p => {
   await p.finish(); await p.tap(at.summary.details); check('Details of the session', await p.text(at.details.of) === 'This session' && await back(p) === 'summary');
   await p.tap(at.summary.change); check('Change drill opens the list, and Back returns', await screen(p) === 'picker' && await back(p) === 'summary');
   await p.tap(at.summary.change); await p.tap(at.picker.run('box')); s = await p.st(); check('a drill goes on with the session', s.drill.id === 'box' && s.shots === 12 && s.refSet, s);
-  await p.finish(); await p.tap(at.summary.next); s = await p.st(); check('Next student: the start screen, no shots, no downrange', s.screen === 'start' && s.shots === 0 && !s.refSet && !s.running, s);
+  await p.finish(); await p.nextStudent('right', at.summary.next); s = await p.st(); check('Next student: the drill starts, no shots, no downrange', s.screen === 'trainer' && s.drill.id === 'box' && s.shots === 0 && !s.refSet, s);
 });
 
 // The alarms reach the tip with their reason, and one alarm that changes from movement to 180 is one alarm.
@@ -38,7 +38,7 @@ test('alarms', { drill: 'bill' }, async p => {
   check('after Restart in Freestyle there is none', (await p.page.$$(at.summary.alarms)).length === 0 && await p.text(at.summary.verdict) === 'No shots yet' && !(await p.shown(at.summary.target)));
   await p.tap(at.summary.resume); check('Resume goes on', await screen(p) === 'trainer');
   await p.onFrame(); await p.offFrame(); await p.wobble(80); await p.finish(); check('an alarm that a pause ended counts', await alarms() === '1 alarm');
-  await p.tap(at.summary.next); await p.start(); await p.finish(); check('Next student has none', (await p.page.$$(at.summary.alarms)).length === 0);
+  await p.nextStudent('right', at.summary.next); await p.finish(); check('Next student has none', (await p.page.$$(at.summary.alarms)).length === 0);
 });
 
 test('no motion data', { drill: 'bill', motion: 'none' }, async p => {

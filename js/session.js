@@ -16,19 +16,28 @@ function beginDrillRun(t) {
   }
   TT.drillCancelled = false;                        // after startDrill: its drillCancel (a run in progress) sets it
 }
-/** Leaving the trainer for the start screen: the run is dropped ('x' row), a recording ends and is kept, the trainer stops. */
-function leaveToStart() {
+/** The run is dropped ('x' row), a recording ends and is kept with this note, the trainer stops. */
+function stopTraining(note) {
   const t = now();
   if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
-  endRecording('It ended when you left the trainer. Tap Save last recording.');
+  endRecording(note);
   TT.running = false;
+}
+/** Leaving the trainer for the start screen. The session stays. */
+function leaveToStart() {
+  stopTraining('It ended when you left the trainer. Tap Save last recording.');
   TT.buildSettings(); TT.renderStart(); go('start');
 }
 
-/** Next student: a new engine, so no shots, no downrange, no collected gyro drift (WQ-065). The hand and the drill stay. */
-function nextStudent() {
-  leaveToStart();                                     // first: it ends a recording, which belongs to the old engine
-  newEngine(); TT.sessionT0 = 0; TT.renderStart();
+/** Next student (js/screens/next.js): clears what belongs to the last student and starts the drill for this hand. A new engine has
+ *  no shots, no alarms, no drill results, no downrange and no collected gyro drift (WQ-065). The drill, the settings with the volume,
+ *  and the last recording stay. */
+function nextStudent(hand, tap) {
+  stopTraining('It ended when the next student started. Tap Save last recording.');   // first: a recording belongs to the old engine
+  TT.setHand(hand); newEngine(); TT.sessionT0 = 0; TT.warnMsg = '';
+  TT.motionPauseArmed = true;                          // Go on without alarms was the choice of the last student
+  TT.renderStart();
+  return start(tap);
 }
 /** Starts a drill of the drill list. During a session the shots and downrange stay. */
 function runDrill(id, tap) {

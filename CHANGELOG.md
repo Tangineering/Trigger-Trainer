@@ -35,6 +35,9 @@ of the engine instead, which Settings shows beside the release number. Format fo
   the same.
 - **Pause** has its own screen: **Resume**, **Restart**, **Change drill**, **Finish**, **Next student**, **How it works** and
   **Settings**. A drill starts again in two taps, and another drill starts in three. The shots and downrange stay.
+- **Next student** asks for the shooting hand and starts the same drill at once: three taps from the trainer. The shots, the alarms, the
+  results and downrange of the last student are cleared; the drill and the settings stay. The page says when the volume is 0, with a
+  button for sound, and when a recording is not saved.
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed

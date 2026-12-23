@@ -148,7 +148,7 @@ last 200 shots for drawing only.
 | `js/router.js` | The screen table, `go()`, `open()` and `close()`, **Back**, the focus |
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
-| `js/drill-art.js` | The pictures of the drill pages. No DOM |
+| `js/drill-art.js` | The pictures of the drill pages, of the rotate page and of Next student. No DOM |
 | `js/drills.js` | The names and texts of the drills. No DOM |
 | `js/icons.js` | `icon()`: the icons as SVG. No DOM |
 | `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |
@@ -157,8 +157,8 @@ last 200 shots for drawing only.
 | `js/input.js` | `onMotion`, `onTouch`, `onMouse`, the portrait hold |
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
-| `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
+| `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `stopTraining`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `next` (Next student), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one
@@ -180,7 +180,7 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 |---|---|
 | `session.js` | `engine`, `enginePaused`, `running`, `startedAt`, `sessionT0`, `drillCancelled`, `fullLeftT` |
 | `router.js` | `screen` |
-| `recorder.js` | `rec`, `lastRec`, `warnMsg` |
+| `recorder.js` | `rec`, `lastRec`, `recSaved`, `warnMsg` |
 | `input.js` | `fed`, `portraitT0`, `portraitHeld`, `landSeen` |
 | `motion-check.js` | `lastRotT`, `lastAccelOnlyT`, `motionDenied`, `motionBannerOpen`, `motionPauseArmed` |
 | Others | `shotFlash` (`settings.js`), `drillSel` (`drills.js`), `vibLast`, `vibPat` (`sound.js`), `soundOff` (`trainer-view.js`), `tutStep` (`tutorial.js`) |

@@ -143,6 +143,8 @@ class PageBase {
     if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
   }
   async finish() { await this.pause(); await this.tap(at.pause.finish); }
+  // Next student, on Pause or on Finished, and then a hand. The cards ignore a tap in the first 500 ms.
+  async nextStudent(hand = 'right', from = at.pause.next) { await this.tap(from, 550); await this.click(at.next[hand]); await this.started(); await this.wait(150); }
   setDownrange() { return this.tap(at.trainer.downrange, 48); }
   openPicker() { return this.tap(at.start.drill, 32); }
   highlighted() { return this.page.$eval(at.picker.selected, e => e.dataset.id); }

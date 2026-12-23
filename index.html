@@ -80,6 +80,7 @@ return { release: RELEASE, complete, ready };
 <link rel="stylesheet" href="css/about.css?v=1.0.0">
 <link rel="stylesheet" href="css/picker.css?v=1.0.0">
 <link rel="stylesheet" href="css/pause.css?v=1.0.0">
+<link rel="stylesheet" href="css/next.css?v=1.0.0">
 <link rel="stylesheet" href="css/settings.css?v=1.0.0">
 <link rel="stylesheet" href="css/results.css?v=1.0.0">
 <link rel="stylesheet" href="css/tutorial.css?v=1.0.0">
@@ -270,6 +271,19 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
+<div id="nextOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="nextTitle" aria-describedby="nextAsk nextText" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="nextTitle">Next student</h1><p id="nextAsk">Which hand do you shoot with?</p></div>
+      <button class="btn" id="nextBack" type="button" data-icon="back">Back</button></header>
+    <button class="btn" id="nextSound" type="button" data-icon="mute" data-size="26" hidden>The volume is 0: tap for sound</button>
+    <main class="body" id="nextHands">
+      <button class="btn" id="nextLeft" type="button">Left hand</button>
+      <button class="btn" id="nextRight" type="button">Right hand</button>
+      <div id="nextNotes"><p id="nextRec" hidden>A recording is not saved. It stays in Settings.</p><p id="nextText"></p></div>
+    </main>
+  </div>
+</div>
+
 <div id="drillResOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillResTitle" aria-describedby="drillResVerdict" tabindex="-1">
   <div class="fit">
     <header class="bar"><div><h1 id="drillResTitle">Results</h1></div>
@@ -370,6 +384,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/screens/start.js?v=1.0.0"></script>
 <script src="js/screens/about.js?v=1.0.0"></script>
 <script src="js/screens/picker.js?v=1.0.0"></script>
+<script src="js/screens/next.js?v=1.0.0"></script>
 <script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>
 <script src="js/screens/problems.js?v=1.0.0"></script>

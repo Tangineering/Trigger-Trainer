@@ -14,7 +14,7 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   const pull = async px => { await p.touch('touchMove', [[T[0] + back * px, T[1], 2]]); await p.still(1); };
   const press = async (drift = 0) => { await on(T); await pull(20); await pull(45); if (drift) await p.motion(-drift, -drift, 6); await pull(70); };
   const see = async name => { await p.wait(READ); await look(name); };
-  const again = async drill => { await p.liftAll(); await p.pause(); await p.tap(at.pause.next); await p.choose(drill); };
+  const again = async drill => { await p.liftAll(); await p.pause(); await p.nextStudent(hand); await p.change(drill); };
 
   await p.set(at.settings.hand, hand); await p.wait(32); await p.start();
   await see('place');

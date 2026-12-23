@@ -20,8 +20,9 @@ function updateMotionBanner(t) {
   const watch = TT.running && document.visibilityState === 'visible' && !isPortrait(), seen = motionSeenThisRun();
   if (!watch) watchT0 = null;
   else if (watchT0 === null) watchT0 = t;
+  // startedAt too: Next student starts again without a frame in which nothing runs.
   let open = TT.running && TT.motionDenied && !seen;
-  if (watch && !open) open = t - Math.max(watchT0, seen ? TT.lastRotT : -Infinity) > (seen ? NO_MOTION_GAP_MS : NO_MOTION_START_MS);
+  if (watch && !open) open = t - Math.max(watchT0, TT.startedAt, seen ? TT.lastRotT : -Infinity) > (seen ? NO_MOTION_GAP_MS : NO_MOTION_START_MS);
   TT.motionBannerOpen = open;
   if (open && TT.motionPauseArmed && TT.screen === 'trainer') {   // WQ-050 (D-134)
     TT.openMotionHelp(true);

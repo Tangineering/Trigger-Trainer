@@ -192,16 +192,27 @@ Tap **Pause** near the muzzle with the support hand. On an Android phone, Back d
 | **Restart** | Starts the drill again. The shots of the session stay. In Freestyle it sets the shots to 0 |
 | **Change drill** | Opens the drill list. Tap a drill to start it. The shots and downrange stay |
 | **Finish** | Shows the results of the session |
-| **Next student** | Clears the shots and downrange and returns to the start screen. The drill and the shooting hand stay |
+| **Next student** | Asks for the shooting hand and starts the drill for the next student. See below |
 | **How it works**, **Settings** | Open and return to Pause |
+
+### Give the phone to the next student
+Three taps start the next student in the same drill.
+
+1. Tap **Pause**, then **Next student**.
+2. If the page says that the volume is 0, tap that line. A short tone plays.
+3. Give the phone to the student. The student taps **Left hand** or **Right hand**. The trainer starts.
+4. Point the muzzle downrange and tap **Set downrange**, as at the first start.
+
+The shots, the alarms, the drill results and downrange of the last student are cleared when a hand is tapped. The drill and all
+settings stay, also the volume. **Back** clears nothing. Show the last result, or take a screenshot of it, before you tap a hand.
 
 ## End of the session
 - **Finish**, on **Pause** and on the results of a drill, shows the session: how many shots were clean, the number of alarms, one
   tip and all the shots on one target. Students can show it to you or take a screenshot. Nothing is saved.
 - **Details** shows the time, the shots of each grade, the most common miss, the average movement and the steadiest shot, the
   movement alarms and the 180 alarms. Shots fired during an alarm count as shots, but they have no grade.
-- **Resume** (Freestyle) or **Restart** (a drill) goes on with the shots kept. **Next student** clears the shots and downrange
-  and returns to the start screen: use it when you hand the phone to the next student.
+- **Resume** (Freestyle) or **Restart** (a drill) goes on with the shots kept. **Next student** asks for the shooting
+  hand and starts the same drill from zero: use it when you hand the phone to the next student.
 
 ## Checking the shot vibration (Android, WQ-023)
 Turn on Settings → "Show sensor readout on the trainer screen". The readout has a line

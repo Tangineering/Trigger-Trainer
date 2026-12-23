@@ -21,7 +21,7 @@ recording back through `engine.js` and checks it.
    Recordings stop on their own at 3 minutes (not saved; Settings opens over the trainer so you can save it).
    If another screen shows at that moment, for example the drill results, it stays: open Settings later and save it there.
    **Finish**, **Next student** and the start of another drill also end the recording without saving it: open Settings and
-   save it there. On Android, Back opens **Pause** while you record. The recording goes on through **Pause**, **Resume** and
+   save it there. **Next student** says when a recording is not saved. On Android, Back opens **Pause** while you record. The recording goes on through **Pause**, **Resume** and
    **Restart**.
 
 Nothing is sent anywhere unless you share the file.
