@@ -21,7 +21,10 @@ const FILES = {
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '4e4136f5cecaa06a',
+  'index.html': 'ca2e5ae55542195f',
+  'js/settings.js': '10222568b340e531',
+  'js/sound.js': 'dfb266d9867bb7db',
+  'js/ui.js': '694236f1f3bc9572',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };
 const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache
