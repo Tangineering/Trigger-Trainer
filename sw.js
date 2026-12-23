@@ -13,7 +13,7 @@ const FILES = {
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '2d3db7219624da88',
+  'index.html': '87324fb9849da4f2',
   'manifest.webmanifest': '53310e5a9bb94df3',
 };
 const PAGE_WAIT_MS = 2500;                                // then the page comes from the cache
@@ -47,9 +47,11 @@ self.addEventListener('activate', ev => {
     const sets = (await caches.keys()).filter(k => k.startsWith(PREFIX)), i = sets.indexOf(CACHE);
     await Promise.all(sets.filter((k, n) => n !== i && n !== i - 1).map(k => caches.delete(k)));
     await self.clients.claim();
-    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ release: RELEASE });
   })());
 });
+
+// A page asks for the number of this release, to know whether a newer one is on the phone.
+self.addEventListener('message', ev => { if (ev.data === 'release' && ev.source) ev.source.postMessage({ release: RELEASE }); });
 
 // The scripts and style sheets of a page from the network, by address. asset() hands each out once.
 const early = new Map();

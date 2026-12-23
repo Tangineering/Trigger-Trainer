@@ -57,10 +57,14 @@ document.addEventListener('DOMContentLoaded', () => { clearTimeout(slow); if (!d
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && reg && Date.now() - updatedAt > UPDATE_EVERY_MS) update().catch(() => {});
 });
+// A worker that holds a newer release: the start screen offers it. The page asks at load and when another worker takes
+// over, because a message that the worker sends by itself can come before the page listens.
+const newer = (a, b) => { const x = a.split('.'), y = b.split('.'), i = x.findIndex((n, k) => +n !== +y[k]); return i >= 0 && +x[i] > +y[i]; };
 try {
-  navigator.serviceWorker.addEventListener('message', e => {      // from a worker that has just taken over
-    if (e.data && e.data.release && e.data.release !== RELEASE) document.getElementById('updateNote').hidden = false;
-  });
+  const sw = navigator.serviceWorker, ask = () => { if (sw.controller) sw.controller.postMessage('release'); };
+  sw.addEventListener('message', e => { if (e.data && e.data.release && newer(e.data.release, RELEASE)) document.getElementById('updateNote').hidden = false; });
+  sw.addEventListener('controllerchange', ask);
+  document.addEventListener('DOMContentLoaded', ask);
 } catch (e) {}
 return { release: RELEASE, complete, ready };
 })();

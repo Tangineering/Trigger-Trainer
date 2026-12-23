@@ -279,8 +279,8 @@ its link and `npm run stamp`; keep the script that calls `complete()` and `ready
   number, as in releases up to 0.18.1, is never taken from another set. A file that is not in a set
   comes from the network. An icon that the manifest asks for falls back to the set.
 - **Update.** A new worker takes over when its set is complete. The set before it stays until the next release, because a
-  page of that release may still be loading. The worker then tells the page its number. If the page is older, the start
-  screen shows "A new version is ready" with **Load it** (`#updateNote`).
+  page of that release may still be loading. The page asks the worker for its number at load and when
+  another worker takes over. If the page is older, the start screen shows "A new version is ready" with **Load it** (`#updateNote`).
 - **Check for a new release.** The page checks at load, and when it is shown again after more than 10 minutes. A
   home-screen app can stay open for days without a load.
 

@@ -33,7 +33,13 @@ const idle = (p, ms = 10000) => p.page.evaluate(async ms => {
   return false;
 }, ms);
 // Open the page again as the home-screen icon does: no page of the site is open, then a new load of the start address.
-async function launch(p, how = {}) { if (WEBKIT) await idle(p, 3000); await p.page.close(); p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); await p.page.goto(p.base, how); }
+// `site` is what the server has from then on (server.js). It changes between the two pages, because a page that is still
+// open looks for a new release at any time.
+async function launch(p, site = {}) {
+  if (WEBKIT) await idle(p, 3000);
+  await p.page.close(); Object.assign(p.site, site);
+  p.page = await p.ctx.newPage(); p.page.on('pageerror', e => p.errors.push(e.message)); p.opened = Date.now(); await p.page.goto(p.base);
+}
 const refused = async p => ({ message: await p.page.locator(at.load.ov).count() === 1, start: await p.page.isEnabled(at.start.go), works: await p.page.evaluate(() => typeof window.__tdt === 'function') });
 
 async function onOldRelease(p, number = '0.18.1') {
@@ -45,8 +51,7 @@ async function onOldRelease(p, number = '0.18.1') {
 
 test('from 0.18.1', opts(() => past(OLD)), async p => {
   await onOldRelease(p);
-  p.site.root = release('1.0.0', engine('9.0.0'));
-  await launch(p); let s = await now(p);
+  await launch(p, { root: release('1.0.0', engine('9.0.0')) }); let s = await now(p);
   check('the first load gives the new page with the new engine', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
   check('the new worker takes over without a tap on Start', await installed(p, '1.0.0'));
   check('no message that a new version is ready: the page has it already', !(await p.shown(at.start.update)));
@@ -54,22 +59,21 @@ test('from 0.18.1', opts(() => past(OLD)), async p => {
   check('the second load, offline, gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && s.worker === 'sw.js', s);
   await p.start(); check('it trains offline', (await p.st()).running);
 
-  await p.ctx.setOffline(false); p.site.root = release('1.0.1', engine('9.0.1'));
-  await launch(p); s = await now(p);
+  await p.ctx.setOffline(false);
+  await launch(p, { root: release('1.0.1', engine('9.0.1')) }); s = await now(p);
   check('the release after it arrives at the first load too', s.page === '1.0.1' && s.engine === '9.0.1' && s.works, s);
   check('its set is installed', await installed(p, '1.0.1')); s = await now(p);
   check('only this set and the one before it stay', s.sets.join() === 'tdt-1.0.0,tdt-1.0.1', s.sets);
 
-  p.site.root = past(OLD); await launch(p); s = await now(p);
+  await launch(p, { root: past(OLD) }); s = await now(p);
   check('a return to 0.18.1 gives the old page with the old engine', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
-  await p.start(); p.site.root = release('1.0.2', engine('9.0.2')); await launch(p); s = await now(p);
+  await p.start(); await launch(p, { root: release('1.0.2', engine('9.0.2')) }); s = await now(p);
   check('and the next release arrives after it', s.page === '1.0.2' && s.engine === '9.0.2' && s.works && await installed(p, '1.0.2'), s);
 });
 
 test('0.18.1 worker and a failed request', opts(() => past(OLD)), async p => {
   await onOldRelease(p);
-  p.site.root = release('1.0.0', engine('9.0.0')); p.site.fault = f => (f === 'engine.js' ? 'drop' : 0);
-  await launch(p); let s = await refused(p);
+  await launch(p, { root: release('1.0.0', engine('9.0.0')), fault: f => (f === 'engine.js' ? 'drop' : 0) }); let s = await refused(p);
   check('the old worker adds its old engine: the page refuses it and offers Reload', s.message && !s.start && !s.works, s);
   p.site.fault = null; await Promise.all([p.page.waitForNavigation(), p.page.click(at.load.reload)]); s = await now(p);
   check('Reload gives the whole new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
@@ -77,51 +81,57 @@ test('0.18.1 worker and a failed request', opts(() => past(OLD)), async p => {
 
 test('bad connection', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
   check('installed', await installed(p, '1.0.0'));
-  const timed = async () => { const t = Date.now(); await launch(p); return { ms: WEBKIT ? Date.now() - t : await p.page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].responseStart)), ...await now(p) }; };      // ms until the page came (WebKit reports no wait in a worker)
-  p.site.fault = () => 'stall'; let s = await timed();
+  const timed = async site => { await launch(p, site); return { ms: WEBKIT ? Date.now() - p.opened : await p.page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].responseStart)), ...await now(p) }; };      // ms until the page came (WebKit reports no wait in a worker)
+  let s = await timed({ fault: () => 'stall' });
   check('a server that does not answer: the page comes from the phone after about 2.5 s', s.works && s.page === '1.0.0' && s.ms > 2300 && s.ms < (WEBKIT ? 9000 : 5000), s);
-  p.own.cutStalled(); p.site.fault = () => 503; s = await timed();
+  p.site.fault = () => 503; p.own.cutStalled(); s = await timed();
   check('a server error: the page comes from the phone', s.works && s.page === '1.0.0' && (WEBKIT || s.ms < 2000), s);
 
   // The page itself stays too slow, the rest works: the phone must still leave the old release.
-  p.site.root = release('1.1.0', engine('9.1.0')); p.site.fault = f => (f === 'index.html' ? new Promise(ok => setTimeout(ok, 3500)) : 0);
-  s = await timed(); check('a slow page request gives the old release, whole', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
+  s = await timed({ root: release('1.1.0', engine('9.1.0')), fault: f => (f === 'index.html' ? new Promise(ok => setTimeout(ok, 3500)) : 0) }); check('a slow page request gives the old release, whole', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
   check('the new set is installed meanwhile', await installed(p, '1.1.0'));
   await p.page.waitForSelector(at.start.update, { timeout: 5000 }).catch(() => {});
   check('the start screen says that a new version is ready', await p.shown(at.start.update));
   await Promise.all([p.page.waitForNavigation(), p.click(at.start.updateNow)]); s = await now(p);
   check('Load it gives the new release, from the phone', s.page === '1.1.0' && s.engine === '9.1.0' && s.works, s);
+
+  // The server still sends the older page, and the new worker is in control from the start: no worker takes over, so the
+  // page must ask by itself.
+  const old = release('1.0.0', engine('9.0.0')); put(old, 'sw.js', fs.readFileSync(path.join(p.site.root, 'sw.js')));
+  await launch(p, { root: old, fault: null }); s = await now(p);
+  await p.page.waitForSelector(at.start.update, { timeout: 5000 }).catch(() => {});
+  check('an older page from the server also says that the new version is ready', s.page === '1.0.0' && s.works && await p.shown(at.start.update), s);
 });
 
 test('new page, slow scripts', opts(() => release('1.0.0', engine('9.0.0'))), async p => {      // D-164
   check('installed', await installed(p, '1.0.0'));
-  p.site.root = release('1.1.0', engine('9.1.0')); p.site.fault = f => (f === 'index.html' ? 0 : 'stall');
-  for (const n of ['first', 'second']) { await launch(p); const s = await now(p); check(`the new page arrives but its script does not, ${n} load: the phone runs its stored release, whole`, s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s); }
-  p.own.cutStalled(); p.site.fault = f => (f === 'engine.js' ? 503 : 0); await launch(p); let s = await now(p);
+  const next = { root: release('1.1.0', engine('9.1.0')), fault: f => (f === 'index.html' ? 0 : 'stall') };
+  for (const n of ['first', 'second']) { await launch(p, next); const s = await now(p); check(`the new page arrives but its script does not, ${n} load: the phone runs its stored release, whole`, s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s); }
+  p.site.fault = f => (f === 'engine.js' ? 503 : 0); p.own.cutStalled(); await launch(p); let s = await now(p);
   check('an error for the script: the stored release too', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
   check('and the installation that failed has ended', await idle(p));
-  p.site.fault = null; await launch(p); s = await now(p);
+  await launch(p, { fault: null }); s = await now(p);
   check('with a good connection the next load gives the new release', s.page === '1.1.0' && s.engine === '9.1.0' && s.works && await installed(p, '1.1.0'), s);
 });
 
 test('return after an old worker', opts(() => past(V017)), async p => {      // a phone that never ran 0.18.1
   await onOldRelease(p, '0.17.0');
-  p.site.root = release('1.0.0', engine('9.0.0')); await launch(p); let s = await now(p);
+  await launch(p, { root: release('1.0.0', engine('9.0.0')) }); let s = await now(p);
   check('from 0.17.0 to the new release', s.page === '1.0.0' && s.engine === '9.0.0' && s.works && await installed(p, '1.0.0'), s);
-  p.site.root = past(OLD); await launch(p); s = await now(p);
+  await launch(p, { root: past(OLD) }); s = await now(p);
   check('the first load after the return to 0.18.1 has the engine of 0.18.1, not the one of the old cache', s.page === 'old' && s.engine === '0.18.1' && s.works, s);
 });
 
 test('incomplete set', opts(() => release('1.0.0', engine('9.0.0'))), async p => {
   check('installed', await installed(p, '1.0.0'));
   // The server is in the middle of an update: a new list, but still an old icon.
-  const next = release('1.1.0', engine('9.1.0')); fs.appendFileSync(path.join(next, 'icon-192.png'), 'x'); p.site.root = next;
-  await launch(p); check('the installation has ended', await idle(p)); let s = await now(p);
+  const next = release('1.1.0', engine('9.1.0')); fs.appendFileSync(path.join(next, 'icon-192.png'), 'x');
+  await launch(p, { root: next }); check('the installation has ended', await idle(p)); let s = await now(p);
   check('a set with a wrong file is not installed; the set before it stays', s.page === '1.1.0' && s.sets.join() === 'tdt-1.0.0', s);
   await p.ctx.setOffline(true); await launch(p); s = await now(p);
   check('offline the phone runs the last whole set', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
-  await idle(p); await p.ctx.setOffline(false); p.site.root = release('1.1.0', engine('9.1.0'));
-  await launch(p); check('the next load installs the set when the server is right', await installed(p, '1.1.0'), await now(p));
+  await idle(p); await p.ctx.setOffline(false);
+  await launch(p, { root: release('1.1.0', engine('9.1.0')) }); check('the next load installs the set when the server is right', await installed(p, '1.1.0'), await now(p));
 });
 
 test('mixed files', opts(() => { const a = release('1.0.0'), b = release('0.9.0'); put(a, 'engine.js', fs.readFileSync(path.join(b, 'engine.js'))); return a; }), async p => {
