@@ -82,7 +82,7 @@ test('no text or control names a class code', { drill: 'lowready' }, async p => 
     .flatMap(e => [...e.attributes].map(a => a.value).concat([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data))).filter(v => new RegExp(re, 'i').test(v)), CLASS.source + '|ready-class');
   let hits = await found();
   await p.openPicker(); hits = hits.concat(await found());
-  for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.tap(at.picker.how(id)); hits = hits.concat(await found()); await p.tap(at.drill.back); }
+  for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.tap(at.picker.how(id)); hits = hits.concat(await found()); await p.tap(at.drill.back, 550); }
   check('the drill list and the drill page have no input field', !(await p.page.$$(`${at.picker.ov} input, ${at.drill.ov} input`)).length); await p.tap(at.picker.back);
   await p.tap(at.start.how); for (let i = 0; i < 7; i++) { hits = hits.concat(await found()); await p.tap(at.tutorial.next); }
   hits = hits.concat(await found()); await p.tap(at.tutorial.done);
@@ -117,6 +117,9 @@ test('sensitivity', async p => {                          // D-91: a preset writ
   check('High, then sliding moveDps to 20 shows Custom', await sens() === 'custom' && await p.shown(at.settings.sensitivity('custom')) && await p.sliderText('moveDps') === '20 °/s', await sens());
   await p.setSlider('moveDps', 17.5);
   check('sliding moveDps back to 17.5 shows High again', await sens() === 'high', await sens());
+  await p.press1(at.settings.sensitivity('default')); check('no change in Advanced', !(await p.shown(at.settings.changed)));
+  await p.setSlider('moveDps', 20); await choose('high'); check('nor with High', !(await p.shown(at.settings.changed)));
+  await p.setSlider('moveDps', 20); await p.press1(at.settings.flash('on')); check('Custom limits are a change in Advanced', await p.shown(at.settings.changed));
   await p.restoreDefaults();
   check('Restore defaults returns it to Default', await sens() === 'default' && await p.sliderText('moveDps') === '25 °/s' && await p.stored(KEY) === null, await sens());
   // The running engine takes a preset over at once.
@@ -145,6 +148,9 @@ test('the four settings', async p => {
   check('these are not a change in Advanced', !(await p.shown(at.settings.changed)));
   await p.tap(at.settings.advanced); await p.tap(at.advanced.tab('rule180')); await p.setSlider('limit180Deg', 70); await p.tap(at.advanced.done);
   check('Done leads back to Settings, which says that Advanced has a change', (await p.st()).screen === 'settings' && await p.shown(at.settings.changed));
+  await p.tap(at.settings.advanced); await p.setSlider('moveDps', 40); await p.tap(at.advanced.done, 50); await p.tap(at.settings.flash('on'), 20);
+  check('it shows a limit that was moved there, and takes no tap in the first half second', await p.chosen(at.settings.sensitivity) === 'custom' && await p.chosen(at.settings.flash) === 'off');
+  await p.wait(500); await p.tap(at.settings.sensitivity('low'));
   await p.tap(at.settings.done); await p.reload();
   check('all is there after a reload', await p.chosen(at.settings.hand) === 'left' && await p.chosen(at.settings.sensitivity) === 'low' && await p.chosen(at.settings.flash) === 'off' && await p.value(at.slider('limit180Deg')) === 70 && await p.value(at.slider('volume')) === 0.5);
 });
@@ -161,6 +167,7 @@ test('Advanced', async p => {
     await p.tap(at.advanced.tab(t)); await p.tap(b); all.push(k); const o = JSON.parse(await p.stored(KEY));
     check(`${t}: a tap sets ${k}`, o[k] === v && await p.page.getAttribute(b, 'aria-pressed') === 'true', o);
   }
+  await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.start(); check('Values on the trainer: they show there', await p.shown(at.trainer.debug) && /^rot /.test(await p.text(at.trainer.debug))); await p.openAdvanced('sensors');
   all.push('hand'); const missing = Object.keys(DEFAULTS).filter(k => k !== 'classCycleMs' && !all.includes(k));
   check('every stored setting has a control', missing.length === 0 && all.length === Object.keys(DEFAULTS).length - 1, [missing, all]);
   await p.tap(at.advanced.tab('alarm')); await p.page.focus(at.slider('graceMs')); const tip = at.advanced.panel('alarm') + ' .tip', help = await p.text(tip);
@@ -177,6 +184,8 @@ test('the question before Restore defaults', { settings: { pullPx: 40, volume: 0
   const under = await p.page.evaluate(([a, b]) => { const r = document.querySelector(a).getBoundingClientRect(); return !document.querySelector(b).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }, [at.advanced.tab('restore'), at.advanced.restore]);
   check('a double tap does not answer it', under); await p.tap(at.advanced.done); check('Done leaves everything', await p.stored(KEY) === was);
   await p.openAdvanced('restore'); await p.tap(at.advanced.restore);
+  check('a screen reader hears the answer: it has the focus', await p.page.evaluate(q => document.activeElement === document.querySelector(q), at.advanced.question));
+  const gain = await p.page.evaluate(() => TT.Snd.master.gain.value); check('the sound has the default volume at once', Math.abs(gain - DEFAULTS.volume) < 1e-6, gain);
   check('the second tap restores, and the page says so', await p.stored(KEY) === null && await p.text(at.advanced.question) === 'Defaults restored' && !(await p.shown(at.advanced.restore)));
   await p.tap(at.advanced.tab('alarm')); await p.tap(at.advanced.tab('restore')); check('later it asks again', await p.shown(at.advanced.restore));
 });

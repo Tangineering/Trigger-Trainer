@@ -1,7 +1,7 @@
 // Settings (#settingsOv): the four settings of a student. Everything else is on Advanced (js/screens/advanced.js).
 (TT => {
 'use strict';
-const { $, onTap, now, open, close, S, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, Snd,
+const { $, onTap, open, close, settled, S, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, Snd,
   bindTestSound, bindMotion, layout, renderStart, fullScreen, stopRecording } = TT;
 
 /* ======================= controls of both screens ======================= */
@@ -38,14 +38,11 @@ function buildSliders() {
     }
   }
 }
-// A row of buttons of which one is chosen: <div class="seg"> with a data-v on each button. In the first moment after a screen
-// has opened it takes no tap: the second tap of a double tap on the button that led here must not change a setting.
-const TAP_GUARD_MS = 500;
-let guardT = -Infinity;
-const guard = () => { guardT = now(); };
+// A row of buttons of which one is chosen: <div class="seg"> with a data-v on each button. The second tap of a double tap on the
+// button that led here must not change a setting.
 const showChoice = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 function bindChoice(id, choose) {
-  $(id).querySelectorAll('button').forEach(b => onTap(b, tap => { if (tap.keyboard || now() - guardT >= TAP_GUARD_MS) { choose(b.dataset.v); showSettings(); } }));
+  $(id).querySelectorAll('button').forEach(b => onTap(b, settled(() => { choose(b.dataset.v); showSettings(); })));
 }
 
 /* ======================= the four settings ======================= */
@@ -71,7 +68,7 @@ function chooseSensitivity(key) {
 function prepareSettings() {
   Snd.init(); Snd.resume();
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') bindMotion();
-  buildSettings(); guard();
+  buildSettings();
 }
 function openSettings() {
   if (TT.rec) { stopRecording(false); return; }        // settings can't change mid-recording; it opens the recorder
@@ -81,7 +78,7 @@ function openSettings() {
 /** Done on both screens, and Back: to the screen that opened this one. */
 function closeSettings() {
   close(); save(); layout();
-  if (TT.screen === 'settings') { showSettings(); guard(); }
+  if (TT.screen === 'settings') showSettings();
   else if (TT.screen === 'trainer') fullScreen(); else if (!TT.running) { buildSettings(); renderStart(); }
 }
 function bindSettings() {
@@ -93,6 +90,6 @@ function bindSettings() {
   bindChoice('setFlash', v => setShotFlash(v === 'on'));
 }
 
-Object.assign(TT, { buildSettings, showSettings, prepareSettings, openSettings, closeSettings, bindSettings, showChoice, bindChoice });
+Object.assign(TT, { buildSettings, prepareSettings, openSettings, closeSettings, bindSettings, showChoice, bindChoice });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/settings.js'] = '1.0.0';   // written by scripts/stamp.js

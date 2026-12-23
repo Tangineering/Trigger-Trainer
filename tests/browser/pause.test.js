@@ -5,7 +5,7 @@ const TDT = require('../../engine.js');
 const screen = async p => (await p.st()).screen;
 const back = async p => { await p.page.keyboard.press('Escape'); await p.wait(50); return screen(p); };
 // Counts the taps of a way through the screens.
-async function taps(p, ...sels) { for (const sel of sels) await p.tap(sel); return sels.length; }
+async function taps(p, ...sels) { for (const sel of sels) { await p.ready(); await p.tap(sel); } return sels.length; }
 const shoot = async p => { await p.onFrame(); await p.press(); await p.liftAll(); };
 
 test('tap counts', { drill: 'bill' }, async p => {
@@ -36,7 +36,7 @@ test('Freestyle', async p => {
 test('the time of the summary', async p => {
   const time = async () => { await p.finish(); return (await p.rows(at.summary.details)).of('Time'); };
   await p.start(); await p.wait(8000); await p.pause(); await p.tap(at.pause.restart); await p.wait(3000);
-  let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.tap(at.summary.resume); await p.wait(5000);
+  let t = await time(); check('Restart in Freestyle starts it again', t === '0:03', t); await p.ready(); await p.tap(at.summary.resume); await p.wait(5000);
   await p.pause(); await p.tap(at.pause.next, 4000); await p.tap(at.next.back); await p.nextStudent(); await p.wait(2000);
   t = await time(); check('Next student too, and the choice of the hand does not count', t === '0:02', t);
 });
@@ -55,7 +55,7 @@ test('timed drill', { drill: 'lowready' }, async p => {
 
 test('Back at each level', async p => {
   await p.start(); const way = [];
-  way.push(await back(p)); await p.tap(at.pause.change); await p.tap(at.picker.how('box')); way.push(await back(p), await back(p));
+  way.push(await back(p)); await p.openPicker(at.pause.change); await p.tap(at.picker.how('box')); way.push(await back(p), await back(p));
   await p.tap(at.pause.how); way.push(await back(p)); await p.tap(at.pause.settings); way.push(await back(p), await back(p));
   check('trainer to Pause; drill page to the list to Pause; How it works to Pause; Settings to Pause; Pause to the trainer', way.join() === 'pause,picker,pause,pause,pause,trainer', way);
   await p.openSettings(); await p.tap(at.settings.done); check('Done in Settings leads to Pause too', await screen(p) === 'pause');
@@ -93,7 +93,7 @@ test('full screen', { drill: 'bill', fullscreen: true, init: events }, async p =
   await p.page.keyboard.press('Escape'); check('a Back at the same moment does not close Pause', await screen(p) === 'pause');
   await p.tap(at.pause.restart); check('Restart asks for it again', await isFull(p, true) && await screen(p) === 'trainer');
   await p.wait(1200); await p.pause(); await leave(p); check('leaving it on Pause changes nothing', await screen(p) === 'pause' && !(await full(p)));
-  await p.wait(500); await p.tap(at.pause.change); await p.tap(at.picker.run('freestyle')); check('a drill of the list asks for it', await isFull(p, true));
+  await p.wait(500); await p.openPicker(at.pause.change); await p.tap(at.picker.run('freestyle')); check('a drill of the list asks for it', await isFull(p, true));
   await p.wait(1200); await leave(p); await p.wait(500); await p.tap(at.pause.resume); check('Resume asks for it', await isFull(p, true));
   await p.change('bill'); await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await leave(p);
   check('the results stay when it ends', await screen(p) === 'results');
@@ -125,7 +125,7 @@ test('the 3-minute limit on Pause', { init: () => { navigator.canShare = undefin
 });
 
 test('Finish ends a recording and keeps it', async p => {
-  await p.startRecording('free'); await back(p); await p.tap(at.pause.finish); const s = await p.st();
+  await p.startRecording('free'); await back(p); await p.tap(at.pause.finish); await p.ready(); const s = await p.st();
   check('the summary shows, nothing records', s.summaryOpen && !s.recording, s);
   await p.tap(at.summary.resume); await p.openAdvanced('recording');
   check('Advanced offers it', /ended when you tapped Finish/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
@@ -143,7 +143,7 @@ for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${siz
   };
   await see('freestyle', at.pause.resume);
   if (wide) { await p.wait(6000); check('with no motion data the amber button shows', await p.shown(at.pause.fix)); await see('no-motion', at.pause.resume); }    // the page does not look for data while it is upright
-  await p.sensor('ok'); await p.tap(at.pause.change); await p.tap(at.picker.run('bill')); await p.wait(3500);
+  await p.sensor('ok'); await p.openPicker(at.pause.change); await p.tap(at.picker.run('bill')); await p.wait(3500);
   if (!wide) await p.turnPhone([700, 390]);
   await p.wait(100); await p.pause(); if (!wide) await p.turnPhone(size.size); await see('timed', at.pause.restart);
 });

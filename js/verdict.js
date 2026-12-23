@@ -24,11 +24,22 @@ const isClean = s => graded(s) && s.grade === 'Clean', isMiss = s => graded(s) &
 
 /* ======================= tips ======================= */
 const BACK = 'Press straight back.', NO_DATA = 'no motion data.';
-/** The alarm that a student should work on: the more frequent kind, and the 180 rule when both are equal. */
-function alarmTip(alarms) {
-  const turns = alarms.filter(a => a.turn).length;
-  return turns && turns >= alarms.length - turns ? 'Keep the muzzle on the targets.' : 'Put your finger on the frame before you move.';
+/** The kinds of alarm with their tips. Of two kinds that are equally frequent, the one that stands first gives the tip. */
+const ALARM_TIPS = {
+  turn: 'Keep the muzzle on the targets.', frame: 'Put your finger on the frame before you move.', press: 'Hold still while you press.',
+  swing: 'Keep your finger on the trigger while you swing.', first: 'Finger on the frame first, then the trigger.' };
+/** The kind of an alarm. e: the alarmStart event; v, d: view() and status() at that moment.
+ *  'first': the trigger before the frame; 'press': the phone moved during a pull. After the break the finger belongs on the frame, so
+ *  that is 'frame' again. 'swing': the finger left the trigger in the free window of Transitions, where it may stay. */
+function alarmKind(e, v, d) {
+  if (e.reason === '180') return 'turn';
+  if (!v.armed) return 'first';
+  if (v.inPress && !v.fired) return 'press';
+  return d && d.phase === 'live' && d.shots && TDT.DRILL_DEFS[d.drill].onTriggerFree ? 'swing' : 'frame';
 }
+const ofKind = (alarms, ...kinds) => alarms.filter(a => kinds.includes(a.kind)).length;
+/** The alarm that a student should work on: the most frequent kind. */
+const alarmTip = alarms => ALARM_TIPS[!alarms.length ? 'frame' : Object.keys(ALARM_TIPS).reduce((a, b) => (ofKind(alarms, b) > ofKind(alarms, a) ? b : a))];
 const upper = s => s[0].toUpperCase() + s.slice(1);
 const notGraded = n => (n === 1 ? 'One shot is' : `${n} shots are`) + ' not graded: ' + NO_DATA;
 /** The direction that more than half of n misses have, or ''. */
@@ -71,7 +82,8 @@ function missTip(r, parts) {
   const swing = !!r.pairSplits && misses.filter(x => x.i === 0 && x.p !== parts[0]).length > n / 2, advice = swing ? 'Stop the swing, then press.' : BACK;
   if (n > 1) return `${missed(n, mostly(misses.map(x => x.s.dir), n))} ${advice}`;
   const { s, p, i } = misses[0], went = s.dir ? `went ${s.dir}` : 'was not clean';
-  return (p.place ? `${p.place}: the ${ORDER[i] || 'last'} shot ${went}. ` : `Shot ${p.label} ${went}. `) + advice;
+  const which = ORDER[i] ? `the ${ORDER[i]} shot` : i === p.shots.length - 1 ? 'the last shot' : `shot ${i + 1}`;
+  return (p.place ? `${p.place}: ${which} ${went}. ` : `Shot ${p.label} ${went}. `) + advice;
 }
 /** The one tip of a run. An alarm comes first, then a shot before the beep, then accuracy, and speed only when all is well. */
 function runTip(r, parts, c, alarms) {
@@ -106,7 +118,7 @@ function runResult(r, { shots = [], runs = [], alarms = [] } = {}) {
   const score = c.graded ? `${c.clean} of ${c.graded} clean` : some(all.length, 'shot'), alarm = !!(r.withAlarm || c.unsafe);
   const m = DRILL_MODES.find(x => x.id === r.drill), speed = 'avgReaction' in r ? timeOr(r.avgReaction) + ' to first shot' : time(r.total);
   return { title: m ? m.name : r.drill, alarm, verdict: alarm ? some(Math.max(1, r.alarms), 'alarm') : score, second: alarm ? score : speed,
-    tip: runTip(r, parts, c, alarms.filter(a => (a.end === null || a.end >= r.beepT) && a.t <= r.endT)), marks: parts.map(markOf), rows: runRows(r, c, runs) };
+    tip: runTip(r, parts, c, alarms.filter(a => (a.end === null || a.end > r.beepT) && a.t <= r.endT)), marks: parts.map(markOf), rows: runRows(r, c, runs) };
 }
 
 /* ======================= the session ======================= */
@@ -114,6 +126,7 @@ const FEW = 5;                                         // shots: with fewer the 
 /** Everything that Finished shows. m: TDT.summarize(); ms: its length; alarms: TT.alarms; rule180: the setting.
  *  { verdict, alarms: '2 alarms' or '', tip, length, rows } */
 function sessionResult(m, { ms = 0, alarms = [], rule180 = true } = {}) {
+  const turns = ofKind(alarms, 'turn'), first = ofKind(alarms, 'first');
   const misses = m.moved + m.jerked, dir = m.commonMiss && m.commonMiss.n > misses / 2 ? m.commonMiss.dir.replace('-', ' ') : '';
   const tip = alarms.length || m.unsafeShots ? alarmTip(alarms)
     : !m.shots ? 'Fire some shots first.'
@@ -124,10 +137,10 @@ function sessionResult(m, { ms = 0, alarms = [], rule180 = true } = {}) {
   const pct = n => `${n} (${m.graded ? Math.round(100 * n / m.graded) + '%' : '—'})`, deg = x => (x === null ? '—' : x.toFixed(2) + '°');
   const rows = [['Time', clock(ms)], ['Shots', m.shots], ...gradeRows({ clean: pct(m.clean), moved: pct(m.moved), jerked: pct(m.jerked), unsafe: m.unsafeShots, unmeasured: m.unmeasured }),
     ['Most common miss', m.commonMiss ? `${m.commonMiss.dir.replace('-', ' ')} (${m.commonMiss.n})` : '—'], ['Average movement', deg(m.avgDev)], ['Steadiest shot', deg(m.bestDev)],
-    ['Movement alarms', m.moveAlarms], ...(rule180 || m.breaks180 ? [['180 alarms', m.breaks180]] : [])];
+    ['Movement alarms', ofKind(alarms, 'frame', 'press', 'swing')], ...(first ? [['Trigger before the frame', first]] : []), ...(rule180 || turns ? [['180 alarms', turns]] : [])];
   return { verdict: !m.shots ? 'No shots yet' : m.graded ? `${m.clean} of ${m.graded} clean` : some(m.shots, 'shot'), alarms: alarms.length ? some(alarms.length, 'alarm') : '', tip, length: length(ms), rows };
 }
 
-Object.assign(TT, { runResult, sessionResult });
+Object.assign(TT, { alarmKind, runResult, sessionResult });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/verdict.js'] = '1.0.0';   // written by scripts/stamp.js

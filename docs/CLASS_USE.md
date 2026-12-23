@@ -145,12 +145,14 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   shot of the next pair. Each shot is graded from the start of its pull, so the swing is not counted.
 - **Pause**, switching away from the page or holding the phone in portrait cancels the run (no tone). After **Pause**, tap
   **Restart** for a new run. The next run starts once the finger is back on the frame.
-- Results last for this session (**Next student** or **Reset stats** clears them); nothing is saved.
+- Results last for this session; nothing is saved. **Next student**, **Restart** in Freestyle, and **Settings → Advanced → Trigger →
+  Set shots and target to 0** clear them.
 
 ### Results of a drill
 - The large line is the verdict: how many shots were clean, or the number of alarms when an alarm went off.
 - The line below it is the one thing to work on next. An alarm comes first, then a shot before the beep, then the misses.
-  Speed comes only when every shot was clean.
+  Speed comes only when every shot was clean. The tip for an alarm fits its cause: the finger was off the frame, the phone moved during
+  the press, the muzzle turned too far, or the finger left the trigger in a swing of Transitions.
 - Each shot, rep, spot or pair has its own box. A green check mark is clean. Amber with an arrow is a miss and its direction.
   Red is an alarm.
 - **Details** shows the other figures: splits, averages, the best run of the session, the number of shots of each grade and the
@@ -216,7 +218,7 @@ settings stay, also the volume. **Back** clears nothing. Show the last result, o
 - **Finish**, on **Pause** and on the results of a drill, shows the session: how many shots were clean, the number of alarms, one
   tip and all the shots on one target. Students can show it to you or take a screenshot. Nothing is saved.
 - **Details** shows the time, the shots of each grade, the most common miss, the average movement and the steadiest shot, the
-  movement alarms and the 180 alarms. Shots fired during an alarm count as shots, but they have no grade.
+  movement alarms and the 180 alarms, and how often the trigger was touched before the frame. Shots fired during an alarm count as shots, but they have no grade.
 - **Resume** (Freestyle) or **Restart** (a drill) goes on with the shots kept. **Next student** asks for the shooting
   hand and starts the same drill from zero: use it when you hand the phone to the next student.
 

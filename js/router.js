@@ -34,7 +34,7 @@ function go(name) {
   const from = TT.screen;
   if (name === from) return;
   if (from && SCREENS[from].keep) focused[from] = $(SCREENS[from].el).contains(document.activeElement) ? document.activeElement : null;
-  TT.screen = name;
+  TT.screen = name; guardTaps();
   for (const [n, s] of Object.entries(SCREENS)) {
     $(s.el).classList.toggle('show', n === name);
     $(s.el).inert = n !== name;
@@ -48,6 +48,16 @@ const opener = {};                                   // screen -> the screen tha
 function open(name) { if (name !== TT.screen) opener[name] = TT.screen; go(name); }
 function close() { go(opener[TT.screen]); }
 const engineRuns = () => !!SCREENS[TT.screen].engine && document.visibilityState === 'visible';
+
+/* ======================= the second tap of a double tap ======================= */
+// A new screen comes under the finger that has tapped. In its first moment a button bound with settled() takes no tap, so that the
+// second tap of a double tap starts, clears or sets nothing (D-183). A keyboard and a screen reader never tap twice by accident.
+const TAP_GUARD_MS = 500;
+let guardT = -Infinity;
+/** Starts that moment. go() does it; a screen calls it when its buttons have moved. */
+const guardTaps = () => { guardT = now(); };
+const tapGuarded = tap => !(tap && tap.keyboard) && now() - guardT < TAP_GUARD_MS;
+const settled = fn => tap => { if (!tapGuarded(tap)) fn(tap); };
 
 /* ======================= Back ======================= */
 // CloseWatcher is how Chrome on Android gives Back to a page. The page adds no entry to the history (D-167): on an iPhone an
@@ -71,6 +81,6 @@ function bindRouter() {
   });
 }
 
-Object.assign(TT, { go, open, close, engineRuns, bindRouter });
+Object.assign(TT, { go, open, close, engineRuns, guardTaps, tapGuarded, settled, bindRouter });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/router.js'] = '1.0.0';   // written by scripts/stamp.js

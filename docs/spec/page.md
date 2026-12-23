@@ -55,6 +55,10 @@ for each screen. Only `go(name)` shows or hides a screen.
 - **Back.** Escape and the Back key or gesture of Android do what the table shows. The page uses `CloseWatcher` for the Back
   of Android and adds no entry to the browser history. Where `CloseWatcher` is missing, for example in Safari, the Back of
   the browser leaves the page.
+- **Double tap** (D-183). A new screen comes under the finger that has tapped. In the first 500 ms (`TAP_GUARD_MS`) after `go()` a button that is
+  bound with `settled()` takes no tap, so that the second tap of a double tap changes nothing. These are **Set downrange** (a tap and a
+  hold), the drill list, **Start** on a drill page, the actions of Finished, the hands of Next student and the choices of Settings and
+  Advanced. The keyboard and a screen reader are not held back.
 - **Full screen.** `train()` leads to the trainer from every other screen of a session and requests full screen again
   (`fullScreen()`). When full screen ends while the trainer shows, `onFullScreen()` opens Pause (D-173). Chrome on Android is
   expected to use the first Back to leave full screen, so that this Back also pauses. This is not checked on a phone. A
@@ -117,7 +121,7 @@ trainer shows after three taps: **Pause**, **Next student**, the hand.
   A student who does not tap it gets DEMO: NO ALARMS.
 - **Recording.** A running recording ends when a hand is tapped, and it is kept. While a recording runs, or while the last one is not
   saved (`recSaved`), the page says "A recording is not saved. It stays in Settings, Advanced." (`#nextRec`).
-- The cards ignore a tap for 500 ms (`TAP_GUARD_MS`) after the page opens and after `#nextSound`, so that a double tap clears nothing.
+- The cards ignore a tap for 500 ms after the page opens and also after `#nextSound`, because that button moves them.
 - **Left hand** is always the left card. The grid is not mirrored for the left hand.
 - With the phone upright, the rotate page shows at once.
 
@@ -163,8 +167,7 @@ Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the 
 - The verdict counts the graded shots only (D-45). Without a graded shot it is the number of shots, for example "6 shots".
 - The actions have the names and the effects of Pause. The green button is at the muzzle.
 - **Tip.** The first line of this list that applies gives the only tip:
-  1. An alarm: "Put your finger on the frame before you move." or "Keep the muzzle on the targets." The more frequent kind
-     decides, and the 180 rule when both are equal. When one rep or position has the alarm, the tip names it.
+  1. An alarm. The most frequent kind decides; see "Alarms" below. When one rep or position has the alarm, the tip names it.
   2. No graded shot: "Not graded: no motion data."
   3. A shot before the beep: "One shot came before the beep. Wait for it."
   4. A shot that is not Clean: one shot with its place and direction, or the direction that more than half of these shots
@@ -178,8 +181,17 @@ Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the 
   completely graded has no sign.
 - **Directions.** The result of the engine has no direction, so the page finds each shot of a run in the last 200 shots of
   `view()`. A shot that is not found there has no direction in the tip.
-- **Alarms.** `TT.alarms` (`js/session.js`) notes each alarm with its kind. A movement alarm that becomes a 180 alarm is one
-  180 alarm. The counters "Movement alarms" and "180 alarms" on Details come from the engine, which counts such an alarm in both.
+- **Alarms** (D-184). `TT.alarms` (`js/session.js`) notes each alarm with its kind, which `alarmKind()` decides when the alarm starts. A
+  movement alarm that becomes a 180 alarm is one 180 alarm. The rows on Details of the session come from this list, so that they add up
+  to the number on Finished. When two kinds are equally frequent, the first one in this table gives the tip.
+
+  | Kind | The alarm | Tip | Row on Details |
+  |---|---|---|---|
+  | `turn` | 180 alarm | Keep the muzzle on the targets. | 180 alarms |
+  | `frame` | Every other movement alarm, also after the break with the finger still on the trigger | Put your finger on the frame before you move. | Movement alarms |
+  | `press` | The phone moved during a pull, before the break | Hold still while you press. | Movement alarms |
+  | `swing` | Transitions, between the first and the tenth shot: the finger had left the trigger | Keep your finger on the trigger while you swing. | Movement alarms |
+  | `first` | The trigger before the frame (D-149) | Finger on the frame first, then the trigger. | Trigger before the frame (only when there was one) |
 - **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
 - **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Set shots and target to 0** and **Next student** set it again.
 - **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
@@ -233,8 +245,9 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
   frame strip and the command is FINGER ON THE FRAME, the text is "Lift your finger. Then lay it on the frame." (D-177). This text
   comes before the result of the shot and before the text for missing sound.
 - **Slid finger in a drill.** Before the last shot the command first stays, because the strip and the trigger are neighbours and the
-  finger of a fast string can touch the strip. When the finger has lain there for 0.7 s (`SLID_MS`) without a press, the command is FINGER
-  ON THE FRAME with the same text. A press or a lift ends it. In the free window of Transitions the finger may stay, so nothing changes.
+  finger of a fast string can touch the strip. When the finger has rested there for 0.7 s (`SLID_MS`), the command is FINGER
+  ON THE FRAME with the same text. The 500 ms after a shot do not count, and a pull that goes on starts the time again. A pull that only
+  stays, for example after a shot, does not. A press or a lift ends the help. In the free window of Transitions the finger may stay, so nothing changes.
 - **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. A 180 alarm without sound
   also shows the angle. Sound, vibration
   and timing of the alarm do not depend on the command.
@@ -341,7 +354,6 @@ for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
 
 - The line "Changed in Advanced" (`#advChanged`) shows when `advancedChanged()` finds another value than the default in a setting of
   Advanced. The three limits that **Low** and **High** set do not count.
-- The choices ignore a tap for 500 ms (`TAP_GUARD_MS`) after the screen opens, so that a double tap on **Settings** changes nothing.
 - The cards are not mirrored for the left hand, so that a change of hand does not move them under the finger.
 
 **Advanced** (`#advancedOv`, D-181) is for the instructor. A button for each group shows its panel. It always opens at **Alarm limits**,
@@ -466,7 +478,8 @@ stores nothing about it. It has eight steps, which is the maximum:
   step 5 are not mirrored. Nothing moves in a picture, and no picture flashes.
 - **Alarm picture.** On the trainer, a drawn red finger lies on the strip during a movement alarm. The picture of step 3 leaves it out,
   because it could be taken for the finger of the student.
-- `steps()` in `js/screens/tutorial.js` builds the steps at each display. When the 180 alarm is off, step 6 says so.
+- `steps()` in `js/screens/tutorial.js` builds the steps at each display. When the 180 alarm is off, step 6 says that the trainer has no
+  button for it and names the place of the setting.
 - The title bar shows the step number (`#tutOf`) and **Done** (`#tutDone`), which returns to the screen that opened the tutorial.
 - **Previous** (hidden on step 1) and **Next** lie at the muzzle. On step 8, **Next** reads **Start**. It calls `start()` in the same tap.
   During a session it reads **Done** and returns to Pause. It ignores a tap in the first 500 ms after step 8 appears, so a quick

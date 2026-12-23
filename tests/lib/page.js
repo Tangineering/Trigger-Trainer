@@ -121,6 +121,8 @@ class PageBase {
     await this.page.mouse.click(...at);
   }
   async tap(sel, settleMs = 100) { await this.click(sel); await this.wait(settleMs); }
+  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js).
+  ready() { return this.page.evaluate(() => TT.tapGuarded() && __sim.until(() => !TT.tapGuarded(), null, 60)); }
   async press1(sel) { await this.page.$eval(sel, e => e.click()); await this.wait(32); }  // for a control that is not on screen
   async set(sel, v) {
     await this.page.$eval(sel, (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, v);
@@ -154,17 +156,17 @@ class PageBase {
     if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
     if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
   }
-  async finish() { await this.pause(); await this.tap(at.pause.finish); }
-  // Next student, on Pause or on Finished, and then a hand. The cards ignore a tap in the first 500 ms.
-  async nextStudent(hand = 'right', from = at.pause.next) { await this.tap(from, 550); await this.click(at.next[hand]); await this.started(); await this.wait(150); }
-  setDownrange() { return this.tap(at.trainer.downrange, 48); }
-  openPicker() { return this.tap(at.start.drill, 32); }
+  async finish() { await this.pause(); await this.tap(at.pause.finish); await this.ready(); }
+  // Next student, on Pause or on Finished, and then a hand.
+  async nextStudent(hand = 'right', from = at.pause.next) { await this.ready(); await this.tap(from); await this.ready(); await this.click(at.next[hand]); await this.started(); await this.wait(150); }
+  async setDownrange() { await this.ready(); await this.tap(at.trainer.downrange, 48); }
+  async openPicker(from = at.start.drill) { await this.ready(); await this.tap(from, 32); await this.ready(); }
   highlighted() { return this.page.$eval(at.picker.selected, e => e.dataset.id); }
   async choose(id, settleMs = 150) { await this.openPicker(); await this.click(at.picker.run(id)); await this.started(); await this.wait(settleMs); }    // on the start screen: it starts the drill
   // Another drill during a session, from the trainer.
-  async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
+  async change(id) { await this.pause(); await this.openPicker(at.pause.change); await this.tap(at.picker.run(id)); }
   async restart() { await this.offFrame(5); await this.tap(at.results.restart); }    // on the drill results
-  async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
+  async changeDrill() { await this.offFrame(5); await this.openPicker(at.results.change); }
   async startRecording(label, notes = 'test') {                  // from the start screen, the trainer, Settings or Advanced
     await this.openAdvanced('recording');
     await this.page.selectOption(at.advanced.label, label); await this.page.fill(at.advanced.notes, notes);

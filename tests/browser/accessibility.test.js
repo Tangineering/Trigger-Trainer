@@ -63,8 +63,9 @@ test('contrast', async p => {                              // WCAG relative lumi
     st.dataset.tone = keep; out.rec = own(q(at.rec));
     const tip = getComputedStyle(q(at.tip)).color; out['tip/panel'] = ratio(tip, getComputedStyle(q(at.tip).closest('.card')).backgroundColor);
     const seg = [...document.querySelectorAll(at.choices)]; out.chosen = own(seg.find(b => b.getAttribute('aria-pressed') === 'true')); out.other = ratio(getComputedStyle(seg.find(b => b.getAttribute('aria-pressed') === 'false')).color, getComputedStyle(q(at.tip).closest('.card')).backgroundColor);
+    const notes = q(at.notes); out.placeholder = ratio(getComputedStyle(notes, '::placeholder').color, getComputedStyle(notes).backgroundColor);
     for (const v of ['--bg', '--panel']) { probe.style.color = `var(${v})`; out['tip/' + v] = ratio(tip, getComputedStyle(probe).color); }
     return out;
-  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: '#tipAlarm', choices: at.settings.choices });
-  check('the command in each tone, REC, the small text and the choices of Settings are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 11 && Object.values(c).every(v => v >= 4.5), c);
+  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: '#tipAlarm', choices: at.settings.choices, notes: at.advanced.notes });
+  check('the command in each tone, REC, the small text, the placeholder and the choices of Settings are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 12 && Object.values(c).every(v => v >= 4.5), c);
 });

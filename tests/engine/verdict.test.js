@@ -8,8 +8,8 @@ globalThis.TDT = TDT;
 for (const f of ['drills', 'verdict']) require(path.join(__dirname, '../../js', f + '.js'));
 const TT = globalThis.TT;
 
-const MOVE = { t: 1500, end: 1800, turn: false }, TURN = { t: 1500, end: 1800, turn: true };
-const FRAME = 'Put your finger on the frame before you move.', TURNED = 'Keep the muzzle on the targets.', DATA = 'Not graded: no motion data.';
+const alarm1 = kind => ({ t: 1500, end: 1800, kind }), [MOVE, TURN, PRESS, SWING, FIRST] = ['frame', 'turn', 'press', 'swing', 'first'].map(alarm1);
+const FRAME = 'Put your finger on the frame before you move.', TURNED = 'Keep the muzzle on the targets.', STILL = 'Hold still while you press.', STAY = 'Keep your finger on the trigger while you swing.', ORDER = 'Finger on the frame first, then the trigger.', DATA = 'Not graded: no motion data.';
 // 'C' Clean, 'M' Moved, 'J' Jerked with a direction after it, '-' not measured; '!' after it: shot in an alarm. See tests/lib/runs.js.
 const result = (id, text, more = {}, ctx = {}) => { const r = run(id, text, more); return TT.runResult(r, { shots: shotsOf(r), runs: [r], alarms: r.withAlarm ? [MOVE] : [], ...ctx }); };
 const says = (why, x, verdict, second, tip) => check(`${why}: ${verdict} / ${second} / ${tip}`, x.verdict === verdict && x.second === second && x.tip === tip, [x.verdict, x.second, x.tip]);
@@ -22,7 +22,9 @@ test('one miss', () => {
   says('Transitions, the second shot of a pair', result('transitions', 'C C C C C Mhigh C C C C'), '9 of 10 clean', '5.80 s', 'Pair 3: the second shot went high. Press straight back.');
   says('Transitions, after a swing', result('transitions', 'C C C C Mleft C C C C C'), '9 of 10 clean', '5.80 s', 'Pair 3: the first shot went left. Stop the swing, then press.');
   says('Transitions, no swing before the first pair', result('transitions', 'Mleft C C C C C C C C C'), '9 of 10 clean', '5.80 s', 'Pair 1: the first shot went left. Press straight back.');
-  says('the seventh shot at a spot has a word too', result('box', 'C C C C C C Mlow, C C, C C, C C, C C'), '14 of 15 clean', '20.30 s', 'Spot 1: the last shot went low. Press straight back.');
+  says('the last of seven shots at a spot', result('box', 'C C C C C C Mlow, C C, C C, C C, C C'), '14 of 15 clean', '20.30 s', 'Spot 1: the last shot went low. Press straight back.');
+  says('the seventh of nine has a number', result('box', 'C C, C C C C C C Mlow C C, C C, C C, C C'), '16 of 17 clean', '20.30 s', 'Spot 2: shot 7 went low. Press straight back.');
+  says('the sixth of six has its word', result('box', 'C C C C C Mlow, C C, C C, C C, C C'), '13 of 14 clean', '20.30 s', 'Spot 1: the sixth shot went low. Press straight back.');
 });
 
 test('several misses: one tip', () => {
@@ -40,8 +42,14 @@ test('alarm comes first', () => {
   says('the 180 rule', result('bill', 'C C C C C C', alarm, { alarms: [TURN] }), '1 alarm', '6 of 6 clean', TURNED);
   says('one of each: the muzzle', result('bill', 'C C C C C C', { alarms: 2, withAlarm: true }, { alarms: [MOVE, TURN] }), '2 alarms', '6 of 6 clean', TURNED);
   says('the more frequent kind', result('bill', 'C C C C C C', { alarms: 3, withAlarm: true }, { alarms: [MOVE, TURN, MOVE] }), '3 alarms', '6 of 6 clean', FRAME);
-  says('an alarm before the beep and one after the run do not count', result('bill', 'C C C C C C', alarm, { alarms: [{ t: 100, end: 900, turn: true }, MOVE, { t: 99000, end: null, turn: true }] }), '1 alarm', '6 of 6 clean', FRAME);
-  says('one that still sounds at the beep does', result('bill', 'C C C C C C', alarm, { alarms: [{ t: 100, end: 1100, turn: true }] }), '1 alarm', '6 of 6 clean', TURNED);
+  says('an alarm before the beep and one after the run do not count', result('bill', 'C C C C C C', alarm, { alarms: [{ t: 100, end: 900, kind: 'turn' }, MOVE, { t: 99000, end: null, kind: 'turn' }] }), '1 alarm', '6 of 6 clean', FRAME);
+  says('one that still sounds at the beep does', result('bill', 'C C C C C C', alarm, { alarms: [{ t: 100, end: 1100, kind: 'turn' }] }), '1 alarm', '6 of 6 clean', TURNED);
+  says('one that ends in the tick of the beep does not', result('bill', 'C C C C C C', alarm, { alarms: [{ t: 100, end: 1000, kind: 'turn' }, MOVE] }), '1 alarm', '6 of 6 clean', FRAME);
+  says('the phone moved during a press', result('bill', 'C C C! C C C', alarm, { alarms: [PRESS] }), '1 alarm', '5 of 5 clean', STILL);
+  says('... in one rep', result('lowready', 'C C, C C, C! C!, C C, C C', alarm, { alarms: [PRESS] }), '1 alarm', '8 of 8 clean', 'Rep 3: hold still while you press.');
+  says('the finger left the trigger in a swing', result('transitions', 'C C C! C! C! C! C! C! C! C!', alarm, { alarms: [SWING] }), '1 alarm', '2 of 2 clean', STAY);
+  says('of a finger off the frame and a press, equally frequent: the frame', result('bill', 'C C C C C C', { alarms: 2, withAlarm: true }, { alarms: [PRESS, MOVE] }), '2 alarms', '6 of 6 clean', FRAME);
+  says('the most frequent of three kinds', result('bill', 'C C C C C C', { alarms: 4, withAlarm: true }, { alarms: [TURN, PRESS, MOVE, PRESS] }), '4 alarms', '6 of 6 clean', STILL);
   says('one rep: the tip names it', result('lowready', 'C C, C C, C C, C! C!, C C', alarm), '1 alarm', '8 of 8 clean', 'Rep 4: put your finger on the frame before you move.');
   says('two reps: it does not', result('lowready', 'C C, C! C!, C C, C! C!, C C', { alarms: 2, withAlarm: true }), '2 alarms', '6 of 6 clean', FRAME);
   says('Box Drill', result('box', 'C C, C C, C C, C C, C! C', alarm, { alarms: [TURN] }), '1 alarm', '9 of 9 clean', 'Last spot: keep the muzzle on the targets.');
@@ -104,6 +112,7 @@ test('Finished', () => {
   hears('as designed', session({ shots: 38, graded: 38, clean: 34, moved: 3, jerked: 1, ...miss('low-left', 3) }), '34 of 38 clean', '', 'Most misses went low left. Press straight back.');
   hears('an alarm comes first', session({ shots: 40, graded: 38, clean: 34, moved: 4, unsafeShots: 2, ...miss('low', 6) }, { alarms: list(2) }), '34 of 38 clean', '2 alarms', FRAME);
   hears('all clean with an alarm: no praise', session({ shots: 9, graded: 9, clean: 9 }, { alarms: [TURN] }), '9 of 9 clean', '1 alarm', TURNED);
+  hears('the trigger before the frame', session({ shots: 6, graded: 6, clean: 6 }, { alarms: [FIRST] }), '6 of 6 clean', '1 alarm', ORDER);
   hears('no shots', session({}), 'No shots yet', '', 'Fire some shots first.');
   hears('no shots, an alarm', session({}, { alarms: list(1) }), 'No shots yet', '1 alarm', FRAME);
   hears('every shot in an alarm', session({ shots: 2, unsafeShots: 2 }, { alarms: list(1) }), '2 shots', '1 alarm', FRAME);
@@ -116,13 +125,17 @@ test('Finished', () => {
   const len = ms => session({}, { ms }).length, time = ms => session({}, { ms }).rows[0][1];
   check('the length in words', [0, 1000, 59000, 60000, 660000, 5340000, 7500000, 90000000].map(len).join() === '0 seconds,1 second,59 seconds,1 minute,11 minutes,89 minutes,2 h 5 min,25 h 0 min', [0, 1000, 59000, 60000, 660000, 5340000, 7500000, 90000000].map(len));
   check('and in Details', [3000, 660000, 7500000].map(time).join() === '0:03,11:00,2:05:00', [3000, 660000, 7500000].map(time));
-  const rows = o => session(o, { rule180: false }).rows.map(r => r.join(': ')).join(', ');
+  const rows = (o, more) => session(o, { rule180: false, alarms: [PRESS], ...more }).rows.map(r => r.join(': ')).join(', ');
   check('the details', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }) === 'Time: 0:00, Shots: 4, Clean: 2 (67%), Moved: 1 (33%), Jerked: 0 (0%), Shots in an alarm: 1, Most common miss: low left (1), Average movement: 0.50°, Steadiest shot: 0.10°, Movement alarms: 1', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }));
+  const counts = more => rows({}, more).split('0.00°, ').pop().replace(/^.*Steadiest shot: —, /, '');
+  check('the alarms add up to the number beside the verdict, whatever the engine has counted', session({ moveAlarms: 9, breaks180: 9 }, { alarms: [MOVE, TURN, PRESS, SWING, FIRST] }).alarms === '5 alarms' && counts({ alarms: [MOVE, TURN, PRESS, SWING, FIRST] }) === 'Movement alarms: 3, Trigger before the frame: 1, 180 alarms: 1', counts({ alarms: [MOVE, TURN, PRESS, SWING, FIRST] }));
+  check('180 alarms has a row when the rule is on, or when there was one', counts({ alarms: [] }) === 'Movement alarms: 0' && counts({ alarms: [], rule180: true }) === 'Movement alarms: 0, 180 alarms: 0', counts({ alarms: [] }));
   check('without a graded shot there is no percentage', /Clean: 0 \(—\)/.test(rows({ shots: 1, unmeasured: 1 })));
 });
 
 test('real runs', async () => {
-  const r = new Rig(), look = () => { const v = r.engine.view(); return TT.runResult(v.drillRuns[v.drillRuns.length - 1], { shots: v.shots, runs: v.drillRuns, alarms: r.types(/^alarmStart$/).map(e => ({ t: e.t, end: e.t + 1, turn: e.reason === '180' })) }); };
+  const r = new Rig(), look = () => { const v = r.engine.view(); return TT.runResult(v.drillRuns[v.drillRuns.length - 1], { shots: v.shots, runs: v.drillRuns, alarms: noted }); };
+  const noted = []; r.events.push = e => { if (e.type === 'alarmStart') noted.push({ t: e.t, end: e.t + 1, kind: TT.alarmKind(e, r.engine.view(), r.engine.status()) }); return Array.prototype.push.call(r.events, e); };
   const live = async id => { r.startDrill(id, 1); await r.onFrame(); r.until(s => s.drill.phase === 'live', 6000); };
   await r.onFrame(); await r.press(); await live('bill');   // a shot of the session before the run must not shift the directions
   await r.presses(3); await r.onTrigger(); await r.pull(30); r.motion(-15, 0, 6); await r.pull(75); await r.liftAll(); await r.presses(2); await r.onFrame();
@@ -137,6 +150,14 @@ test('real runs', async () => {
   x = look(); check('Low Ready: the shots between the reps do not shift the directions', x.marks.map(m => m.state + m.dir).join() === 'ok,missright,ok,ok,ok' && x.verdict === '9 of 10 clean' && /^4 shots came before the beep/.test(x.tip), x);
   await live('bill'); await r.offFrame(); r.wobble(80); await r.presses(6); await r.onFrame(); x = look();
   check('an alarm: verdict, tip, marks', x.verdict === '1 alarm' && x.second === '6 shots' && x.tip === FRAME && x.marks.every(m => m.state === 'alarm'), x);
-  const before = r.engine.view().drillRuns.length; await live('bill'); await r.presses(3); r.pause(true);
-  const sum = TT.sessionResult(TDT.summarize(r.engine.view()), {}); check('a cancelled run gives no result, and its shots count in the session', r.engine.view().drillRuns.length === before && r.engine.status().result === null && /^\d+ of 24 clean$/.test(sum.verdict), [sum.verdict, r.engine.view().tally]);
+  await live('bill'); await r.presses(2); await r.onTrigger(); await r.pull(30); r.wobble(80, 30); await r.pull(75); await r.liftAll(); await r.presses(3); await r.onFrame(); x = look();
+  check('moving during the third press: hold still', x.verdict === '1 alarm' && x.tip === STILL && x.marks[2].state === 'alarm', [x, noted]);
+  await live('bill'); await r.presses(2); await r.onTrigger(); r.wobble(80, 30); await r.pull(75); await r.liftAll(); await r.presses(3); await r.onFrame(); check('moving with the finger only resting on the trigger: the frame', look().tip === FRAME, noted);
+  await live('bill'); await r.presses(5); await r.onTrigger(); await r.pull(75); r.wobble(80, 30); await r.onFrame(); check('moving after the shot with the finger still on the trigger: the frame', look().tip === FRAME, noted);
+  await live('transitions'); await r.presses(3); await r.offFrame(); r.wobble(80); await r.presses(7); await r.onFrame(); check('Transitions, the finger lifted for the swing: keep it on the trigger', look().tip === STAY, noted);
+  await live('transitions'); await r.offFrame(); r.wobble(80); await r.presses(10); await r.onFrame(); check('... before the first shot: the frame', look().tip === FRAME, noted);
+  await live('transitions'); await r.presses(10); await r.offFrame(); r.wobble(80); await r.onFrame(); check('... after the tenth: the frame', look().tip === FRAME, noted);
+  r.pause(true); r.pause(false); await r.onTrigger(); check('the trigger before the frame', noted[noted.length - 1].kind === 'first', noted); await r.onFrame();
+  const before = r.engine.view().drillRuns.length, shots = r.engine.view().tally.shots; await live('bill'); await r.presses(3); r.pause(true);
+  const sum = TT.sessionResult(TDT.summarize(r.engine.view()), {}); check('a cancelled run gives no result, and its shots count in the session', r.engine.view().drillRuns.length === before && r.engine.status().result === null && r.engine.view().tally.shots === shots + 3 && / of \d+ clean$/.test(sum.verdict), [sum.verdict, r.engine.view().tally]);
 });

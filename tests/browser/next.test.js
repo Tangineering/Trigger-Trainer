@@ -27,7 +27,7 @@ test('what is cleared and what is kept', { drill: 'bill', settings: { moveDps: 3
 test('Back clears nothing', async p => {
   await p.start(); await p.setDownrange(); await p.onFrame(); await p.press(); await p.liftAll(); await p.pause(); await p.tap(at.pause.next); await p.tap(at.next.back);
   let s = await p.st(); check('it leads to Pause', s.screen === 'pause' && s.shots === 1 && s.refSet, s);
-  await p.tap(at.pause.finish); await p.tap(at.summary.next); await p.tap(at.next.back); s = await p.st();
+  await p.tap(at.pause.finish, 550); await p.tap(at.summary.next); await p.tap(at.next.back); s = await p.st();
   check('and to Finished, when it was opened there', s.screen === 'summary' && s.shots === 1 && s.refSet, s);
 });
 
@@ -41,7 +41,8 @@ test('the volume is 0', { settings: { volume: 0 } }, async p => {
   await p.start(); await p.pause(); await p.tap(at.pause.next, 550);
   check('the page says so', await p.shown(at.next.sound) && await p.text(at.next.sound) === 'The volume is 0: tap for sound', await p.text(at.next.sound));
   await hand(p); await p.onFrame(); check('a student who goes on sees no green', (await p.st()).tone !== 'safe' && /^DEMO: NO ALARMS .*volume is 0/.test(await p.sign()), await p.sign());
-  await p.liftAll(); await p.pause(); await p.tap(at.pause.next, 550); await p.tap(at.next.sound);
+  await p.liftAll(); await p.pause(); await p.tap(at.pause.next, 550); await p.page.focus(at.next.sound); await p.page.keyboard.press('Enter'); await p.wait(100);
+  check('the focus stays on the page when the button goes', await p.page.evaluate(ov => document.activeElement === document.querySelector(ov), at.next.ov));
   const gain = await p.page.evaluate(() => TT.Snd.master.gain.value);
   check('a tap sets the default volume, also in Settings', Math.abs(gain - TDT.DEFAULTS.volume) < 1e-6 && !('volume' in await stored(p)) && await p.value(at.slider('volume')) === TDT.DEFAULTS.volume && !(await p.shown(at.next.sound)), gain);
   await p.tap(at.next.right); check('the cards have moved: a second tap at once does nothing', (await p.st()).screen === 'next');
@@ -57,7 +58,10 @@ test('a recording', { gravity: true, drill: 'bill', init: noShare }, async p => 
   await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.tap(at.pause.next, 550); check('the student after that is told too', await p.shown(at.next.rec));
   await hand(p); await p.openAdvanced('recording'); const { json: rec } = await p.download(() => p.page.click(at.advanced.save)), res = TDT.replay(rec);
   check('it holds the last student only, with the cancelled run, and replays to identical events', rec.observed.filter(o => o[1] === 'shot').length === 2 && rec.log.filter(r => r[0] === 'r').length === 1 && rec.log.some(r => r[0] === 'x') && JSON.stringify(rec.observed) === JSON.stringify(res.packed), rec.observed);
+  check('... which the page says on Advanced', /Downloaded/.test(await p.text(at.advanced.recInfo)));
   await p.tap(at.advanced.done); await p.tap(at.settings.done); await p.tap(at.pause.next); check('after it is saved the page says nothing', !(await p.shown(at.next.rec)));
+  await p.ready().then(() => hand(p)); check('nor does the trainer of the next student speak of that file', await p.sign() === 'FINGER ON THE FRAME | Point at the targets, then tap:', await p.sign());
+  await p.startRecording('drill-bill'); await p.wait(300); await p.page.keyboard.press('Escape'); await p.wait(50); await p.tap(at.pause.next, 550); await p.ready().then(() => hand(p)); await p.pause(); await p.tap(at.pause.next, 550); check('a second recording that is not saved is said again', await p.shown(at.next.rec));
 });
 
 test('a share that is cancelled', { init: () => { navigator.canShare = () => true; navigator.share = () => (window.__shared ? Promise.resolve() : Promise.reject(new DOMException('no', 'AbortError'))); } }, async p => {
@@ -70,6 +74,8 @@ test('a share that is cancelled', { init: () => { navigator.canShare = () => tru
 test('motion data', async p => {
   await p.start(); await p.wait(6000); await p.pause(); await p.nextStudent(); await p.wait(500);
   check('the steps do not flash up while the data arrives', (await p.st()).screen === 'trainer', (await p.st()).screen);
+  await p.pause(); await p.sensor('none'); await p.nextStudent(); await p.wait(1500);
+  check('also when the sensor starts late', (await p.st()).screen === 'trainer', (await p.st()).screen); await p.sensor('ok'); await p.wait(300);
   await p.sensor('none'); await p.wait(5500); await p.tap(at.motion.demo); await p.wait(3000); check('the last student went on without alarms', (await p.st()).screen === 'trainer');
   await p.pause(); await p.nextStudent(); await p.wait(3000); check('the next student gets the steps', (await p.st()).screen === 'motion', (await p.st()).screen);
 });

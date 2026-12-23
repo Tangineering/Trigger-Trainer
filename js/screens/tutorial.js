@@ -2,7 +2,7 @@
 // and on Pause, never by itself, and nothing is stored (D-140 b, c). The engine is paused while it is open.
 (TT => {
 'use strict';
-const { $, onTap, now, open, close, S, Snd, bindTestSound, start, stepText, tutPics } = TT;
+const { $, onTap, open, close, guardTaps, tapGuarded, S, Snd, bindTestSound, start, stepText, tutPics } = TT;
 
 TT.tutStep = 0;                                     // 1-based while open, 0 when closed
 const says = key => `<b>${stepText(null, key)}</b>`;        // the words of the trainer
@@ -20,15 +20,14 @@ const steps = () => [
   { t: 'Read the shot', cls: 'dials', pic: `${tutPics.clean()}${tutPics.moved()}<b>Clean</b><b>Moved low left</b>`,
     p: ['The line shows how the muzzle moved while you pressed.', 'Inside the green ring is <b>Clean</b>.', 'Then finger on the frame, or press again.'] },
   { t: 'Set downrange', pic: tutPics.rule180(), sound: '180', name: '180 alarm',
-    p: ['Point at the targets. Tap <b>Set downrange</b>.', S.rule180 ? `More than ${S.limit180Deg}° away sounds an alarm. Then ${says('turn')}.` : 'The 180 alarm is off now. Your instructor can turn it on in Settings.',
-      'To set it again, <b>hold</b> the button.'] },
+    p: S.rule180 ? ['Point at the targets. Tap <b>Set downrange</b>.', `More than ${S.limit180Deg}° away sounds an alarm. Then ${says('turn')}.`, 'To set it again, <b>hold</b> the button.']
+      : ['The 180 alarm is off now, so the trainer has no button for it.', 'Your instructor can turn it on: <b>Settings</b>, <b>Advanced</b>, <b>180 rule</b>.'] },
   { t: 'Stop, restart, change drill', cls: 'menu', pic: `${tutPics.menu()}<span>Tap Pause, then:</span><div id="tutMenu" class="mirror"><b class="tall">Change drill</b><b>Finish</b><b class="go">Restart</b><b>Next student</b></div>`,
     p: ['Everything is behind <b>Pause</b>.', '<b>Restart</b> runs the drill again. <b>Change drill</b> keeps your shots.', 'In Freestyle, <b>Resume</b> goes on.'] },
   { t: 'Ready', pic: tutPics.trainer('place', 'frame'), sound: 'move', name: 'alarm',
     p: ['Test the sound. Keep the phone away from your ears.', `Tap <b>${TT.running ? 'Done' : 'Start'}</b>. Then do what the top bar says.`] },
 ];
-const TUT_N = 8, TAP_GUARD_MS = 500;                // a quick tap on Next must not also start the training
-let shownT = -Infinity;
+const TUT_N = 8;
 
 function stopHearSound() { if (Snd.want && !TT.engine.view().alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
 function renderTutorial() {
@@ -41,7 +40,7 @@ function renderTutorial() {
   $('tutHearText').textContent = !s.sound ? '' : S.volume > 0 ? `Hold to hear: ${s.name}` : 'No sound: the volume is 0';
   $('tutPrev').classList.toggle('off', n === 1); $('tutPrev').disabled = n === 1;
   $('tutNext').textContent = !last ? 'Next' : TT.running ? 'Done' : 'Start';
-  shownT = now(); $('tutorialOv').scrollTop = 0;
+  guardTaps(); $('tutorialOv').scrollTop = 0;
 }
 function openTutorial() { TT.tutStep = 1; renderTutorial(); open('tutorial'); }
 function closeTutorial() { stopHearSound(); TT.tutStep = 0; close(); }
@@ -52,7 +51,7 @@ function bindTutorial() {
   onTap($('tutPrev'), () => tutGo(-1));
   onTap($('tutNext'), tap => {
     if (TT.tutStep < TUT_N) return tutGo(1);
-    if (now() - shownT < TAP_GUARD_MS) return;
+    if (tapGuarded()) return;                         // a quick tap on Next must not also start the training, nor a key that is held
     closeTutorial();                                  // first: a refused start shows its note on the start screen
     if (!TT.running) start(tap);                      // as the Start button: sound and motion permission in this tap
   });

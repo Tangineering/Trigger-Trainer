@@ -128,7 +128,7 @@ test('Set downrange', async p => {
 
 // Held for longer than a tap, the first press sets it too: the button says "hold" from then on.
 test('Set downrange, held the first time', async p => {
-  await p.start(); const b = await (await p.page.$(at.trainer.downrange)).boundingBox();
+  await p.start(); await p.ready(); const b = await (await p.page.$(at.trainer.downrange)).boundingBox();
   await p.touch('touchStart', [[b.x + b.width / 2, b.y + b.height / 2, 7]]); await p.wait(650); const before = (await p.st()).refSet; await p.wait(100); const held = (await p.st()).refSet; await p.wait(150); await p.liftAll(); await p.wait(50);
   check('it is set after 0.7 s, before the finger lifts', !before && held && (await p.st()).refSet && await p.text(at.trainer.downrange) === 'Downrange setHold to set again', await p.text(at.trainer.downrange));
 });

@@ -191,7 +191,9 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 1. Add the dialog to `index.html`, with the class `ov ui`, `role="dialog"`, `aria-modal`, `aria-labelledby` and `tabindex="-1"`.
 2. Add a row to `SCREENS` in `js/router.js`.
 3. Write `js/screens/<name>.js` and `css/<name>.css`, and link both in `index.html`. Open the screen with `go('<name>')`, or
-   with `open('<name>')` when more than one screen leads to it. A new screen uses the class `page` of `css/base.css`.
+   with `open('<name>')` when more than one screen leads to it. A new screen uses the class `page` of `css/base.css`. Bind a button that
+   starts, clears or sets something with `onTap(el, settled(fn))` when it can lie under the button that opened the screen (D-183), and add
+   the way to `tests/browser/double-tap.test.js`.
 4. Call its bind function in `js/main.js`.
 5. Run `npm run stamp`.
 6. Add its selectors to `tests/lib/screens.js` and the way to it to `tests/browser/screens.test.js`.

@@ -1,7 +1,7 @@
 // Owns the engine: start and end of a run, engine events, the pause rule, the frame loop.
 (TT => {
 'use strict';
-const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
+const { now, $, onTap, go, settled, tapGuarded, engineRuns, alarmKind, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
   applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, flash, updateSoundNotice, render,
   buttonNote, layout, DRILL_KEY } = TT;
 
@@ -57,12 +57,14 @@ function newEngine() {
 }
 /** The shots back to 0: the totals of the engine, the alarms, and the time of the session. */
 function resetStats() { TT.engine.resetStats(); TT.alarms = []; TT.sessionT0 = TT.running ? now() : 0; }
-// Every alarm of the session, for the tip of the results: { t, end: null while it sounds, turn: it became a 180 alarm }. An alarm
-// that changes from movement to 180 is one alarm, as in the count of a drill.
+// Every alarm of the session, for the results: { t, end: null while it sounds, kind: alarmKind() in js/verdict.js }. An alarm that
+// changes from movement to 180 is one 180 alarm, as in the count of a drill.
 TT.alarms = [];
 function noteAlarm(e) {
   const last = TT.alarms[TT.alarms.length - 1], on = !!last && last.end === null;
-  if (e.type === 'alarmStop') { if (on) last.end = e.t; } else if (on) last.turn = last.turn || e.reason === '180'; else TT.alarms.push({ t: e.t, end: null, turn: e.reason === '180' });
+  if (e.type === 'alarmStop') { if (on) last.end = e.t; return; }
+  const kind = alarmKind(e, TT.engine.view(), TT.engine.status());
+  if (on) last.kind = kind; else TT.alarms.push({ t: e.t, end: null, kind });
 }
 function onEvent(e) {
   if (e.type === 'alarmStart' || e.type === 'alarmStop') noteAlarm(e);
@@ -199,7 +201,8 @@ function bindSession() {
     if (!done || again) buttonNote(done ? 'Set again' : 'No motion data');
   };
   const isSet = () => TT.engine.view().refSet;
-  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: () => true, fn: setDownrange });
+  // Start, Resume and Restart can lie under this button: the second tap of a double tap must not set a wrong direction (D-183).
+  onTap($('downrangeBtn'), settled(tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange())), { on: () => !tapGuarded(), fn: setDownrange });
 }
 
 Object.assign(TT, { newEngine, resetStats, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });

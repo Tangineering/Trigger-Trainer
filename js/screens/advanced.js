@@ -38,7 +38,7 @@ function askRestore(ask) {
 function restoreDefaults() {
   Object.assign(S, TDT.DEFAULTS); clearSaved(); setShotFlash(true);   // the engine, the stats and downrange stay (WQ-065)
   buildSettings(); Snd.setVolume(S.volume); layout();
-  askRestore(false); $('advancedOv').focus({ preventScroll: true });  // the button that had it has gone
+  askRestore(false); $('restoreAsk').focus({ preventScroll: true });  // the button that had it has gone; a screen reader reads the answer
 }
 
 /* ======================= live values, in each frame ======================= */
@@ -74,7 +74,7 @@ function bindAdvanced() {
   $('advTabs').querySelectorAll('button').forEach(b => onTap(b, () => { if (b.dataset.tab !== tab) showTab(b.dataset.tab); }));
   bindChoice('setRule180', v => { S.rule180 = v === 'on'; save(); });
   bindChoice('setAxisMode', v => { S.axisMode = v; save(); });
-  bindChoice('setDebug', v => { S.debug = v === 'on'; save(); layout(); });
+  bindChoice('setDebug', v => { S.debug = v === 'on'; save(); });        // closeSettings() draws the trainer again
   const turn = k => { S[k] = !S[k]; save(); showAdvanced(); };
   onTap($('flipV'), () => turn('flipV')); onTap($('flipH'), () => turn('flipH'));
   onTap($('axisZero'), () => { axisZero = { h: TT.engine.view().aimH, v: TT.engine.view().aimV }; });

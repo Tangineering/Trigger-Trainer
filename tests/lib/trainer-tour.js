@@ -46,7 +46,7 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   await p.live(); await see('bill-go');
   for (let i = 0; i < 3; i++) { await press(); await p.liftAll(); } await on(T); await pull(10); await see('bill-again');
   for (let i = 0; i < 3; i++) { await press(); if (i < 2) await p.liftAll(); } await see('bill-back');
-  await on(FRAME); await p.liftAll(); await p.wait(400); await p.tap(at.results.change); await p.tap(at.picker.run('lowready')); await see('low-place'); await on(FRAME); await p.live(); await see('low-go');
+  await on(FRAME); await p.liftAll(); await p.wait(400); await p.openPicker(at.results.change); await p.tap(at.picker.run('lowready')); await see('low-place'); await on(FRAME); await p.live(); await see('low-go');
   await press(); await press(); await on(FRAME); await see('low-keep');
   await p.until(s => s.drill.repsDone === 1, 2000); await see('low-cue');
   await again('box'); await on(FRAME); await p.live(); await see('box-go');

@@ -44,7 +44,9 @@ test('the words are those of the page', async p => {
 test('the 180 step', { settings: { limit180Deg: 60 } }, async p => {
   await open(p, 6); let l = await look(p); check('the text and the picture have the limit of Settings', /More than 60° away/.test(l.text) && l.picture.join() === '60°,60°', l);
   await p.tap(T.done); await p.openAdvanced('rule180'); await p.press1(at.advanced.rule180('off')); await p.tap(at.advanced.done); await p.tap(at.settings.done); await open(p, 6); l = await look(p);
-  check('with the 180 alarm off the text says so', /180 alarm is off now/.test(l.text) && !/More than/.test(l.text), l.text);
+  check('with the 180 alarm off the text says where it is, and names no button that is not there', l.text === 'The 180 alarm is off now, so the trainer has no button for it.Your instructor can turn it on: Settings, Advanced, 180 rule.', l.text);
+  for (const size of SIZES) { await p.turnPhone(size.size); const bad = await audit(p, T.ov); check(`... and it fits ${size.name}`, bad.length === 0, bad); if (size.name === '852x340') await p.shoot('wq-080', 'step-6-off-852x340-right'); }
+  await p.turnPhone('landscape'); await p.tap(T.done); await p.start(); check('the trainer has none', !(await p.shown(at.trainer.downrange)));
 });
 
 test('sounds', async p => {

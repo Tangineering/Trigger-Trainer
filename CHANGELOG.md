@@ -73,12 +73,15 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   browser's **Motion sensors** setting and have a **Reload** button.
 - The page that asks to turn the phone has a picture and the new look.
 - New results for the drills and for the session. One large line says how the run went, and one tip says what to work on next. An
-  alarm comes before accuracy, and accuracy before speed. Each shot, rep, spot or pair shows a check mark, the direction of the
+  alarm comes before accuracy, and accuracy before speed. The tip for an alarm fits its cause: the finger off the frame, movement during
+  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction of the
   miss or the alarm. **Details** has the other figures.
 - The buttons on the results have the names of **Pause**: **Restart**, **Change drill**, **Finish**, **Resume** and **Next
   student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 
 ### Fixed
+- A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
+  **Restart**, or start a drill after **Change drill**.
 - Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
 - **Next student** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.

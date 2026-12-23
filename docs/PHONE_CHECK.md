@@ -35,7 +35,7 @@ Do these steps after the release, on a phone that has used the trainer before.
 
 ## Page split and screen table (WQ-071)
 
-1. Open the page, train, and open every screen once. Nothing looks different from the release before.
+1. Open the page, train, and open every screen once. Each one opens, nothing is cut off, and **Back** or **Done** returns.
 2. Android: on the start screen, use Back. It leaves the page.
 3. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Restart**. The trainer asks for
    the finger on the frame.
@@ -62,7 +62,9 @@ Do these steps after the release, on a phone that has used the trainer before.
 12. Set the volume in the page to 0. With the finger on the frame, the trainer shows DEMO: NO ALARMS. Set the volume up again.
 13. Set downrange, open **Pause → Settings → Advanced → 180 rule** and turn the phone. The angle follows.
 14. Start the Bill Drill. After the beep, fire one shot, slide the finger from the trigger up to the frame and wait. The text says "Lift
-    your finger". Then do two fast runs. The text does not show before shot six.
+    your finger". Then do two fast runs and one run with slow presses. The text does not show before shot six.
+15. Tap **Start** two times quickly. The button under the muzzle still reads **Set downrange**. Do the same with **Resume** on Pause and
+    with **Restart** on the results of the Bill Drill.
 
 ## Pause and drill list (WQ-074)
 
@@ -77,8 +79,10 @@ Do steps 1 to 4 for the right hand and for the left hand.
 7. Android: during training, use Back once. Pause opens. Write down if the bars of the browser show.
 8. Android: tap **Resume**. The page is in full screen again.
 9. Android: open **Pause → Settings** and use Back two times. The first Back shows Pause, and the second one goes on with the
-   training.
-10. Android: open **Pause → Change drill → How** and use Back two times. Pause shows again.
+   training. If the first Back only brings back the bars of the browser, use Back once more and write it down.
+10. Android: open **Pause → Change drill → How** and use Back two times. Pause shows again. If the first Back only brings back the bars of
+    the browser, use Back once more and write it down.
+11. Tap **Change drill** on the start screen two times quickly. The drill list shows, and no drill starts.
 
 ## Start screen (WQ-075)
 
@@ -118,12 +122,16 @@ Do steps 1 to 3 with the phone sideways and with the phone upright.
    points the same way.
 3. Move with the finger off the frame during a run. The verdict is "1 alarm", and the tip is about the finger on the frame.
 4. Set downrange, do a run and turn past 90° with the finger on the frame. The tip is about the muzzle.
-5. Tap **Details**, then **Back**. Android: use Back of the phone too. The results show again.
+5. Tap **Details**, then **Back**. The results show again. Android: do it with Back of the phone too. If the first Back only brings back
+   the bars of the browser, use Back once more and write it down.
 6. Tap **Restart** with the thumb of the support hand, for the right hand and for the left hand.
 7. Tap **Finish**. Take a screenshot. It shows the verdict, the tip and the target.
 8. Give the phone to a student who has not seen it. Ask what they would work on next. Write down the answer.
+9. In the Bill Drill, move the phone for a second while the trigger is half pressed. The tip says to hold still while you press.
 
 ## Next student (WQ-078)
+
+Select **Freestyle** first.
 
 1. Train with some shots and set downrange. Tap **Pause**, **Next student** and **Left hand**. The trainer starts at once, mirrored, with
    0 shots, and the button reads **Set downrange**. iPhone: no question for motion access comes.
@@ -153,7 +161,7 @@ Do steps 1 to 4 for the right hand and for the left hand.
 
 ## How it works (WQ-080, replaces the check of WQ-056)
 
-Do steps 1 and 2 for the right hand and for the left hand.
+Select **Freestyle** first. Do steps 1 and 2 for the right hand and for the left hand.
 
 1. Tap **How it works** on the start screen and go through the eight steps at arm's length. Every picture and its letters are readable,
    the camera cutout covers nothing, and nothing scrolls.

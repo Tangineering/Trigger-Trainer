@@ -112,7 +112,7 @@ function loadSettings() {
   try { if (localStorage.getItem(FLASH_KEY) === 'off') TT.shotFlash = false; } catch (e) {}
 }
 
-Object.assign(TT, { S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, clearSaved,
+Object.assign(TT, { S, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, clearSaved,
   loadSettings });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/settings.js'] = '1.0.0';   // written by scripts/stamp.js

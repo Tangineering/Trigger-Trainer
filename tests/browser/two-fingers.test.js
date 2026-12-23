@@ -18,7 +18,7 @@ function hand(p) {
     async lift() { h.down = null; await p.liftAll(); await p.still(3); },
     async place(sel) { await p.page.$eval(sel, e => e.scrollIntoView({ block: 'center' })); const b = await (await p.page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; },
     async tap(sel, { slide = 0, ms = 48 } = {}) {
-      const [x, y] = await h.place(sel);
+      await p.ready(); const [x, y] = await h.place(sel);
       await p.touch('touchStart', [h.down, [x, y, 7]]); await p.wait(ms);
       if (slide) await p.touch('touchMove', [h.down, [x, y + slide, 7]]);
       await p.touch('touchEnd', [[x, y + slide, 7]]); await p.wait(100);                   // CDP: touchEnd names the point that lifts
@@ -123,7 +123,7 @@ test('session controls', { init }, async p => {
   await h.lift();
   // A new engine must know a finger that stays down and sends nothing.
   await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.next]) await h.tap(b);
-  await p.wait(550); await h.tap(at.next.right);
+  await h.tap(at.next.right);
   await p.started(); await p.still(8); let s = await p.st();
   check('frame finger held still, second finger taps Next student and a hand: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
