@@ -1,4 +1,4 @@
-// The trainer screen: touches and motion reach the engine, the touch zones are where they are drawn, the summary, New session.
+// The trainer screen: touches and motion reach the engine, the touch zones are where they are drawn, Finished, Next student.
 // The rules themselves are in tests/engine/alarm.test.js.
 const { test, check, at } = require('../lib/page.js');
 const { W, H, FRAME, TRIGGER, pulled } = require('../lib/geometry.js');
@@ -39,17 +39,17 @@ test('a training session', async p => {
   await p.liftAll(); await p.finish(); s = await p.st();
   check('Finish opens the session summary with the session totals', s.summaryOpen && s.summary.shots === 3 && s.summary.breaks180 === 1 && s.summary.moveAlarms === s.violations && s.violations === 2, s);
   check('summary grades only the shots with no alarm', s.summary.unsafeShots === 1 && s.summary.graded === 2 && s.summary.clean === 1 && s.summary.moved === 1 && s.summary.jerked === 0 && s.summary.cleanPct === 50 && s.summary.bestDev !== null, s.summary);
-  const t = await p.text(at.summary.rows);
-  check('summary lists the shot count', t.includes('Shots3'), t);
-  check('summary percentages say they cover the 2 shots with no alarm', t.includes('Clean, of 2 shots with no alarm1 (50%)') && t.includes('Moved, of 2 shots with no alarm1 (50%)') && t.includes('Shots fired during an alarm (not graded below)1'), t);
+  const t = await p.rows(at.summary.details);
+  check('Details list the shot count, the grades of the 2 shots with no alarm, and the shot in the alarm', t.of('Shots') === '3' && t.of('Clean') === '1 (50%)' && t.of('Moved') === '1 (50%)' && t.of('Shots in an alarm') === '1' && t.of('Movement alarms') === '2' && t.of('180 alarms') === '1', t);
+  check('the verdict: clean shots of the graded ones, and the alarms', await p.text(at.summary.verdict) === '1 of 2 clean' && await p.text(at.summary.alarms) === '3 alarms', await p.text(at.summary.ov));
   await p.motion(200, 200, 10); s = await p.st();
   check('trainer is paused while the summary is open', !s.alarmActive && s.summaryOpen && s.paused, s);
-  await p.tap(at.summary.newSession); s = await p.st();
-  check('New session resets the stats and shows the start screen', !s.summaryOpen && !s.running && s.summary.shots === 0 && s.violations === 0 && await p.shown(at.start.ov), s);
+  await p.nextStudent('right', at.summary.next); s = await p.st();
+  check('Next student resets the stats and shows the trainer', !s.summaryOpen && s.running && s.summary.shots === 0 && s.violations === 0 && s.screen === 'trainer', s);
 });
 
 for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {     // drawn and touch-sensitive at the same place (D-71, D-72, D-87)
-  await p.start(); await p.set(at.settings.hand, hand); await p.wait(32);
+  await p.start(); await p.press1(at.settings.hand(hand)); await p.wait(32);
   const box = sel => p.page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   const tr = await box(at.trainer.trigger), fr = await box(at.trainer.frame), guard = await box(at.trainer.guard), left = hand === 'left';
   const z = zoneFor('trigger', W), ex = (left ? 1 - z.x - z.w / 2 : z.x + z.w / 2) * W;
@@ -76,18 +76,24 @@ for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {
   check('the blade follows the finger to the dashes, and there the shot breaks', Math.abs(near.x - rest.x - back * 59) < 0.6 && Math.abs(near.x - mark.x) < 1.5 && one.shots === 0 && s.shots === 1, { rest, near, mark });
 });
 
+test('a finger that slides onto the frame in a drill', { drill: 'bill' }, async p => {     // the rules: tests/engine/command.test.js
+  await p.start(); await p.onFrame(1); await p.live(); await p.onTrigger(); await p.pull(70); await p.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); await p.wait(400);
+  const first = await p.text(at.trainer.command); await p.wait(1300);
+  check('after one of six shots PRESS AGAIN stays, then the page says to lift', first === 'PRESS AGAIN' && await p.text(at.trainer.command) === 'FINGER ON THE FRAME' && /^Lift your finger/.test(await p.text(at.trainer.info)), [first, await p.text(at.trainer.info)]);
+  await p.onFrame(20); check('the finger lifted and back: the drill goes on', await p.text(at.trainer.command) === 'PRESS AGAIN', await p.text(at.trainer.command));
+});
+
 test('debug readout', { settings: { debug: true }, init: () => Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => false }) }, async p => {
   await p.start(); await p.onFrame(); await p.offFrame(); await p.press();
   const s = await p.st(), text = await p.text(at.trainer.debug);
   check('debug readout shows vib: false (pattern 45) after a shot with vibrate refused', s.shots === 1 && /^vib: false \(pattern 45\)$/m.test(text), text);
 });
 
-test('next student', async p => {                         // New session: what the next student must not inherit (WQ-065)
+test('next student', async p => {                         // what the next student must not inherit (WQ-065)
   await p.start(); await p.setDownrange(); await p.onFrame(); await p.offFrame(); await p.press();
-  await p.finish(); await p.tap(at.summary.newSession); let s = await p.st();
-  check('New session clears downrange, stats and the last grade', !s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
-  await p.motion(150, 0, 60);
-  await p.start(); await p.onFrame(12); s = await p.st();
+  await p.finish(); await p.nextStudent('right', at.summary.next); let s = await p.st();
+  check('Next student clears downrange, stats and the last grade', s.running && !s.refSet && s.shots === 0 && s.summary.shots === 0 && s.lastGrade === null && !s.info.shot, s);
+  await p.motion(150, 0, 60); await p.onFrame(12); s = await p.st();
   check('next student, phone turned far away: no 180 alarm, the button reads Set downrange', s.armed && !s.alarmActive && s.breaks180 === 0 && await p.text(at.trainer.downrange) === 'Set downrange' && !(await p.shown(at.trainer.dial)), s);
 });
 
@@ -122,7 +128,7 @@ test('Set downrange', async p => {
 
 // Held for longer than a tap, the first press sets it too: the button says "hold" from then on.
 test('Set downrange, held the first time', async p => {
-  await p.start(); const b = await (await p.page.$(at.trainer.downrange)).boundingBox();
+  await p.start(); await p.ready(); const b = await (await p.page.$(at.trainer.downrange)).boundingBox();
   await p.touch('touchStart', [[b.x + b.width / 2, b.y + b.height / 2, 7]]); await p.wait(650); const before = (await p.st()).refSet; await p.wait(100); const held = (await p.st()).refSet; await p.wait(150); await p.liftAll(); await p.wait(50);
   check('it is set after 0.7 s, before the finger lifts', !before && held && (await p.st()).refSet && await p.text(at.trainer.downrange) === 'Downrange setHold to set again', await p.text(at.trainer.downrange));
 });

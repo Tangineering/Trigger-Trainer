@@ -137,6 +137,6 @@
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #flash.go { animation: flash .12s ease-out; }
 @keyframes flash { from { opacity: .75; } to { opacity: 0; } }
-/* WQ-044 (D-129): with reduced motion or Settings → Shot flash off, a shot outlines the trigger zone for 150 ms
+/* WQ-044 (D-129): with reduced motion or Settings, Screen flash on each shot: Off, a shot outlines the trigger zone for 150 ms
    instead (no animation); flash() never adds .go then, and this rule is a second guard. */
 @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } }

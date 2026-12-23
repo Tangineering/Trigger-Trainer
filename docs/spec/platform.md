@@ -49,7 +49,7 @@ ends with `xyz`.
 
 `axisMismatch(est, axisMode)` returns the estimated order when it clearly contradicts the mapping in use, and `null`
 otherwise. It needs at least 8 windows and a margin of 10 (`AXIS_EST`, D-156 f). The page then shows a notice under the
-muzzle and in Settings. No recording of a real phone gives the notice.
+muzzle and under **Sensors** on Advanced. No recording of a real phone gives the notice.
 
 ## 3. Motion rate and data fields
 

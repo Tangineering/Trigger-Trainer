@@ -14,6 +14,7 @@ const ICONS = {
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6a8.4 8.4 0 0 1 0 12"/>',
   mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   check: '<path d="M4 12.8 9.5 18.3 20.5 6.2" stroke-width="3.6"/>',
+  cross: '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13" stroke-width="3.4"/>',
   down: '<path d="M12 3v15M5.5 12 12 18.5 18.5 12" stroke-width="3"/>',
   up: '<path d="M12 21V6M5.5 12 12 5.5 18.5 12" stroke-width="3"/>',
   still: '<path d="M8.2 2.8h7.6l5.4 5.4v7.6l-5.4 5.4H8.2L2.8 15.8V8.2z" stroke-width="2.6"/><path d="M8 12h8" stroke-width="3"/>',
@@ -28,7 +29,10 @@ const ICONS = {
 /** An icon as SVG text. turn = degrees clockwise. */
 const icon = (name, size = 22, turn = 0) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" `
   + `stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${turn ? ` style="transform:rotate(${turn}deg)"` : ''}>${ICONS[name]}</svg>`;
+/** The arrow of a direction such as 'low left'. */
+const DEG = { high: 0, 'high right': 45, right: 90, 'low right': 135, low: 180, 'low left': 225, left: 270, 'high left': 315 };
+const dirIcon = (dir, size) => icon('up', size, DEG[dir]);
 
-Object.assign(TT, { icon });
+Object.assign(TT, { icon, dirIcon });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/icons.js'] = '1.0.0';   // written by scripts/stamp.js

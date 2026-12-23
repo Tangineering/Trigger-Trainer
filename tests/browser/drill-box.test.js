@@ -1,7 +1,7 @@
 // Box Drill on the page: five positions, the command, the results. Rules: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
 const FRAME_MS = 17, secs = ms => (ms / 1000).toFixed(2) + ' s', near = (shown, ms) => Math.abs(parseFloat(shown) - ms / 1000) <= 0.022;
-const TOTAL = 'Total (beep to last shot)', BEST = 'Best clean total this session';
+const TOTAL = 'Total', BEST = 'Best total this session';
 
 // One position: finger off the frame, n shots, finger back. The cue must come in the frame that shows the finger back.
 async function spot(p, rep, n = 2) {
@@ -44,28 +44,26 @@ test('a run with every variation', { drill: 'box' }, async p => {
   check('finger back at spot 5: results open, 1 run, engine paused, phase ended, five positions done, position 5 in the frame the results opened', d.drillResOpen && d.drillRuns === 1 && d.paused && d.drill.phase === 'ended' && d.drill.repsDone === 5 &&
     d.drill.result.reps.length === 5 && o.all('cue').map(e => e.rep).join() === '1,2,3,4,5' && Math.abs(o.at('cue', { rep: 5 }) - o.at('res')) <= FRAME_MS, [d, o.ev]);
 
-  const rows = await p.rows(), res = d.drill.result, labels = ['Spot 1', 'Spot 2', 'Spot 3', 'Spot 4', 'Spot 1 (last)'], shots = [2, 3, 2, 2, 2];
-  check('results title says Box Drill; rows Spot 1, Spot 2, Spot 3, Spot 4, Spot 1 (last), Total (beep to last shot), With alarm, Best clean total this session (in that order)',
-    /Box Drill/.test(await p.text(at.results.title)) && rows.map(r => r[0]).join('|') === [...labels, TOTAL, 'With alarm', BEST].join('|'), rows);
+  const rows = await p.rows(), marks = await p.marks(), res = d.drill.result, labels = ['Spot 1', 'Spot 2', 'Spot 3', 'Spot 4', 'Spot 1'], shots = [2, 3, 2, 2, 2];
+  check('results title says Box Drill; a mark for each position; Details: the splits of the spot with three shots, total, best, grades, early shots, alarms',
+    /Box Drill/.test(await p.text(at.results.title)) && marks.map(m => m.label).join('|') === labels.join('|') && rows.map(r => r[0]).join('|') === ['Splits, spot 2', TOTAL, BEST, 'Clean', 'Moved', 'Jerked', 'Shots in an alarm', 'Shots before the beep', 'Alarms'].join('|'), [marks, rows]);
   labels.forEach((label, i) => {
     const rep = i + 1, from = rep === 1 ? o.at('beep') : o.at('cue', { rep: i }), n = o.all('shot', { rep }).map(e => e.n);
-    const m = /^time (\d+\.\d\d) s · splits? ([\d. ·]+) s · /.exec(rows.of(label)), splits = m && m[2].split(' · ');
-    check(`"${label}" row: time and splits match the observed frames`, !!m && near(m[1], n[0] - from) && splits.length === shots[i] - 1 && splits.every((x, k) => near(x, n[k + 1] - n[k])), [rows.of(label), from, n]);
+    const [time, more] = marks[i].lines.map(x => x.replace(/^\+| s$/g, '')), splits = shots[i] > 2 ? rows.of(`Splits, spot ${rep}`).replace(/ s$/, '').split(' · ') : [more];
+    check(`position ${rep}, "${label}": time and splits match the observed frames`, near(time, n[0] - from) && (shots[i] === 2 || more === `${shots[i]} shots`) && splits.length === shots[i] - 1 && splits.every((x, k) => near(x, n[k + 1] - n[k])), [marks[i], splits, from, n]);
   });
-  check('a split under 1 s drops the leading zero, a split of 1 s or more reads 1.xx; one split is written "split", two "splits"; a grade for each shot', /^time \d+\.\d\d s · split \.\d\d s · Clean, Clean$/.test(rows.of('Spot 1')) &&
-    /^time \d+\.\d\d s · splits \.\d\d · \.\d\d s · Clean, Clean, Clean$/.test(rows.of('Spot 2')) && /^time \d+\.\d\d s · split 1\.\d\d s · Clean, Clean$/.test(rows.of('Spot 3')), rows);
+  check('a list of splits drops the leading zero, a single split has it', /^\.\d\d · \.\d\d s$/.test(rows.of('Splits, spot 2')) && /^\+0\.\d\d s$/.test(marks[0].lines[1]) && /^\+1\.\d\d s$/.test(marks[2].lines[1]), [rows, marks]);
   check("the number of shots in the texts is the def's shotsPerRep", await p.page.evaluate(() => TDT.DRILL_DEFS.box.shotsPerRep) === 2);
-  check('spot 4 ends with "alarm" and lists alarm for both shots; the other spots carry no alarm mark and are graded', /alarm, alarm · alarm$/.test(rows.of('Spot 4')) && [0, 1, 2, 4].every(i => /Clean$/.test(rows.of(labels[i]))), rows);
+  check('spot 4 is marked with the alarm; the other spots are clean', marks.map(m => m.state).join() === 'ok,ok,ok,alarm,ok' && rows.of('Clean') === '9' && rows.of('Shots in an alarm') === '2', [marks, rows]);
   const total = o.at('shot', { rep: 5, i: 2 }) - o.at('beep');
   check('Total is the beep to the LAST SHOT at spot 5, from the observed frames, not to the results opening', near(rows.of(TOTAL), total) && o.at('res') - o.at('beep') > total + 40, [rows.of(TOTAL), total]);
   check('result: only position 4 is marked (alarms 1, withAlarm), the run counts one alarm, no early shot; shot counts 2, 3, 2, 2, 2', res.reps.map(r => r.withAlarm).join() === 'false,false,false,true,false' && res.reps[3].alarms === 1 && res.withAlarm && res.alarms === 1 && res.early === 0 &&
     res.reps.map(r => r.shots.length).join() === shots.join() && res.reps[3].shots.every(x => x.unsafe), res);
-  check('the With alarm row names one alarm; Best clean total is a dash (the only run had an alarm); no Early row', /^1 alarm /.test(rows.of('With alarm')) && rows.of(BEST) === '—' && !rows.some(r => /Early/.test(r[0])), rows);
+  check('the results name one alarm; the best total is a dash (the only run had an alarm); no early shot', rows.of('Alarms') === '1' && await p.text(at.results.verdict) === '1 alarm' && rows.of(BEST) === '—' && rows.of('Shots before the beep') === '0', rows);
   for (const to of ['landscape', 'portrait']) {
-    await p.turnPhone(to); const r = [await p.reach(at.results.again), await p.reach(at.results.change)], width = p.page.viewportSize().width;
-    const cells = await p.page.$$eval(at.results.cells, (els, w) => els.every(e => { const b = e.getBoundingClientRect(); return b.right <= w + 0.5 && b.left >= -0.5; }), width);
-    check(`Again and Change drill are inside the viewport on the results, ${to}; all cells inside, no horizontal overflow`, r.every(x => x === true) && cells && !(await p.overflowsSideways(at.results.ov)), r);
-    await p.shoot('wq-029', 'results-' + to);
+    await p.turnPhone(to); const r = [await p.reach(at.results.restart), await p.reach(at.results.change), await p.reach(at.results.finish), await p.reach(at.results.details)], width = p.page.viewportSize().width;
+    const cells = await p.page.$$eval(at.results.mark, (els, w) => els.every(e => { const b = e.getBoundingClientRect(); return b.right <= w + 0.5 && b.left >= -0.5; }), width);
+    check(`the four buttons are inside the viewport on the results, ${to}; all cells inside, no horizontal overflow`, r.every(x => x === true) && cells && !(await p.overflowsSideways(at.results.ov)), r);
   }
 });
 
@@ -86,12 +84,12 @@ test('clean runs, cancel, change drill', { drill: 'box' }, async p => {
     }
     for (let rep = 1; rep <= 5; rep++) { if (rep > 1) await p.wait(pause); await spot(p, rep); }
     const d = await p.st(), rows = await p.rows(), res = d.drill.result, o = await p.seen(); totals.push(res.total);
-    check(`run ${totals.length} ends: results open, paused, clean (no With alarm row, no alarms), five positions`, d.drillResOpen && d.drillRuns === totals.length && d.paused && !res.withAlarm && res.alarms === 0 && !rows.of('With alarm') && res.reps.length === 5, rows);
-    check(`run ${totals.length}: Total matches the observed frames; Best clean total is the smaller total so far`, Math.abs(res.total - (o.at('shot', { rep: 5, i: 2 }) - o.at('beep'))) <= FRAME_MS && rows.of(TOTAL) === secs(res.total) && rows.of(BEST) === secs(Math.min(...totals)), [rows, totals]);
+    check(`run ${totals.length} ends: results open, paused, clean (no alarms), five positions`, d.drillResOpen && d.drillRuns === totals.length && d.paused && !res.withAlarm && res.alarms === 0 && rows.of('Alarms') === '0' && res.reps.length === 5, rows);
+    check(`run ${totals.length}: Total matches the observed frames; the best total is the smaller total so far`, Math.abs(res.total - (o.at('shot', { rep: 5, i: 2 }) - o.at('beep'))) <= FRAME_MS && rows.of(TOTAL) === secs(res.total) && rows.of(BEST) === secs(Math.min(...totals)), [rows, totals]);
     if (totals.length === 1) {
       check('the trainer named spot 4 in turn', ['MOVE TO SPOT 2', 'MOVE TO SPOT 3', 'MOVE TO SPOT 4'].every(x => o.signs.includes(x)), o.signs);
-      await p.again(); const a = await p.st();
-      check('Again hides the results and starts a new run in standby (rep 0); the run count stays 1', !a.drillResOpen && a.drill.phase === 'standby' && a.drill.rep === 0 && a.drillRuns === 1 && a.running, a);
+      await p.restart(); const a = await p.st();
+      check('Restart hides the results and starts a new run in standby (rep 0); the run count stays 1', !a.drillResOpen && a.drill.phase === 'standby' && a.drill.rep === 0 && a.drillRuns === 1 && a.running, a);
     }
   }
   await p.changeDrill(); const d = await p.st();

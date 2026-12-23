@@ -18,7 +18,7 @@ async function shot(p) {
 }
 
 test('shot flash', async p => {
-  const on = () => p.value(at.settings.shotFlash), stored = () => p.stored(KEY);
+  const on = async () => await p.chosen(at.settings.flash) === 'on', stored = () => p.stored(KEY);
   check('the start-screen warning box mentions the shot flash', /flash/i.test(await p.text(at.start.warning)));
   await p.start(); let f = await shot(p);
   check('defaults: a shot plays the #flash.go animation, no trigger outline', f.shots === 1 && f.go === 1 && f.anim[0] === 'flash' && f.hit === 0, f);
@@ -30,18 +30,17 @@ test('shot flash', async p => {
   await p.page.emulateMedia({ reducedMotion: 'no-preference' });
   await p.openSettings();
   check('the Shot flash toggle is on by default', await on());
-  await p.set(at.settings.shotFlash, false);
+  await p.press1(at.settings.flash('off'));
   check('turning Shot flash off stores tdt.shotFlash = off', await stored() === 'off');
   check('the toggle does not touch tdt.settings.v2', await p.stored('tdt.settings.v2') === null);
   await p.reload();
   check('the off state survives a reload', (await p.st()).shotFlash === false && !(await on()));
   await p.start(); f = await shot(p);
   check('Shot flash off: a shot adds no #flash.go and outlines the trigger', f.shots === 1 && f.go === 0 && f.hit === 1, f);
-  await p.openSettings(); await p.set(at.settings.shotFlash, true);
+  await p.openSettings(); await p.press1(at.settings.flash('on'));
   check('back on removes the key', await stored() === null);
-  await p.set(at.settings.shotFlash, false); await p.press1(at.settings.restore);
+  await p.press1(at.settings.flash('off')); await p.tap(at.settings.advanced); await p.restoreDefaults();
   check('Restore defaults turns Shot flash back on and removes the key', await stored() === null && await on() && (await p.st()).shotFlash === true);
-  await p.page.$eval(at.settings.shotFlash, e => e.scrollIntoView({ block: 'center' })); await p.shoot('wq-044', 'settings-shot-flash');
 });
 
 test('ARIA', async p => {
@@ -62,9 +61,11 @@ test('contrast', async p => {                              // WCAG relative lumi
     const st = q(at.stage), keep = st.dataset.tone, slide = document.querySelector('.slide');
     for (const k of ['steel', 'safe', 'hold', 'bad', 'trig']) { st.dataset.tone = k; slide.style.transition = 'none'; out['command/' + k] = ratio(getComputedStyle(q(at.region)).color, getComputedStyle(slide).backgroundColor); }
     st.dataset.tone = keep; out.rec = own(q(at.rec));
-    const tip = getComputedStyle(q(at.tip)).color; out['tip/settings'] = ratio(tip, getComputedStyle(q(at.ov)).backgroundColor);
+    const tip = getComputedStyle(q(at.tip)).color; out['tip/panel'] = ratio(tip, getComputedStyle(q(at.tip).closest('.card')).backgroundColor);
+    const seg = [...document.querySelectorAll(at.choices)]; out.chosen = own(seg.find(b => b.getAttribute('aria-pressed') === 'true')); out.other = ratio(getComputedStyle(seg.find(b => b.getAttribute('aria-pressed') === 'false')).color, getComputedStyle(q(at.tip).closest('.card')).backgroundColor);
+    const notes = q(at.notes); out.placeholder = ratio(getComputedStyle(notes, '::placeholder').color, getComputedStyle(notes).backgroundColor);
     for (const v of ['--bg', '--panel']) { probe.style.color = `var(${v})`; out['tip/' + v] = ratio(tip, getComputedStyle(probe).color); }
     return out;
-  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: '.help', ov: at.settings.ov });
-  check('the command in each tone, REC and the small text of Settings are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 9 && Object.values(c).every(v => v >= 4.5), c);
+  }, { stage: at.trainer.stage, region: at.trainer.region, rec: at.trainer.rec, tip: '#tipAlarm', choices: at.settings.choices, notes: at.advanced.notes });
+  check('the command in each tone, REC, the small text, the placeholder and the choices of Settings are at least 4.5:1; the other texts of the trainer are in trainer-layout.test.js', Object.values(c).length === 12 && Object.values(c).every(v => v >= 4.5), c);
 });

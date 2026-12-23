@@ -45,17 +45,17 @@ test('no motion after Start, then a gap', { motion: 'none', drill: 'bill' }, asy
 });
 
 test('a recording with no motion data', { init: () => { navigator.canShare = undefined; } }, async p => {
-  await p.tap(at.start.settings); await p.startRecording('free'); await p.wait(500); await p.sensor('none'); await p.wait(5500); const l = await look(p);
+  await p.startRecording('free'); await p.wait(500); await p.sensor('none'); await p.wait(5500); const l = await look(p);
   check('stale motion ends the recording and opens the steps', !l.s.recording && l.help && l.s.paused && l.s.motionPaused, l);
-  await p.tap(at.motion.back); await p.tap(at.pause.settings);
-  check('the recording is kept (Save last recording), and Settings says why it ended', /Last recording.*Recording ended: no motion data/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
+  await p.tap(at.motion.back); await p.openAdvanced('recording');
+  check('the recording is kept (Save last recording), and Settings says why it ended', /Last recording.*Recording ended: no motion data/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
 });
 
 // The wait for the first sample starts again whenever the trainer comes back on the screen, however long it was away.
-test('a new wait after the start screen', { motion: 'none' }, async p => {
-  await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.newSession);
-  await p.sensor('none'); await p.wait(6500); await p.start(500); let l = await look(p);
-  check('6.5 s on the start screen, then Start: 0.5 s later no demo, no help, not paused', l.s.running && !l.s.motionBannerOpen && !l.fixBtn && !l.help && !l.s.paused, l);
+test('a new wait after Next student', { motion: 'none' }, async p => {
+  await p.page.evaluate(() => __sim.set({ kind: 'ok' })); await p.start(500); await p.finish(); await p.tap(at.summary.next);
+  await p.sensor('none'); await p.wait(6500); await p.click(at.next.right); await p.started(); await p.wait(500); let l = await look(p);
+  check('6.5 s on Next student, then a hand: 0.5 s later no demo, no help, not paused', l.s.running && !l.s.motionBannerOpen && !l.fixBtn && !l.help && !l.s.paused, l);
   await p.sensor('ok'); await p.wait(300); l = await look(p);
   check('and the trainer runs when the samples come', l.s.running && !l.s.motionBannerOpen && !l.help && !l.s.paused, l);
 });
@@ -89,8 +89,8 @@ test('the stream stalls', { gravity: true }, async p => {  // WQ-062, D-151
   check('a press during the stall is Not measured, not Clean', l.s.shots === 2 && l.s.lastGrade === 'Not measured' && l.s.info.word === 'Shot' && l.s.info.note === 'Not graded' && l.s.summary.clean === 1 && l.s.summary.unmeasured === 1 && l.s.summary.graded === 1, l);
   await p.sensor('ok'); await p.onFrame(); l = await look(p);
   check('recovery: SAFE TO MOVE again; the long gap cleared downrange', l.sign === SAFE && l.strip === GREEN && !l.s.refSet, l);
-  await p.liftAll(); await p.finish(); const rows = await p.text(at.summary.rows), note = await p.text(at.summary.plotNote);
-  check('the summary has a row for the shot that was not measured, and the plot says so', /not measured, no motion data \(not graded below\)1/.test(rows) && /1 of the last 2 shots/.test(note), [rows, note]);
+  await p.liftAll(); await p.finish(); const rows = await p.rows(at.summary.details), said = [await p.text(at.summary.verdict), await p.text(at.summary.tip)];
+  check('Finished grades the measured shot only and says why, and Details count the other one', said.join('|') === '1 of 1 clean|One shot is not graded: no motion data.' && rows.of('Not graded, no motion data') === '1' && rows.of('Clean') === '1 (100%)', [rows, said]);
 });
 
 test('the stream stops in a 180 alarm', { gravity: true }, async p => {
@@ -139,8 +139,8 @@ test('axis notice', async p => {
   });
   await p.wait(8000); const l = await look(p);
   check('a spec-order phone under Auto: the trainer shows the axis notice', l.s.axisMismatch === 'spec' && /^The 180 rule may miss a turn/.test(l.info), l);
-  await p.openSettings();
-  check('Settings shows it at the axis mapping, which stays on Auto', await p.shown(at.settings.axisNotice) && await p.value(at.settings.axisMode) === 'auto');
+  await p.openAdvanced('sensors');
+  check('Advanced shows it at the axis mapping, which stays on Auto', await p.shown(at.advanced.axisNotice) && await p.chosen(at.advanced.axisMode) === 'auto');
 });
 
 // ---- The steps for each phone (WQ-076). The user agent chooses the words only (D-142, D-175). ----
@@ -170,7 +170,7 @@ test('allowed after a refusal', { motion: 'none', userAgent: IPHONE, init: answe
 test('refused, upright, with a recording asked for', { motion: 'none', portrait: true, userAgent: IPHONE, init: answers('denied') }, async p => {
   let l = await refused(p); check('the steps come before the rotate page', l.help, l); await p.wait(4000); check('and stay', (await look(p)).help);
   await p.tap(at.motion.demo); check('Go on without alarms, upright: the rotate page', (await p.st()).screen === 'rotate'); await p.tap(at.rotate.back);
-  await p.tap(at.start.settings); await p.page.click(at.settings.record); await p.started(); await p.wait(100); l = await look(p);
+  await p.openAdvanced('recording'); await p.page.click(at.advanced.record); await p.started(); await p.wait(100); l = await look(p);
   check('Start recording: the steps, and nothing records', l.help && !l.s.recording, l);
 });
 test('an iPhone icon', { motion: 'none', userAgent: IPHONE, init: answers('denied') + ICON }, async p => {

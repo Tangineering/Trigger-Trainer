@@ -7,21 +7,21 @@ recording back through `engine.js` and checks it.
 ## Making a recording
 
 1. Open the trainer on the phone (the HTTPS GitHub Pages URL; motion data needs HTTPS).
-2. Settings → **Record test data**. Pick a drill, optionally add notes (phone model, grip, hand; no names).
-3. **Start recording**. Settings close and a **REC** button with the time takes the place of **Pause**.
-4. Do the drill (hints below). Tap **REC** to stop. The file is saved and Settings opens at **Record test
-   data**, ready for the next drill. You don't need **Save last recording**.
+2. Settings → **Advanced** → **Recording**. Pick a drill, optionally add notes (phone model, grip, hand; no names).
+3. **Start recording**. The trainer shows and a **REC** button with the time takes the place of **Pause**.
+4. Do the drill (hints below). Tap **REC** to stop. The file is saved and Advanced opens at
+   **Recording**, ready for the next drill. You don't need **Save last recording**.
    The share sheet opens with `tdt-<drill>-<date>.json`. Save it to Files, AirDrop it, or email it to yourself.
    - **Android Chrome** won't share `.json` files. The page then offers the same file as `.txt` (keep that
      name; the tests read `.txt` recordings too), and if that's refused as well it downloads the `.json`
      (Files app › Downloads). On a Pixel 11 it downloads (Ricky, 2026-10-20).
    - The line under the target says what happened: shared, downloaded, cancelled, or failed.
-5. **Save last recording** (Settings) saves the most recent recording again: use it if you cancelled the
+5. **Save last recording** (Settings → **Advanced** → **Recording**) saves the most recent recording again: use it if you cancelled the
    share sheet or want a second copy. Opening Settings mid-recording stops it without saving; save it there.
-   Recordings stop on their own at 3 minutes (not saved; Settings opens over the trainer so you can save it).
-   If another screen shows at that moment, for example the drill results, it stays: open Settings later and save it there.
-   **Finish**, **Next student** and the start of another drill also end the recording without saving it: open Settings and
-   save it there. On Android, Back opens **Pause** while you record. The recording goes on through **Pause**, **Resume** and
+   Recordings stop on their own at 3 minutes (not saved; Advanced opens over the trainer so you can save it).
+   If another screen shows at that moment, for example the drill results, it stays: open **Recording** later and save it there.
+   **Finish**, **Next student** and the start of another drill also end the recording without saving it: open **Recording** and
+   save it there. **Next student** says when a recording is not saved. On Android, Back opens **Pause** while you record. The recording goes on through **Pause**, **Resume** and
    **Restart**.
 
 Nothing is sent anywhere unless you share the file.
@@ -49,11 +49,11 @@ no names: phone model, grip and hand are enough.
 | `180-safe` | Point downrange, tap **Set downrange**, finger on frame. Swing ~70° left, right, up, down, returning each time | No alarm of any kind |
 | `axis-up` | Finger on frame; still 1 s; tilt muzzle **up** ~20°; hold 1 s; stop | Biggest excursion reads as up |
 | `axis-right` | Finger on frame; still 1 s; swing muzzle to **your right** ~20°; hold 1 s; stop | Biggest excursion reads as right |
-| `drill-bill` | Select **Bill Drill** in the drill list first, then **Pause → Settings**. Finger on frame; wait for the start beep; fire six; finger back on frame | One `drillBeep`, one `drillEnd`, six run shots |
-| `drill-low-ready` | Select **Low Ready** in the drill list first, then **Pause → Settings**. Finger on frame; on each beep raise and fire two, finger back on frame, wait for the three beeps, back to low ready. Five reps | Five `drillBeep`, four `drillCue`, one `drillEnd` |
+| `drill-bill` | Select **Bill Drill** in the drill list first, then **Pause → Settings → Advanced → Recording**. Finger on frame; wait for the start beep; fire six; finger back on frame | One `drillBeep`, one `drillEnd`, six run shots |
+| `drill-low-ready` | Select **Low Ready** in the drill list first, then **Pause → Settings → Advanced → Recording**. Finger on frame; on each beep raise and fire two, finger back on frame, wait for the three beeps, back to low ready. Five reps | Five `drillBeep`, four `drillCue`, one `drillEnd` |
 | `drill-low-ready-class` | Replay only: the page no longer offers this label (D-165). A Low Ready run of an earlier release with a class code; only the synthetic recording uses it | Five `drillBeep` on the shared schedule (`TDT.slotAt`), four `drillCue`, one `drillEnd` |
-| `drill-box` | Select **Box Drill** in the drill list first, then **Pause → Settings**. Finger on frame; on the beep fire two or more, finger back on frame, three beeps, move to the next spot (finger on the frame); five positions ending back at spot 1 | One `drillBeep`, four `drillCue` (`move`), one `drillEnd` |
-| `drill-transitions` | Select **Transitions** in the drill list first, then **Pause → Settings**. Finger on frame; wait for the start beep; fire two at a target, swing to the next with the finger on the trigger, fire two; ten shots; finger back on frame | One `drillBeep`, no `alarmStart` between the first and the tenth shot, one `drillEnd` |
+| `drill-box` | Select **Box Drill** in the drill list first, then **Pause → Settings → Advanced → Recording**. Finger on frame; on the beep fire two or more, finger back on frame, three beeps, move to the next spot (finger on the frame); five positions ending back at spot 1 | One `drillBeep`, four `drillCue` (`move`), one `drillEnd` |
+| `drill-transitions` | Select **Transitions** in the drill list first, then **Pause → Settings → Advanced → Recording**. Finger on frame; wait for the start beep; fire two at a target, swing to the next with the finger on the trigger, fire two; ten shots; finger back on frame | One `drillBeep`, no `alarmStart` between the first and the tenth shot, one `drillEnd` |
 
 Expectations live in `tests/expectations.js`. For `axis-*` drills the replay also tries every gyro
 mapping and flip, and when a phone has both axis recordings it prints the one mapping that fits both.
@@ -120,7 +120,7 @@ A `shot` made without fresh rotation data has the grade `"Not measured"` and the
 with the trigger touched before the frame has an `alarmStart` and no `shot` (WQ-061).
 
 A recording made with a drill selected starts its `log` with an `r` row: the engine draws the random start-beep
-delay from that seed, so the replay beeps at the same moment as the live run. Each **Again** and **Restart** adds another `r` row
+delay from that seed, so the replay beeps at the same moment as the live run. Each **Restart** adds another `r` row
 mid-log (a new seed), and **Next student** adds an `x` row. Freestyle recordings have neither.
 
 The page writes no `w` row and no fifth element in an `r` row any more (D-165), but both still replay

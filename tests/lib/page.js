@@ -86,11 +86,14 @@ class PageBase {
   // What the trainer tells the student at this moment, as one line: COMMAND | text under the muzzle. The screen may still show
   // the command before it for SHOW_MS (js/command.js).
   async sign() { const s = await this.st(); return `${s.command} | ${words(s.info)}`; }
-  async rows() {                                          // the results table: [label, value] pairs, and by label
-    const list = await this.page.$$eval(at.results.rows, trs => trs.map(tr => [...tr.children].map(td => td.textContent)));
+  // Details of the drill results or of Finished, opened and closed again: [label, value] pairs, and by label.
+  async rows(sel = at.results.details) {
+    await this.press1(sel); const list = await this.page.$$eval(at.details.rows, es => es.map(e => [...e.children].map(c => c.textContent))); await this.press1(at.details.back);
     list.of = k => (list.find(r => (k instanceof RegExp ? k.test(r[0]) : r[0] === k)) || [])[1];
     return list;
   }
+  // The marks of the drill results: { label, lines, state, says }.
+  marks() { return this.page.$$eval(at.results.mark, es => es.map(e => ({ label: e.querySelector('b').textContent, lines: [...e.querySelectorAll('span')].map(x => x.textContent), state: e.className.split(' ')[1], says: e.getAttribute('aria-label') }))); }
   // true when the control can be scrolled into view and is then completely inside the screen; otherwise its box.
   reach(sel) {
     return this.page.$eval(sel, e => {
@@ -118,6 +121,8 @@ class PageBase {
     await this.page.mouse.click(...at);
   }
   async tap(sel, settleMs = 100) { await this.click(sel); await this.wait(settleMs); }
+  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js).
+  ready() { return this.page.evaluate(() => TT.tapGuarded() && __sim.until(() => !TT.tapGuarded(), null, 60)); }
   async press1(sel) { await this.page.$eval(sel, e => e.click()); await this.wait(32); }  // for a control that is not on screen
   async set(sel, v) {
     await this.page.$eval(sel, (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, v);
@@ -133,24 +138,39 @@ class PageBase {
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
   pause() { return this.tap(at.trainer.pause); }
   async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
-  // Back to the trainer: Go on without alarms, or Done in Settings and then the green button of Pause, which is Restart in a timed drill.
+  // A panel of Advanced: from the start screen, the trainer, Pause, Settings, or another panel.
+  async openAdvanced(tab = 'alarm') {
+    if (await this.shown(at.start.ov)) await this.tap(at.start.settings);
+    else if (await this.shown(at.pause.ov)) await this.tap(at.pause.settings);
+    else if (!(await this.shown(at.settings.ov)) && !(await this.shown(at.advanced.ov))) await this.openSettings();
+    if (await this.shown(at.settings.ov)) await this.tap(at.settings.advanced);
+    await this.tap(at.advanced.tab(tab));
+  }
+  // The chosen button of a row such as at.settings.hand.
+  chosen(row) { return this.page.$$eval(row('x').split(' ')[0] + ' button', bs => bs.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.v).join()); }
+  async restoreDefaults() { await this.press1(at.advanced.tab('restore')); await this.press1(at.advanced.restore); }
+  // Back to the trainer: Go on without alarms, or Done in Advanced and in Settings and then the green button of Pause, which is Restart in a timed drill.
   async resume() {
     if (await this.shown(at.motion.ov)) await this.tap(await this.shown(at.motion.train) ? at.motion.train : at.motion.demo);
+    if (await this.shown(at.advanced.ov)) await this.tap(at.advanced.done);
     if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
     if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
   }
-  async finish() { await this.pause(); await this.tap(at.pause.finish); }
-  setDownrange() { return this.tap(at.trainer.downrange, 48); }
-  openPicker() { return this.tap(at.start.drill, 32); }
+  async finish() { await this.pause(); await this.tap(at.pause.finish); await this.ready(); }
+  // Next student, on Pause or on Finished, and then a hand.
+  async nextStudent(hand = 'right', from = at.pause.next) { await this.ready(); await this.tap(from); await this.ready(); await this.click(at.next[hand]); await this.started(); await this.wait(150); }
+  async setDownrange() { await this.ready(); await this.tap(at.trainer.downrange, 48); }
+  async openPicker(from = at.start.drill) { await this.ready(); await this.tap(from, 32); await this.ready(); }
   highlighted() { return this.page.$eval(at.picker.selected, e => e.dataset.id); }
   async choose(id, settleMs = 150) { await this.openPicker(); await this.click(at.picker.run(id)); await this.started(); await this.wait(settleMs); }    // on the start screen: it starts the drill
   // Another drill during a session, from the trainer.
-  async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
-  async again() { await this.offFrame(5); await this.tap(at.results.again); }
-  async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
-  async startRecording(label, notes = 'test') {
-    await this.page.selectOption(at.settings.label, label); await this.page.fill(at.settings.notes, notes);
-    await this.click(at.settings.record); await this.started(); await this.wait(100);
+  async change(id) { await this.pause(); await this.openPicker(at.pause.change); await this.tap(at.picker.run(id)); }
+  async restart() { await this.offFrame(5); await this.tap(at.results.restart); }    // on the drill results
+  async changeDrill() { await this.offFrame(5); await this.openPicker(at.results.change); }
+  async startRecording(label, notes = 'test') {                  // from the start screen, the trainer, Settings or Advanced
+    await this.openAdvanced('recording');
+    await this.page.selectOption(at.advanced.label, label); await this.page.fill(at.advanced.notes, notes);
+    await this.click(at.advanced.record); await this.started(); await this.wait(100);
   }
   async download(action) {                                // the file that the action saves
     const [d] = await Promise.all([this.page.waitForEvent('download'), action()]);

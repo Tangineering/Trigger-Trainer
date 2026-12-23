@@ -1,12 +1,12 @@
 // The drill list (#drillOv) and the page of one drill (#drillPageOv). A tap on a drill starts it; How opens its page.
 (TT => {
 'use strict';
-const { $, onTap, go, open, close, icon, DRILL_MODES, drillMode, stepText, runDrill } = TT;
+const { $, onTap, go, open, close, settled, icon, DRILL_MODES, drillMode, stepText, runDrill } = TT;
 
 function button(cls, html, label, fn) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = cls; b.innerHTML = html; if (label) b.setAttribute('aria-label', label);
-  onTap(b, fn); return b;
+  onTap(b, settled(fn)); return b;                     // Change drill can lie under a tile, and How under Start
 }
 function renderPicker() {
   const tiles = DRILL_MODES.map((m, i) => {
@@ -37,7 +37,7 @@ function openDrillPage(id) {
 function bindPicker() {
   onTap($('drillBack'), close);
   onTap($('drillPageBack'), () => go('picker'));
-  onTap($('drillGo'), tap => runDrill(page.id, tap));
+  onTap($('drillGo'), settled(tap => runDrill(page.id, tap)));
 }
 
 Object.assign(TT, { openPicker, bindPicker });

@@ -5,19 +5,22 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Eleven elements can cover it.
+The trainer is `#stage`. Fourteen elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
-| `#startOv` | Start screen | Load, **Next student**, **New session** |
+| `#startOv` | Start screen | Load, **Back** on the rotate page, **Back** after a refusal of motion access |
 | `#aboutOv` | About | `#aboutBtn` |
-| `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause and on the drill results |
+| `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause, on the drill results and on Finished |
 | `#drillPageOv` | Page of one drill | **How** in the drill list |
 | `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
 | `#pauseOv` | Pause | **Pause**; the end of full screen during training |
-| `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording |
-| `#summaryOv` | Session summary | **Finish** on Pause |
+| `#nextOv` | Next student: the choice of the hand | **Next student** on Pause and on Finished |
+| `#settingsOv` | Settings | **Settings** on Pause and on the start screen |
+| `#advancedOv` | Advanced: the other settings, the axis check and the recorder | **Advanced** and **Custom** in Settings, the end of a recording |
+| `#summaryOv` | Finished: the summary of the session | **Finish** on Pause and on the drill results |
 | `#drillResOv` | Drill results | The end of a drill run |
+| `#detailsOv` | Details: the figures of a run or of the session | **Details** on the drill results and on Finished |
 | `#motionOv` | Motion page: steps for missing motion data | **Start** when motion access is refused, missing motion data, **No motion data** on the trainer and on Pause |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
@@ -32,16 +35,19 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `about` | `#aboutOv` | no | the start screen |
 | `picker` | `#drillOv` | no | the screen that opened it |
 | `drill` | `#drillPageOv` | no | the drill list |
-| `tutorial` | `#tutorialOv` | no | as **Skip**: the screen that opened it |
+| `tutorial` | `#tutorialOv` | no | as **Done**: the screen that opened it |
 | `trainer` | `#stage` | yes | opens Pause |
 | `pause` | `#pauseOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
+| `next` | `#nextOv` | no | the screen that opened it; nothing is cleared |
 | `rotate` | `#rotateOv` | no | as **Back**: the start screen |
 | `motion` | `#motionOv` | no | the start screen after a refusal at **Start**, otherwise the screen that opened it; see section 6 |
 | `settings` | `#settingsOv` | no | as **Done**: the screen that opened it |
-| `results` | `#drillResOv` | no | as **Again** |
-| `summary` | `#summaryOv` | no | as **Keep training** |
+| `advanced` | `#advancedOv` | no | as **Done**: the screen that opened it: Settings, or after a recording the screen on which it ended |
+| `results` | `#drillResOv` | no | as **Restart** |
+| `summary` | `#summaryOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
+| `details` | `#detailsOv` | no | the screen that opened it |
 
-- **Return.** More than one screen leads to the drill list, How it works, Settings and Pause. `open(name)` notes the screen
+- **Return.** More than one screen leads to the drill list, How it works, Settings, Advanced, Pause, Next student and Details. `open(name)` notes the screen
   that opened them, and `close()` returns to it.
 - **Covered screens.** Every other screen is `inert`. It takes no focus and no tap, and a screen reader does not read it.
   The lift of a finger that is already on the trainer still reaches the engine.
@@ -49,6 +55,10 @@ for each screen. Only `go(name)` shows or hides a screen.
 - **Back.** Escape and the Back key or gesture of Android do what the table shows. The page uses `CloseWatcher` for the Back
   of Android and adds no entry to the browser history. Where `CloseWatcher` is missing, for example in Safari, the Back of
   the browser leaves the page.
+- **Double tap** (D-183). A new screen comes under the finger that has tapped. In the first 500 ms (`TAP_GUARD_MS`) after `go()` a button that is
+  bound with `settled()` takes no tap, so that the second tap of a double tap changes nothing. These are **Set downrange** (a tap and a
+  hold), the drill list, **Start** on a drill page, the actions of Finished, the hands of Next student and the choices of Settings and
+  Advanced. The keyboard and a screen reader are not held back.
 - **Full screen.** `train()` leads to the trainer from every other screen of a session and requests full screen again
   (`fullScreen()`). When full screen ends while the trainer shows, `onFullScreen()` opens Pause (D-173). Chrome on Android is
   expected to use the first Back to leave full screen, so that this Back also pauses. This is not checked on a phone. A
@@ -83,15 +93,37 @@ how to switch off the rotation lock on an iPhone and on Android. **Back** calls 
 | **Restart** in a timed drill | A new run of the drill | stay | stays |
 | **Restart** in Freestyle | The count starts again | 0 | stays |
 | **Change drill** | Opens the drill list | stay | stays |
-| **Finish** | Shows the summary | stay | stays |
-| **Next student** | `nextStudent()`: the start screen and a new engine; the hand and the drill stay | 0 | cleared |
+| **Finish** | Shows Finished | stay | stays |
+| **Next student** | Opens the choice of the hand; a hand then clears the session | stay until a hand is tapped | stays until a hand is tapped |
 
 - The title names the drill, the number of shots and a running recording. It follows a change while Pause shows.
 - A pause cancels the run of a drill, so a timed drill has no **Resume**. Its green button is **Restart**.
 - **No motion data: tap to fix** (`#pauseFix`) shows while `motionBannerOpen` is true.
-- From the trainer, a restart takes two taps, and another drill takes three.
+- From the trainer, a restart takes two taps. Another drill and the next student take three.
 - In landscape the green button is at the muzzle, on the side of the support hand. For the left hand, `layout()` sets the
   class `left` on `body`, and the title bar and the grid of each `.page` are mirrored. In portrait the buttons form a list.
+
+**Next student** (`#nextOv`, D-146, D-180). The page asks "Which hand do you shoot with?" and names the drill that starts. A tap on
+**Left hand** or **Right hand** calls `nextStudent(hand, tap)`. It clears the last student, sets the hand and calls `start()`, so that the
+trainer shows after three taps: **Pause**, **Next student**, the hand.
+
+| Cleared | Kept |
+|---|---|
+| Shots, target and grades | The selected drill |
+| Alarms and their counters | The volume and every other setting |
+| Drill results and the best run | The last recording, for **Save last recording** |
+| Session time | Motion access |
+| Downrange, and the collected drift of the gyroscope | |
+| **Go on without alarms**: without motion data the steps open again | |
+
+- Before a hand is tapped, nothing changes, and **Back** returns to Pause or to Finished.
+- **Volume 0.** The button **The volume is 0: tap for sound** (`#nextSound`) shows. It sets the default volume and plays the OK tone.
+  A student who does not tap it gets DEMO: NO ALARMS.
+- **Recording.** A running recording ends when a hand is tapped, and it is kept. While a recording runs, or while the last one is not
+  saved (`recSaved`), the page says "A recording is not saved. It stays in Settings, Advanced." (`#nextRec`).
+- The cards ignore a tap for 500 ms after the page opens and also after `#nextSound`, because that button moves them.
+- **Left hand** is always the left card. The grid is not mirrored for the left hand.
+- With the phone upright, the rotate page shows at once.
 
 **Start screen** (D-146, D-174). It fits without scrolling at the four sizes below. `renderStart()` in `js/screens/start.js` draws
 everything on it that can change.
@@ -110,7 +142,7 @@ everything on it that can change.
 **About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
-The start screen, About, the drill list, the drill pages, Pause, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
+The start screen, About, the drill list, the drill pages, Pause, Next student, Settings, Advanced, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
 their buttons at least 48 px.
 
@@ -123,10 +155,46 @@ requests fullscreen, the landscape lock and the wake lock, and starts the select
 - If Safari refuses the permission for a tap beside another finger, the start screen shows and asks for a tap with one
   finger (`#startNote`).
 
-**Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
-200). **Keep training** returns to the trainer. **New session** ends a recording, shows the start
-screen and creates a new engine. The next student therefore starts without shots, without downrange and without an axis
-estimate (D-157 e). `sessionT0` is the start of the summarized time.
+**Results** (D-144, D-179). The drill results and Finished show one verdict, one tip and the actions. The figures are on
+Details. `runResult()` and `sessionResult()` in `js/verdict.js` decide what the screens say. They have no DOM access, and
+`tests/engine/verdict.test.js` checks each verdict and each tip. A grade always comes from the engine.
+
+| Screen | Verdict | Beside it | Actions |
+|---|---|---|---|
+| Drill results | "5 of 6 clean", or "1 alarm" on red when the run had an alarm | The total time; in Low Ready the average reaction; after an alarm the clean shots | **Finish**, **Change drill**, **Restart** |
+| Finished | "34 of 38 clean" | The number of alarms, when there were any | **Change drill**, **Next student**, and **Resume** in Freestyle or **Restart** in a timed drill |
+
+- The verdict counts the graded shots only (D-45). Without a graded shot it is the number of shots, for example "6 shots".
+- The actions have the names and the effects of Pause. The green button is at the muzzle.
+- **Tip.** The first line of this list that applies gives the only tip:
+  1. An alarm. The most frequent kind decides; see "Alarms" below. When one rep or position has the alarm, the tip names it.
+  2. No graded shot: "Not graded: no motion data."
+  3. A shot before the beep: "One shot came before the beep. Wait for it."
+  4. A shot that is not Clean: one shot with its place and direction, or the direction that more than half of these shots
+     have. The advice is "Press straight back." In Transitions it is "Stop the swing, then press." when most of these shots
+     are the first shot after a swing.
+  5. A shot without motion data.
+  6. All clean: the next step of the drill (`next` in `DRILL_MODES`). On Finished it is another drill, or more shots after
+     fewer than five.
+- **Marks** on the drill results: one for each shot of the Bill Drill, each rep, each position or each pair. A mark shows the
+  times and a check mark, the direction of the worst shot on amber, or a warning sign on red. A shot or rep that is not
+  completely graded has no sign.
+- **Directions.** The result of the engine has no direction, so the page finds each shot of a run in the last 200 shots of
+  `view()`. A shot that is not found there has no direction in the tip.
+- **Alarms** (D-184). `TT.alarms` (`js/session.js`) notes each alarm with its kind, which `alarmKind()` decides when the alarm starts. A
+  movement alarm that becomes a 180 alarm is one 180 alarm. The rows on Details of the session come from this list, so that they add up
+  to the number on Finished. When two kinds are equally frequent, the first one in this table gives the tip.
+
+  | Kind | The alarm | Tip | Row on Details |
+  |---|---|---|---|
+  | `turn` | 180 alarm | Keep the muzzle on the targets. | 180 alarms |
+  | `frame` | Every other movement alarm, also after the break with the finger still on the trigger | Put your finger on the frame before you move. | Movement alarms |
+  | `press` | The phone moved during a pull, before the break | Hold still while you press. | Movement alarms |
+  | `swing` | Transitions, between the first and the tenth shot: the finger had left the trigger | Keep your finger on the trigger while you swing. | Movement alarms |
+  | `first` | The trigger before the frame (D-149) | Finger on the frame first, then the trigger. | Trigger before the frame (only when there was one) |
+- **Target** on Finished: the last 200 shots, with the marks of the trainer. It is hidden when no shot was measured.
+- **Time.** `sessionT0` is the start of the session. **Restart** in Freestyle, **Set shots and target to 0** and **Next student** set it again.
+- **Details** say once what the figures leave out: "Grades, averages and bests leave out everything with an alarm."
 
 ## 2. Trainer
 
@@ -176,6 +244,10 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
 - **Slid finger.** The finger that came onto the trigger does not count on the frame until it is lifted (D-75). When it lies on the
   frame strip and the command is FINGER ON THE FRAME, the text is "Lift your finger. Then lay it on the frame." (D-177). This text
   comes before the result of the shot and before the text for missing sound.
+- **Slid finger in a drill.** Before the last shot the command first stays, because the strip and the trigger are neighbours and the
+  finger of a fast string can touch the strip. When the finger has rested there for 0.7 s (`SLID_MS`), the command is FINGER
+  ON THE FRAME with the same text. The 500 ms after a shot do not count, and a pull that goes on starts the time again. A pull that only
+  stays, for example after a shot, does not. A press or a lift ends the help. In the free window of Transitions the finger may stay, so nothing changes.
 - **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. A 180 alarm without sound
   also shows the angle. Sound, vibration
   and timing of the alarm do not depend on the command.
@@ -239,8 +311,8 @@ two **Test sound** buttons are beside the volume on the start screen and in Sett
 
 `buzz()` calls `navigator.vibrate` where it exists. The debug readout shows its last result as `vib`.
 
-**Shot flash** (D-129). `flash()` lights the whole screen for each shot. The flash is replaced when the setting **Shot
-flash** is off or when the phone requests reduced motion. The trigger zone then gets a static white outline of 3 px
+**Shot flash** (D-129). `flash()` lights the whole screen for each shot. The flash is replaced when the setting **Screen
+flash on each shot** is off or when the phone requests reduced motion. The trigger zone then gets a static white outline of 3 px
 for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
 
 **Lost sound** (WQ-059, D-147, D-157 a). The phone can stop the audio context, for example for a call.
@@ -272,15 +344,37 @@ for 150 ms (class `hit` on `#trigZone`). Sound and vibration do not change.
   later stays.
 - `S` is changed in place and never replaced, because the engine holds this object.
 - Use a new settings key when the schema changes incompatibly.
-- **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots and downrange stay
-  (WQ-065). It also resets the shooting hand.
+- **Restore defaults** removes the stored settings and turns the shot flash on. The engine, the shots, the drill and downrange stay
+  (WQ-065). It also resets the shooting hand and the volume. The button on Advanced opens a question, and only **Yes, restore**
+  changes something.
 - The page removes the class code settings of earlier releases at load (D-165); see `class-code.md`.
 
-`SLIDERS` defines the sliders of Settings and of the start screen. `syncSliders(k)` keeps two sliders of the same
-setting equal. Settings also shows live sensor values, the angle from downrange (`muzzleDeg`, which goes on while the engine is paused), the axis check `#axisCanvas` and the recorder.
+**Settings** (`#settingsOv`, D-181) holds the four settings of a student: **Shooting hand**, **Volume** with **Test sound**,
+**Movement alarm sensitivity** and **Screen flash on each shot**.
 
-**Overall sensitivity** (D-89, D-91, D-92). This list is a preset of the page. `SENS_PRESETS` holds the factors, and
-`applySensitivity` writes the results into three sliders, rounded to the slider step:
+- The line "Changed in Advanced" (`#advChanged`) shows when `advancedChanged()` finds another value than the default in a setting of
+  Advanced. The three limits that **Low** and **High** set do not count.
+- The cards are not mirrored for the left hand, so that a change of hand does not move them under the finger.
+
+**Advanced** (`#advancedOv`, D-181) is for the instructor. A button for each group shows its panel. It always opens at **Alarm limits**,
+and after a recording at **Recording**.
+
+| Panel | Contents |
+|---|---|
+| **Alarm limits** | `moveDps`, `moveAcc`, `offFrameDeg`, `graceMs` |
+| **Trigger** | `pullPx`, `steadyDeg`, `jerkMs`, and **Set shots and target to 0** |
+| **180 rule** | `rule180`, `limit180Deg`, and the live angle from downrange (`muzzleDeg`, which goes on while the engine is paused) |
+| **Drill beeps** | `beepHz`, `beepMs` |
+| **Sensors** | `axisMode`, `debug` (**Values on the trainer**), the live sensor values, the axis notice, the version line |
+| **Axis check** | The picture `#axisCanvas`, **Re-center**, `flipV`, `flipH` |
+| **Recording** | The recorder; see section 7 |
+| **Restore defaults** | The question before it |
+
+`SLIDERS` defines the sliders of Settings, of Advanced and of the start screen. `syncSliders(k)` keeps two sliders of the same
+setting equal. The last line of a panel with sliders shows the help of the slider in use. No text of the page names a decision number.
+
+**Movement alarm sensitivity** (D-89, D-91, D-92). It is a preset of the page. `SENS_PRESETS` holds the factors, and
+`chooseSensitivity` writes the results into three sliders, rounded to the slider step:
 
 | Preset | Factor | `moveDps` | `moveAcc` | `offFrameDeg` |
 |---|---|---|---|---|
@@ -289,9 +383,8 @@ setting equal. Settings also shows live sensor values, the angle from downrange 
 | High | 0.7 | 17.5 | 1.05 | 3.5 |
 
 `sensPreset` calculates the values of a preset. `sensitivityFor(S)` returns the preset that matches the sliders, or
-**Custom**. The page stores the changed slider keys and never the preset. The slider steps are 0.5, 0.05 and 0.5, and
-`trim: true` removes trailing zeros from the values. The slider order is `moveDps`, `moveAcc`, `offFrameDeg`, `graceMs`,
-`jerkMs`.
+**Custom**. The button **Custom** shows only then, and it leads to **Alarm limits**. The page stores the changed slider keys and never the preset. The slider steps are 0.5, 0.05 and 0.5, and
+`trim: true` removes trailing zeros from the values.
 
 ## 6. Missing rotation data
 
@@ -302,7 +395,7 @@ detects this with its own clock, and this time is never an engine input (D-123).
   sample with acceleration but without rates.
 - **Condition.** The page must be running, visible and in landscape. No sample with rates has arrived for
   `NO_MOTION_START_MS` (2 s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time
-  starts again at `watchT0`, when the page becomes running, visible and in landscape.
+  starts again at `watchT0`, when the page becomes running, visible and in landscape, and at each start (`startedAt`).
   After a refusal (`motionDenied`) the condition is true at once, also upright, until the first sample.
 - **Demo.** `updateMotionBanner(t)` sets `motionBannerOpen`. The trainer is then a demo until the next sample with rates.
   The button under the muzzle reads **No motion data, Tap to fix** and opens the motion page.
@@ -313,9 +406,9 @@ detects this with its own clock, and this time is never an engine input (D-123).
 - **Downrange.** **Set downrange** without fresh rotation data gives a low tone, reads "No motion data" and does nothing.
 - **Stop.** While the trainer shows, `openMotionHelp()` opens the motion page and pauses the engine in the same frame (D-134,
   D-141, D-175). An active drill run is cancelled, an alarm stops, and a recording ends. The recording stays available under
-  **Save last recording**, and Settings gives the reason.
+  **Save last recording**, and Advanced gives the reason.
 - **Once for each episode.** The variable `motionPauseArmed` permits this stop once, and only a new sample permits it
-  again. After **Go on without alarms** the trainer runs as a demo, for example on a laptop.
+  again. After **Go on without alarms** the trainer runs as a demo, for example on a laptop. **Next student** permits the stop again.
 
 **Motion page** (`#motionOv`, D-146, D-175). `renderMotion()` in `js/screens/problems.js` draws it in each frame.
 
@@ -341,21 +434,21 @@ detects this with its own clock, and this time is never an engine input (D-123).
 For 5 and 6, other steps show when the page was opened from the home screen, because there is no menu and no tab there. The user
 agent selects words only (D-142). "Motion permission" in `platform.md` gives the facts behind the steps.
 
-**Axis notice.** When `TDT.axisMismatch` names another gyro axis order, the panel under the muzzle and `#axisNotice` in
-Settings say that the 180 rule may miss a turn. The mapping does not change (D-156 f).
+**Axis notice.** When `TDT.axisMismatch` names another gyro axis order, the panel under the muzzle and `#axisNotice` under
+**Sensors** on Advanced say that the 180 rule may miss a turn. The mapping does not change (D-156 f).
 
 ## 7. Recorder
 
 - `startRecording()` creates a new engine, so that a replay starts from the same state. A selected drill starts first.
 - While a recording runs, the page writes each engine input as a row and each event to `rec.observed`. The **REC**
   button with the time takes the place of **Pause**.
-- `stopRecording(share)` ends the recording and opens Settings at the recorder. With `share`, it also saves the file.
+- `stopRecording(share)` ends the recording and opens Advanced at the recorder (`openRecorder()`). With `share`, it also saves the file.
 - `saveRecording()` uses the share sheet when the phone accepts files, first as `.json` and then as `.txt`. Otherwise it
-  downloads the file. The panel under the muzzle and Settings show the outcome.
+  downloads the file. The panel under the muzzle and `#recInfo` show the outcome. `#recInfo` takes the place of the hint until another drill is chosen.
 - A recording goes on through Pause, **Resume**, **Restart** and **How it works**. **Back** opens Pause while **REC** shows.
   The replay gives the same events.
 - `openSettings()`, **Finish**, **Next student** and the start of another drill end a recording without saving it.
-- A recording also stops at 3 minutes without saving. When the trainer shows at that moment, Settings opens at the recorder.
+- A recording also stops at 3 minutes without saving. When the trainer shows at that moment, Advanced opens at the recorder.
   Every other screen stays (D-170, D-173). In all these cases **Save last recording** offers it.
 - A recording that ends because the trainer is left stays available under **Save last recording**, and no share sheet
   opens (D-157 f).
@@ -364,37 +457,43 @@ Settings say that the 180 rule may miss a turn. The mapping does not change (D-1
 
 ## 8. How it works
 
-The tutorial (D-140, D-143) opens only from `#howBtn` and from **How it works** on Pause. It never opens by itself, and the page stores nothing about it.
-It has eight steps, which is the maximum:
+How it works (D-140, D-182) opens only from `#howBtn` and from **How it works** on Pause. It never opens by itself, and the page
+stores nothing about it. It has eight steps, which is the maximum:
 
-1. Hold the phone like the side of a pistol.
-2. Finger flat on the frame: safe.
-3. Finger off the frame: hold still.
-4. Press the trigger straight back.
-5. Read the shot.
-6. Set downrange: the 180 rule, with the limit from `S.limit180Deg`.
-7. Drills.
-8. Ready.
+| Step | Picture | Hold to hear |
+|---|---|---|
+| 1. Hold it like a pistol | The hold from the side of the screen and from above. The screen faces the trigger finger, and the muzzle end points at the targets | |
+| 2. Finger on the frame | SAFE TO MOVE | OK tone |
+| 3. Finger off? Hold still | The movement alarm: the finger is on the trigger and the phone moves | Movement alarm |
+| 4. Press straight back | PRESS STRAIGHT BACK, with the dashed line at `S.pullPx` | Shot |
+| 5. Read the shot | The target of a Clean shot and of a Moved shot | |
+| 6. Set downrange | From above: the directions in which the 180 alarm starts, from `S.limit180Deg` | 180 alarm |
+| 7. Stop, restart, change drill | **Pause** on the trainer, and the Pause screen of a timed drill | |
+| 8. Ready | FINGER ON THE FRAME | Movement alarm |
 
-`tutSteps()` builds the steps at each display, and `tutPics()` supplies the pictures. The pictures come from
-`docs/mockups/tutorial/index.html`, show the right-handed layout and take their colors from the `:root` variables. The
-animation classes (`tu-sway`, `tu-pull`, `tu-blink`, `tu-pulse`, `tu-bang`) are present only when `reducedMotion()` is
-false. The flash in step 4 is absent when the shot flash is off.
-
-- The header shows the step number (`#tutOf`) and **Skip**, which reads **Close** on step 8.
-- The footer has **Back** (hidden on step 1), the dots and **Next**. On step 8, **Next** reads **Start**. It calls
-  `start()` in the same tap. During a session it reads **Done** and returns to Pause.
-- `#tutHear` is the **Hold to hear** button for the OK tone, the alarm, the shot and the 180 wail. `stopHearSound()`
-  ends the sound when the step changes or the tutorial closes.
-- In landscape the picture is on the left and the text on the right, with no scrolling at 844 × 390. In portrait the
-  picture is above the text.
+- **Words.** The commands in the pictures and in the text come from `COMMANDS` in `js/command.js`. Each button that the text names is a
+  button of the page. `tests/browser/tutorial.test.js` checks both.
+- **Pictures.** `js/screens/tutorial-art.js` draws them as inline SVG, with `phone()` of `js/drill-art.js` and the zones of the engine.
+  They show the colors of the trainer. The style sheet mirrors them for the left hand, and the letters stay readable. The targets of
+  step 5 are not mirrored. Nothing moves in a picture, and no picture flashes.
+- **Alarm picture.** On the trainer, a drawn red finger lies on the strip during a movement alarm. The picture of step 3 leaves it out,
+  because it could be taken for the finger of the student.
+- `steps()` in `js/screens/tutorial.js` builds the steps at each display. When the 180 alarm is off, step 6 says that the trainer has no
+  button for it and names the place of the setting.
+- The title bar shows the step number (`#tutOf`) and **Done** (`#tutDone`), which returns to the screen that opened the tutorial.
+- **Previous** (hidden on step 1) and **Next** lie at the muzzle. On step 8, **Next** reads **Start**. It calls `start()` in the same tap.
+  During a session it reads **Done** and returns to Pause. It ignores a tap in the first 500 ms after step 8 appears, so a quick
+  series of taps does not start the training.
+- `#tutHear` is the **Hold to hear** button. `stopHearSound()` ends the sound when the step changes or the tutorial closes. While the
+  volume of the page is 0, the button reads "No sound: the volume is 0".
+- Sideways, the picture lies at the grip and the text at the muzzle. Upright, the picture is above the text. Nothing scrolls.
 
 ## 9. Release number, load check and offline use
 
 **Release number** (D-160). The page has one release number, separate from the engine `VERSION`. Its source is
 `data-release` on the `html` element. `scripts/stamp.js` copies it to every asset link (`?v=1.0.0`), to `sw.js`, to
 `package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on About
-and `Version 1.0.0 · engine 0.21.0` in Settings, with " · offline ready" when the worker controls the page. A recording
+and `Version 1.0.0 · engine 0.21.0` under **Sensors** on Advanced, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
 **File list.** The links in `index.html`, in the style sheets and in the manifest decide which files belong to the site.
@@ -446,4 +545,4 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
   the motion page is a polite live region too, and `#startNote` has `role="alert"`. The icons are hidden from a screen reader.
 - The **REC** button and **Set downrange** have an `aria-label`.
 - Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
-- A `prefers-reduced-motion` rule stops the flash, the movements of the trainer and the tutorial animations.
+- A `prefers-reduced-motion` rule stops the flash and the movements of the trainer. The pictures of How it works never move.

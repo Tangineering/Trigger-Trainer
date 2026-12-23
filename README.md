@@ -99,7 +99,7 @@ and `webkit`). What each group covers: `docs/spec/tests.md`.
 
 ### Test data from real phones
 
-Settings → **Record test data** records one labeled drill (motion, touches, timing) and hands you a JSON
+Settings → **Advanced** → **Recording** records one labeled drill (motion, touches, timing) and hands you a JSON
 file through the share sheet. Put it in `tests/recordings/<phone>/` and the replay tests check it
 automatically. Format and drills: `docs/RECORDINGS.md`.
 
@@ -123,7 +123,7 @@ manual for the coding agents that do most of the work, with their skills in `.cl
 `tests/recordings/` are the ground truth for every threshold.
 
 **Report a problem:** open an issue at https://github.com/Tangineering/Trigger-Trainer/issues (name the phone, OS and
-browser; a recording from Settings → **Record test data** helps most).
+browser; a recording from Settings → **Advanced** → **Recording** helps most).
 
 ## Documentation
 

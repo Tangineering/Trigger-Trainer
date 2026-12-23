@@ -18,7 +18,7 @@ function hand(p) {
     async lift() { h.down = null; await p.liftAll(); await p.still(3); },
     async place(sel) { await p.page.$eval(sel, e => e.scrollIntoView({ block: 'center' })); const b = await (await p.page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; },
     async tap(sel, { slide = 0, ms = 48 } = {}) {
-      const [x, y] = await h.place(sel);
+      await p.ready(); const [x, y] = await h.place(sel);
       await p.touch('touchStart', [h.down, [x, y, 7]]); await p.wait(ms);
       if (slide) await p.touch('touchMove', [h.down, [x, y + slide, 7]]);
       await p.touch('touchEnd', [[x, y + slide, 7]]); await p.wait(100);                   // CDP: touchEnd names the point that lifts
@@ -35,7 +35,7 @@ test('start screen', { init, drill: 'bill', fullscreen: true }, async p => {
   await p.touch('touchStart', [EDGE, [x, y, 7]]); await p.touch('touchEnd', [[x, y, 7]]); await p.liftAll();
   await p.page.touchscreen.tap(x, y); await p.wait(100); s = await p.st();
   check('Next tapped beside a finger, that finger lifted, Next tapped again at once: two steps', s.tutorialStep === 4, s.tutorialStep);
-  await h.hold(EDGE); await h.tap(at.tutorial.skip);
+  await h.hold(EDGE); await h.tap(at.tutorial.done);
   await h.tap(at.start.drill); await h.tap(at.picker.how('bill'));
   check('the drill list and How work too', (await p.st()).screen === 'drill');
   await p.page.evaluate(() => { window.__perm = 'refuse'; }); await h.tap(at.drill.go); s = await p.st();
@@ -112,29 +112,30 @@ test('a tap across the start beep', { init, drill: 'bill' }, async p => {
 });
 
 test('session controls', { init }, async p => {
-  const h = hand(p); await p.start(); await p.openSettings(); await p.tap(at.settings.record);
+  const h = hand(p); await p.start(); await p.openAdvanced('recording'); await p.tap(at.advanced.record);
   await h.hold(FRAME);
   const { name } = await p.download(() => h.tap(at.trainer.rec));
-  check('finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(name) && !(await p.st()).recording && await p.shown(at.settings.ov));
-  await h.tap(at.settings.done); await h.tap(at.trainer.pause); await h.tap(at.pause.finish);
+  check('finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(name) && !(await p.st()).recording && await p.shown(at.advanced.ov));
+  await h.tap(at.advanced.done); await h.tap(at.trainer.pause); await h.tap(at.pause.finish);
   check('Finish beside another finger', (await p.st()).summaryOpen);
-  await h.tap(at.summary.back);
-  check('Keep training beside another finger', !(await p.st()).summaryOpen);
+  await h.tap(at.summary.resume);
+  check('Resume beside another finger', !(await p.st()).summaryOpen);
   await h.lift();
   // A new engine must know a finger that stays down and sends nothing.
-  await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.newSession, at.start.go]) await h.tap(b);
+  await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.next]) await h.tap(b);
+  await h.tap(at.next.right);
   await p.started(); await p.still(8); let s = await p.st();
-  check('frame finger held still, second finger taps New session and Start: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
+  check('frame finger held still, second finger taps Next student and a hand: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
-  await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
+  await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.advanced); await h.tap(at.advanced.tab('recording')); await h.tap(at.advanced.record); await p.started(); await p.still(8); s = await p.st();
   check('trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', s.recording && !s.paused && !!s.trig && s.alarmActive && s.alarmReason === 'move', s);
 });
 
-test('Again', { init, drill: 'bill' }, async p => {
+test('Restart on the results', { init, drill: 'bill' }, async p => {
   const h = hand(p); await p.start(); await p.onFrame(1); await p.live(); await p.presses(6); await h.hold(FRAME); let s = await p.st();
   check('a Bill Drill run ended with the finger on the frame', s.drillResOpen && s.drillRuns === 1, s.drill);
-  await h.tap(at.results.again); s = await p.st();
-  check('Again with the finger still on the frame starts one new run', !s.drillResOpen && !s.paused && s.drill.phase === 'standby' && s.drillRuns === 1, s);
+  await h.tap(at.results.restart); s = await p.st();
+  check('Restart with the finger still on the frame starts one new run', !s.drillResOpen && !s.paused && s.drill.phase === 'standby' && s.drillRuns === 1, s);
 });
 
 test('every button', { init }, async p => {

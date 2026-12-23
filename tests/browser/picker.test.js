@@ -27,7 +27,7 @@ test('drill pages', async p => {
       title: q(title), go: q(go), all: [...document.querySelectorAll(steps + ' p')].map(e => e.textContent).join(' ') + ' ' + q(note) }; }, [at.drill.steps, at.drill.title, at.drill.note, at.drill.go]);
     text[id] = page.all; pics[id] = page.pics.join();
     check(`How of ${id}: its name, three numbered steps in the words of the trainer, Start`, page.title === NAMES[i] && page.go === 'Start' + NAMES[i] && page.heads.join() === STEPS[id].map((s, n) => `${n + 1}. ${s}`).join() && page.pics.length === 3, page);
-    await p.tap(at.drill.back); check('... Back leads to the list, and nothing has started', (await p.st()).pickerOpen && !(await p.st()).running && await p.stored('tdt.drill') === null);
+    await p.tap(at.drill.back, 550); check('... Back leads to the list, and nothing has started', (await p.st()).pickerOpen && !(await p.st()).running && await p.stored('tdt.drill') === null);
   }
   check('the pictures of the drills differ', new Set(Object.values(pics)).size === 5);
   check('the pages say what a student must know: three beeps, the spots, five times, the timer, the free finger and its end',
@@ -37,7 +37,7 @@ test('drill pages', async p => {
   const spots = await p.page.$$eval(at.drill.steps + ' svg text', es => es.map(e => [+e.textContent, +e.getAttribute('x'), +e.getAttribute('y')]).sort((a, b) => a[0] - b[0]));
   const [s1, s2, s3, s4] = spots;
   check('the Box picture has spot 1 at the lower left; 2, 3 and 4 follow clockwise', spots.length === 4 && s1[1] === s2[1] && s2[2] < s1[2] && s3[1] > s2[1] && s3[2] === s2[2] && s4[1] === s3[1] && s4[2] === s1[2], spots);
-  await p.click(at.drill.go); await p.started(); await p.wait(150);
+  await p.ready(); await p.click(at.drill.go); await p.started(); await p.wait(150);
   check('Start on the drill page starts that drill', (await p.st()).screen === 'trainer' && (await p.st()).drill.id === 'box' && await p.stored('tdt.drill') === 'box', await p.st());
 });
 
@@ -66,11 +66,11 @@ for (const size of SIZES) for (const hand of ['right', 'left']) test(`fits ${siz
   const go = await p.reach(at.start.go), pick = await p.reach(at.start.drill);
   check('the Start and Drill buttons are fully inside the viewport', go === true && pick === true, [go, pick]);
   await p.openPicker(); await p.page.evaluate(() => { TT.drillSel = 'transitions'; TT.openPicker(); }); let bad = await audit(p, at.picker.ov); check('... with the longest name marked', bad.length === 0, bad);
-  await p.page.evaluate(() => { TT.drillSel = 'lowready'; TT.openPicker(); }); bad = await audit(p, at.picker.ov); check('the drill list: nothing is cut off, too small or under the notch, and nothing scrolls', bad.length === 0, bad);
+  await p.page.evaluate(() => { TT.drillSel = 'lowready'; TT.openPicker(); }); await p.ready(); bad = await audit(p, at.picker.ov); check('the drill list: nothing is cut off, too small or under the notch, and nothing scrolls', bad.length === 0, bad);
   if (shot) await p.shoot('wq-074', `drills-${size.name}-${hand}`);
   for (const id of IDS) {
     await p.tap(at.picker.how(id)); bad = await audit(p, at.drill.ov); check(`${id}: the same for its page`, bad.length === 0, bad);
     if (shot && id === 'lowready') await p.shoot('wq-074', `drill-${size.name}-${hand}`);
-    await p.tap(at.drill.back);
+    await p.tap(at.drill.back, 550);
   }
 });

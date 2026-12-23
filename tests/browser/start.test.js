@@ -50,9 +50,9 @@ test('the hand', async p => {
   const under = await p.page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('button').id, [x, y]);
   check('Start is now under the finger; the second tap of a double tap did not press it', '#' + under === at.start.go && !(await p.st()).running, under);
   await p.wait(500); await p.start(); check('later Start works, and the trainer is mirrored', (await p.st()).running && await p.page.$eval(at.trainer.stage, e => e.classList.contains('lh')));
-  await p.pause(); await p.tap(at.pause.next); check('the next student sees the hand of the last one', await pressed(p) === 'true,false');
-  await p.tap(at.start.settings); check('Settings has the same hand', await p.value(at.settings.hand) === 'left');
-  await p.set(at.settings.hand, 'right'); await p.tap(at.settings.done);
+  await p.turnPhone('portrait'); await p.wait(3300); await p.tap(at.rotate.back); await p.turnPhone('landscape'); check('back on the start screen the hand is still left', await pressed(p) === 'true,false');
+  await p.tap(at.start.settings); check('Settings has the same hand', await p.chosen(at.settings.hand) === 'left');
+  await p.press1(at.settings.hand('right')); await p.tap(at.settings.done);
   check('a change in Settings shows on the start screen', await pressed(p) === 'false,true' && await hand() === 'right', await hand());
   await p.reload(); check('it stays after a reload', await pressed(p) === 'false,true');
 });

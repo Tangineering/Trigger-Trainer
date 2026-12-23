@@ -32,35 +32,35 @@ const setShotFlash = on => {
 };
 
 /* ======================= settings UI ======================= */
-const VOLUME = { k: 'volume', label: 'Volume', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 100) + '%',
-                 help: 'App volume, on top of the phone\'s own volume. Hold Test sound while adjusting.' };
+// help: shown while the slider is used (js/screens/advanced.js). bare: only the slider, its label and value stand elsewhere.
+const VOLUME = { k: 'volume', label: 'Volume', min: 0, max: 1, step: 0.05, bare: true };
 const SLIDERS = {
-  sliders1: [
-    { k: 'moveDps', label: 'Rotation limit', min: 5, max: 90, step: 0.5, trim: true, unit: '°/s', help: 'Turning the phone faster than this with the finger off the frame trips the alarm.' },
-    { k: 'moveAcc', label: 'Linear limit', min: 0.3, max: 5, step: 0.05, trim: true, unit: 'm/s²', help: 'Shoving the phone harder than this with the finger off the frame trips the alarm.' },
-    { k: 'offFrameDeg', label: 'Max muzzle drift off the frame', min: 1, max: 20, step: 0.5, trim: true, unit: '°', help: 'Slow movement past this angle alarms even when the rate thresholds are not reached (D-56).' },
-    { k: 'graceMs', label: 'Grace after leaving frame', min: 0, max: 1000, step: 25, unit: 'ms', help: 'Ignores the jolt of lifting the finger.' },
-    { k: 'jerkMs', label: 'Jerk allowance during a press', min: 100, max: 1500, step: 50, unit: 'ms', help: 'While pressing the trigger, one short jerk is graded, not alarmed. If the phone moves for longer than this in total during the press (one long movement or several short ones), it alarms. Resting on the trigger without pulling alarms like being off the frame.' },
+  slidersAlarm: [
+    { k: 'moveDps', label: 'Rotation limit', min: 5, max: 90, step: 0.5, trim: true, unit: ' °/s', help: 'The alarm sounds when the phone turns faster than this off the frame.' },
+    { k: 'moveAcc', label: 'Linear limit', min: 0.3, max: 5, step: 0.05, trim: true, unit: ' m/s²', help: 'The alarm sounds when the phone is pushed harder than this off the frame.' },
+    { k: 'offFrameDeg', label: 'Muzzle drift', min: 1, max: 20, step: 0.5, trim: true, unit: '°', help: 'The alarm sounds past this angle off the frame, also in a slow turn.' },
+    { k: 'graceMs', label: 'Grace time', min: 0, max: 1000, step: 25, unit: ' ms', help: 'After the finger leaves the frame, a jolt this short does not count.' },
   ],
-  sliders2: [
-    { k: 'pullPx', label: 'Trigger travel to fire', min: 15, max: 100, step: 1, unit: 'px', help: 'How far back the fingertip must slide to break the shot.' },
-    { k: 'steadyDeg', label: 'Clean-shot tolerance', min: 0.2, max: 3, step: 0.05, unit: '°', help: 'Muzzle drift from the start of the trigger pull to the break. Green ring = clean, amber = moved.' },
+  slidersTrigger: [
+    { k: 'pullPx', label: 'Trigger travel', min: 15, max: 100, step: 1, unit: ' px', help: 'How far back the fingertip must slide to break the shot.' },
+    { k: 'steadyDeg', label: 'Clean limit', min: 0.2, max: 3, step: 0.05, unit: '°', help: 'A shot is Clean when the muzzle turns less than this during the pull.' },
+    { k: 'jerkMs', label: 'Jerk allowance', min: 100, max: 1500, step: 50, unit: ' ms', help: 'Longer movement during a press sounds the alarm. Shorter is graded.' },
   ],
   sliders180: [
-    { k: 'limit180Deg', label: 'Limit from downrange', min: 30, max: 90, step: 5, unit: '°', help: '90° is the 180 rule. Lower it for a tighter safe zone, down to 30°.' },
+    { k: 'limit180Deg', label: 'Limit', min: 30, max: 90, step: 5, unit: '°', help: '90° from downrange is the 180 rule. A lower limit is stricter. The alarm also sounds with the finger on the frame.' },
   ],
-  sliders4: [VOLUME,
-    { k: 'beepHz', label: 'Drill start beep pitch', min: 500, max: 3000, step: 50, unit: 'Hz', help: 'Pitch of the shot-timer style start beep of a drill (D-110).' },
-    { k: 'beepMs', label: 'Drill start beep length', min: 100, max: 1000, step: 25, unit: 'ms', help: 'How long the start beep sounds.' },
+  slidersBeep: [
+    { k: 'beepHz', label: 'Beep pitch', min: 500, max: 3000, step: 50, unit: ' Hz', help: 'The pitch of the start beep.' },
+    { k: 'beepMs', label: 'Beep length', min: 100, max: 1000, step: 25, unit: ' ms', help: 'How long the start beep sounds.' },
   ],
-  slidersStart: [{ ...VOLUME, bare: true }],   // the same setting on the start screen, without its label and value
+  slidersVolume: [VOLUME], slidersStart: [VOLUME],   // the same setting in Settings and on the start screen
 };
 // Overall sensitivity presets (D-91): each writes DEFAULTS × factor into the three movement sliders, rounded to the
 // slider step (Low 32.5 / 1.95 / 6.5, Default 25 / 1.5 / 5, High 17.5 / 1.05 / 3.5). Nothing about the preset is
-// stored: the sliders are the state, and the drop-down shows the preset they match, else Custom.
+// stored: the sliders are the state, and Settings shows the preset they match, else Custom.
 const SENS_PRESETS = { low: 1.3, default: 1, high: 0.7 };
 const SENS_KEYS = ['moveDps', 'moveAcc', 'offFrameDeg'];
-const sensStep = k => SLIDERS.sliders1.find(s => s.k === k).step;
+const sensStep = k => SLIDERS.slidersAlarm.find(s => s.k === k).step;
 const roundStep = (v, step) => +(Math.round(v / step) * step).toFixed(String(step).split('.')[1]?.length || 0);
 function sensPreset(key) {
   const out = {};
@@ -75,6 +75,9 @@ function sensitivityFor(S) {
   }
   return 'custom';
 }
+
+/** Does a setting of Advanced differ from its default? The limits of Low and High do not count. */
+const advancedChanged = () => Object.keys(changedFrom(S, k => k === 'hand' || k === 'volume' || (SENS_KEYS.includes(k) && sensitivityFor(S) !== 'custom'))).length > 0;
 
 function loadSettings() {
   try {                                         // one-time migration of a whole-object v1 save (D-66)
@@ -109,7 +112,7 @@ function loadSettings() {
   try { if (localStorage.getItem(FLASH_KEY) === 'off') TT.shotFlash = false; } catch (e) {}
 }
 
-Object.assign(TT, { S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS, setShotFlash, clearSaved,
+Object.assign(TT, { S, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, clearSaved,
   loadSettings });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/settings.js'] = '1.0.0';   // written by scripts/stamp.js

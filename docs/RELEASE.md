@@ -17,7 +17,7 @@ If a test fails, the public page does not change.
 
 ## 2. The release number
 
-The page has one release number, for example 1.2.0. It appears on About, in Settings and in each recording. It
+The page has one release number, for example 1.2.0. It appears on About, in Settings → **Advanced** → **Sensors** and in each recording. It
 is separate from the engine `VERSION`, which changes only when the engine gives other results for the same input.
 
 | Part | Increase it when |

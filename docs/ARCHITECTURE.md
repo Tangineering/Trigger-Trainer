@@ -148,20 +148,22 @@ last 200 shots for drawing only.
 | `js/router.js` | The screen table, `go()`, `open()` and `close()`, **Back**, the focus |
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
-| `js/drill-art.js` | The pictures of the drill pages. No DOM |
-| `js/drills.js` | The names and texts of the drills, the rows of the results. No DOM |
+| `js/drill-art.js` | `phone()`, the small drawing of the trainer, and the pictures of the drill pages, of the rotate page and of Next student. No DOM |
+| `js/drills.js` | The names and texts of the drills. No DOM |
 | `js/icons.js` | `icon()`: the icons as SVG. No DOM |
 | `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |
+| `js/verdict.js` | What the results say: the verdict, the tip, the marks and the rows of Details. No DOM |
 | `js/recorder.js` | The recorder and its labels, `logRow` |
 | `js/input.js` | `onMotion`, `onTouch`, `onMouse`, the portrait hold |
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
-| `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary`, `tutorial` with `tutorial-art` |
+| `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `stopTraining`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `next` (Next student), `pause`, `settings` (Settings, and the controls that Advanced shares with it), `advanced`, `problems` (the motion page and the rotate page), `results`, `summary` (Finished), `details`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one
-file for each screen. `css/results.css` also serves the summary, and `css/problems.css` holds the motion page and the rotate page.
+file for each screen. `css/results.css` also serves Finished and Details, and `css/problems.css` holds the motion page and the rotate page.
+`css/settings.css` also serves Advanced.
 
 **Rules.** The files are classic scripts, not modules, because a browser does not load a module from the disk.
 
@@ -179,7 +181,7 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 |---|---|
 | `session.js` | `engine`, `enginePaused`, `running`, `startedAt`, `sessionT0`, `drillCancelled`, `fullLeftT` |
 | `router.js` | `screen` |
-| `recorder.js` | `rec`, `lastRec`, `warnMsg` |
+| `recorder.js` | `rec`, `lastRec`, `recSaved`, `warnMsg` |
 | `input.js` | `fed`, `portraitT0`, `portraitHeld`, `landSeen` |
 | `motion-check.js` | `lastRotT`, `lastAccelOnlyT`, `motionDenied`, `motionBannerOpen`, `motionPauseArmed` |
 | Others | `shotFlash` (`settings.js`), `drillSel` (`drills.js`), `vibLast`, `vibPat` (`sound.js`), `soundOff` (`trainer-view.js`), `tutStep` (`tutorial.js`) |
@@ -189,7 +191,9 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 1. Add the dialog to `index.html`, with the class `ov ui`, `role="dialog"`, `aria-modal`, `aria-labelledby` and `tabindex="-1"`.
 2. Add a row to `SCREENS` in `js/router.js`.
 3. Write `js/screens/<name>.js` and `css/<name>.css`, and link both in `index.html`. Open the screen with `go('<name>')`, or
-   with `open('<name>')` when more than one screen leads to it. A new screen uses the class `page` of `css/base.css`.
+   with `open('<name>')` when more than one screen leads to it. A new screen uses the class `page` of `css/base.css`. Bind a button that
+   starts, clears or sets something with `onTap(el, settled(fn))` when it can lie under the button that opened the screen (D-183), and add
+   the way to `tests/browser/double-tap.test.js`.
 4. Call its bind function in `js/main.js`.
 5. Run `npm run stamp`.
 6. Add its selectors to `tests/lib/screens.js` and the way to it to `tests/browser/screens.test.js`.
@@ -206,7 +210,7 @@ the engine:
 
 ## Recordings are tests
 
-Settings → **Record test data** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
+Settings → **Advanced** → **Recording** records one labelled drill as JSON: the settings, the device, and a log of rows (`m`
 motion, `t` touches, `p` pause, `f` frame, `d` set downrange, `r` drill start, `w` wall clock at a resume of a shared
 run, only in old recordings, `x` drill cancel) plus the events the page observed. `replay(rec, overrides)` runs a recording through a fresh
 engine. `tests/replay.js` replays every file in `tests/recordings/`, checks the label's expectations in
@@ -235,8 +239,8 @@ A drill touches the engine, the page and the tests:
    - Delays come from `mulberry32(seed)`, so a recorded run replays to the same beep times.
 2. **The page.** In `js/drills.js`, add the entry to `DRILL_MODES`, with the text of the start beep in `go` (at most 19
    characters), with three `steps` and a `note` for the drill page, and with `lowStart: true` when the drill starts at low
-   ready. Add a function for the results rows (like `lowReadyRows`, `boxRows` and `transitionsRows`), and call it in `showDrillResult()`
-   (`js/screens/results.js`). Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
+   ready. Add the tip after a clean run in `next`. `partsOf()` and `runRows()` in `js/verdict.js` make the marks and the rows of
+   Details; extend them when the result has new keys, with a check in `tests/engine/verdict.test.js`. Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
    and a recorder label to `DRILLS` (`js/recorder.js`). `js/command.js` has a command for each existing step. Give a new
    step a command there and a row in `tests/engine/command.test.js`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in

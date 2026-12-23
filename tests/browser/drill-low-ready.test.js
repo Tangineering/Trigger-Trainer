@@ -1,6 +1,6 @@
 // Low Ready on the page: five repetitions, the command, the results. Rules: tests/engine/drills.test.js.
 const { test, check, at } = require('../lib/page.js');
-const FRAME_MS = 17, BEST = 'Best average reaction this session (runs with no alarm)';
+const FRAME_MS = 17, BEST = 'Best average this session';
 const near = (shown, ms, tol = 0.022) => Math.abs(parseFloat(shown) - ms / 1000) <= tol;          // shown with 2 decimals; one frame old at most, rounded
 
 // The cue, or after repetition 5 the results, 750 ms after the finger's last return, on the frames that the page showed.
@@ -52,28 +52,27 @@ test('a run with every variation', { drill: 'lowready' }, async p => {
   await p.still(2); d = await p.st(); o = await p.seen();
   check('after rep 5: results open, one run, the engine is paused, phase ended, five reps done', d.drillResOpen && d.drillRuns === 1 && d.paused && d.drill.phase === 'ended' && d.drill.repsDone === 5 && d.drill.result.reps.length === 5, d);
 
-  const rows = await p.rows(), res = d.drill.result, reps = [1, 2, 3, 4, 5];
-  check('results table: rows Rep 1..Rep 5, Total, Average reaction, Best reaction, With alarm, Best average reaction (in that order)', JSON.stringify(rows.map(r => r[0])) ===
-    JSON.stringify([...reps.map(n => 'Rep ' + n), 'Total', 'Average reaction (reps with no alarm)', 'Best reaction (reps with no alarm)', 'With alarm', BEST]), rows);
+  const rows = await p.rows(), marks = await p.marks(), res = d.drill.result, reps = [1, 2, 3, 4, 5];
+  check('a mark for each rep; Details in the order reactions, total, best, grades, early shots, alarms', marks.map(m => m.label).join() === reps.map(n => 'Rep ' + n).join() && rows.map(r => r[0]).join() ===
+    ['Average reaction', 'Best reaction', 'Total', BEST, 'Clean', 'Moved', 'Jerked', 'Shots in an alarm', 'Shots before the beep', 'Alarms'].join(), [marks, rows]);
   check('results title says Low Ready', /Low Ready/.test(await p.text(at.results.title)));
   const reaction = reps.map(rep => o.at('shot', { rep, i: 1 }) - o.at('beep', { rep })), split = reps.map(rep => o.at('shot', { rep, i: 2 }) - o.at('shot', { rep, i: 1 }));
   for (const i of [0, 1, 2, 3, 4]) {
-    const m = /^reaction (\d+\.\d\d) s · split (\d*\.\d\d) s · /.exec(rows.of(`Rep ${i + 1}`));
-    check(`Rep ${i + 1} row: reaction and split match the observed frames`, !!m && near(m[1], reaction[i]) && near(m[2], split[i]), [rows[i], reaction[i], split[i]]);
+    const m = /^(\d+\.\d\d) s\|\+(\d+\.\d\d) s$/.exec(marks[i].lines.join('|'));
+    check(`Rep ${i + 1}: reaction and split match the observed frames`, !!m && near(m[1], reaction[i]) && near(m[2], split[i]), [marks[i], reaction[i], split[i]]);
   }
-  check('Rep 4 row ends with "alarm" and lists alarm for both shots; Rep 3 (alarm between the reps) ends with "alarm" but its shots are graded; reps 1, 2, 5 have no alarm mark',
-    /alarm, alarm · alarm$/.test(rows.of('Rep 4')) && /Clean, Clean · alarm$/.test(rows.of('Rep 3')) && [1, 2, 5].every(n => /Clean, Clean$/.test(rows.of(`Rep ${n}`))), rows);
+  check('Rep 4 (both shots in the alarm) and Rep 3 (alarm between the reps, its shots are graded) are marked with an alarm; reps 1, 2, 5 are clean',
+    marks.map(m => m.state).join() === 'ok,ok,alarm,alarm,ok' && rows.of('Clean') === '8' && rows.of('Shots in an alarm') === '2', [marks, rows]);
   check("Total is rep 1's beep to the end, from the observed frames", near(rows.of('Total'), o.at('res') - o.at('beep', { rep: 1 })), rows.of('Total'));
   const clean = [0, 1, 4].map(i => reaction[i]);
   check('Average / Best reaction cover the three reps with no alarm (1, 2, 5); the alarm rep is faster and excluded', reaction[3] < Math.min(...clean) - 200 &&
     near(rows.of(/^Average reaction/), clean.reduce((a, b) => a + b) / 3) && near(rows.of(/^Best reaction/), Math.min(...clean)), [rows, reaction]);
   check('result: reps 3 (alarm between reps) and 4 (alarm in the rep) are marked; the run counts two alarms', res.reps.map(r => r.withAlarm).join() === 'false,false,true,true,false' && res.withAlarm && res.alarms === 2 && res.reps[2].alarms === 1 && res.reps[3].alarms === 1, res);
-  check('With alarm row appears and names two alarms; Best average reaction is a dash (the only run had an alarm)', /^2 alarms/.test(rows.of('With alarm')) && rows.of(BEST) === '—', rows);
+  check('the results name two alarms; the best average is a dash (the only run had an alarm)', rows.of('Alarms') === '2' && await p.text(at.results.verdict) === '2 alarms' && rows.of(BEST) === '—', rows);
   check('shots per rep 2, 2, 2, 2, 2 (the one-shot rep got its second shot) and no early shots', res.reps.map(r => r.shots.length).join() === '2,2,2,2,2' && res.early === 0, res.reps);
   for (const to of ['landscape', 'portrait']) {
-    await p.turnPhone(to); const r = [await p.reach(at.results.again), await p.reach(at.results.change)];
-    check(`Again and Change drill are inside the viewport on the results, ${to}; no horizontal overflow`, r.every(x => x === true) && !(await p.overflowsSideways(at.results.ov)), r);
-    await p.shoot('wq-028', 'results-' + to);
+    await p.turnPhone(to); const r = [await p.reach(at.results.restart), await p.reach(at.results.change), await p.reach(at.results.finish), await p.reach(at.results.details)];
+    check(`the four buttons are inside the viewport on the results, ${to}; no horizontal overflow`, r.every(x => x === true) && !(await p.overflowsSideways(at.results.ov)), r);
   }
 });
 
@@ -90,16 +89,15 @@ test('cancel, early shots, a clean run', { drill: 'lowready' }, async p => {
   check('a shot between the cue and the next beep is early: run early 2 (with the one before rep 1), still standby, no rep shot', d.drill.phase === 'standby' && d.drill.early === 2 && d.drill.curShots === 0 && d.drill.rep === 1, d.drill);
   await p.onFrame(1);
   for (let rep = 2; rep <= 5; rep++) { await p.live(rep); await p.presses(rep === 3 ? 3 : 2); await p.onFrame(1); await cue(p, rep); }
-  d = await p.st(); const rows = await p.rows(), res = d.drill.result, o = await p.seen();
-  check('the run ends with the results open; clean run: no With alarm row', d.drillResOpen && d.drillRuns === 1 && !rows.of('With alarm') && res.withAlarm === false, rows);
-  check('the early shots show on Rep 1 and Rep 2 ("early 1") and as an Early shots row of 2; the other reps carry none', [1, 2].every(n => / · early 1$/.test(rows.of(`Rep ${n}`))) && [3, 4, 5].every(n => !/early/.test(rows.of(`Rep ${n}`))) &&
-    rows.of(/^Early shots/) === '2' && res.reps.map(r => r.early).join() === '1,1,0,0,0' && res.early === 2, rows);
-  check('three shots in rep 3 list three grades (and the other reps two), with no extra cue', /Clean, Clean, Clean$/.test(rows.of('Rep 3')) && res.reps.map(r => r.shots.length).join() === '2,2,3,2,2' && !rows.of('Rep 6'), rows);
+  d = await p.st(); const rows = await p.rows(), marks = await p.marks(), res = d.drill.result, o = await p.seen();
+  check('the run ends with the results open; no alarm', d.drillResOpen && d.drillRuns === 1 && rows.of('Alarms') === '0' && res.withAlarm === false, rows);
+  check('the early shots count in the run and in reps 1 and 2, and the tip names them', rows.of('Shots before the beep') === '2' && await p.text(at.results.tip) === '2 shots came before the beep. Wait for it.' && res.reps.map(r => r.early).join() === '1,1,0,0,0' && res.early === 2, rows);
+  check('three shots in rep 3 show as 3 shots, all graded, with no extra cue', marks[2].lines[1] === '3 shots' && marks.every(m => m.state === 'ok') && rows.of('Clean') === '11' && marks.length === 5 && res.reps.map(r => r.shots.length).join() === '2,2,3,2,2', rows);
   const avg = [2, 3, 4, 5].reduce((a, rep) => a + o.at('shot', { rep, i: 1 }) - o.at('beep', { rep }), res.reps[0].reaction) / 5;
-  check("its Average reaction matches the observed frames and is the session's Best average reaction", near(rows.of(/^Average reaction/), avg) && rows.of(BEST) === rows.of(/^Average reaction/), [rows, avg]);
+  check("its Average reaction matches the observed frames and is the session's best average", near(rows.of(/^Average reaction/), avg) && rows.of(BEST) === rows.of(/^Average reaction/), [rows, avg]);
 
-  await p.again(); d = await p.st();
-  check('Again: results closed, new run in standby at rep 0, run count stays 1, rep 1 of 5', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drillRuns === 1 && d.running && await p.sign() === 'FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5', d);
+  await p.restart(); d = await p.st();
+  check('Restart: results closed, new run in standby at rep 0, run count stays 1, rep 1 of 5', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drillRuns === 1 && d.running && await p.sign() === 'FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5', d);
   await p.press1(at.results.change); d = await p.st();
   check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'lowready' && d.running && d.paused && !d.drillResOpen, d);
 });

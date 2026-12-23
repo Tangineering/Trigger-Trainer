@@ -70,7 +70,7 @@ function motionRefused() { TT.motionPauseArmed = false; show('start'); }
 /** No motion data arrives. auto: the page stops the training by itself; its Back leads to Pause then, not to the trainer. */
 function openMotionHelp(auto) {
   TT.motionPauseArmed = false;
-  if (TT.rec) { endRecording(); saveNote('Recording ended: no motion data. Settings, Save last recording.'); }
+  if (TT.rec) { endRecording(); saveNote('Recording ended: no motion data. Save it: Settings, Advanced.'); }
   if (auto === true) TT.openPause();
   // The steps for Android need the menu and the address bar of the browser.
   if (document.fullscreenElement && isAndroidUA()) document.exitFullscreen().catch(() => {});

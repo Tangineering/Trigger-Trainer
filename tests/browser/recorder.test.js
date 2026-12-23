@@ -8,8 +8,8 @@ const opts = { gravity: true, init: () => { navigator.canShare = undefined; } };
 const of = (rec, type) => rec.observed.filter(o => o[1] === type);
 
 test('record, save, share', opts, async p => {
-  await p.tap(at.start.settings); await p.startRecording('off-frame-move', 'roundtrip test');
-  check('recording started and settings closed', (await p.st()).recording && !(await p.shown(at.settings.ov)));
+  await p.startRecording('off-frame-move', 'roundtrip test');
+  check('recording started and settings closed', (await p.st()).recording && (await p.st()).screen === 'trainer');
   await p.onFrame(10); await p.setDownrange(); await p.wobble(70, 15, 0.3); await p.still(20);     // moves while safe
   await p.offFrame(); await p.wobble(80, 15, -0.4); await p.onFrame(10);                             // alarm, then OK
   await p.offFrame(); await p.onTrigger(5);
@@ -26,35 +26,33 @@ test('record, save, share', opts, async p => {
   check('a Freestyle recording has no r or x row and no drill event', !rec.log.some(r => r[0] === 'r' || r[0] === 'x') && !rec.observed.some(o => /^drill/.test(o[1])));
   check('recording stopped after save', !(await p.st()).recording);
   await p.wait(100);
-  check('the page says where the file went', /Downloaded .*Downloads/.test(await p.text(at.settings.recInfo)));
-  // Allows a rounding of less than 1 px: with the fonts of the Actions runner the section starts at -0.22 px.
-  const pos = await p.page.evaluate(([ov, r]) => ({ scroll: document.querySelector(ov).scrollTop, top: document.querySelector(r).getBoundingClientRect().top, h: innerHeight }), [at.settings.ov, at.settings.recorder]);
-  check('stopping returns to Settings at the recorder', await p.shown(at.settings.ov) && pos.scroll > 0 && pos.top > -1 && pos.top < pos.h / 2, pos);
+  check('the page says where the file went', /Downloaded .*Downloads/.test(await p.text(at.advanced.recInfo)));
+  check('stopping leads to the recorder on Advanced', (await p.st()).screen === 'advanced' && await p.shown(at.advanced.panel('recording')) && await p.onTop(at.advanced.save));
 
   // Android Chrome: canShare refuses .json but accepts text/plain, so the share sheet gets a .txt copy.
   await p.page.evaluate(() => { navigator.canShare = d => d.files.every(f => f.type === 'text/plain'); navigator.share = d => { window.__shared = d.files[0].name; return Promise.resolve(); }; });
-  await p.tap(at.settings.save);
+  await p.tap(at.advanced.save);
   const shared = await p.page.evaluate(() => window.__shared);
   check('Save last recording shares a .txt copy when .json is refused', /^tdt-off-frame-move-.*\.txt$/.test(shared || ''), shared);
-  check('Settings confirms the share', /Shared tdt-/.test(await p.text(at.settings.recInfo)));
+  check('Settings confirms the share', /Shared tdt-/.test(await p.text(at.advanced.recInfo)));
   await p.page.evaluate(() => { navigator.share = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
-  const again = await p.download(() => p.page.click(at.settings.save));
+  const again = await p.download(() => p.page.click(at.advanced.save));
   check('failed share falls back to a download', /\.json$/.test(again.name), again.name);
   await p.page.evaluate(() => { navigator.share = () => Promise.reject(new DOMException('x', 'AbortError')); });
-  await p.tap(at.settings.save);
-  check('cancelled share says it was not saved', /Not saved/.test(await p.text(at.settings.recInfo)));
+  await p.tap(at.advanced.save);
+  check('cancelled share says it was not saved', /Not saved/.test(await p.text(at.advanced.recInfo)));
 });
 
 test('finger down before the recording', opts, async p => {     // it sends no touch event, but it must be in the log
   await p.start(); await p.onFrame(2);
-  await p.press1(at.trainer.pause); await p.press1(at.pause.settings); await p.press1(at.settings.record); await p.still(12);
+  await p.press1(at.trainer.pause); await p.press1(at.pause.settings); await p.press1(at.settings.advanced); await p.press1(at.advanced.tab('recording')); await p.press1(at.advanced.record); await p.still(12);
   await p.offFrame(10); await p.onFrame(5);
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec));
   check('finger already down at Start recording: armed live', of(rec, 'armed').length === 1, rec.observed); same(rec);
 });
 
 test('High preset', opts, async p => {                     // D-91: the recording carries the slider values
-  await p.tap(at.start.settings); await p.set(at.settings.sensitivity, 'high'); await p.startRecording('off-frame-move', 'High preset');
+  await p.tap(at.start.settings, 550); await p.tap(at.settings.sensitivity('high')); await p.startRecording('off-frame-move', 'High preset');
   await p.onFrame(10); await p.offFrame(); await p.wobble(20, 25, 0); await p.onFrame(10);
   const { json: rec } = await p.download(() => p.page.click(at.trainer.rec)), s = rec.settings;
   check('the settings carry 17.5 / 1.05 / 3.5 and no sensitivity key', s.moveDps === 17.5 && s.moveAcc === 1.05 && s.offFrameDeg === 3.5 && !('sensitivity' in s), s);
@@ -63,49 +61,50 @@ test('High preset', opts, async p => {                     // D-91: the recordin
 });
 
 test('leaving the trainer', { ...opts, drill: 'bill' }, async p => {             // WQ-065: it ends the recording and keeps it
-  await p.start(); await p.openSettings(); await p.startRecording('free'); await p.onFrame(1); await p.live(); await p.liftAll();
+  await p.start(); await p.startRecording('free'); await p.onFrame(1); await p.live(); await p.liftAll();
   check('a recording runs', (await p.st()).recording);
-  await p.page.keyboard.press('Escape'); await p.wait(50); await p.tap(at.pause.next); const s = await p.st(), info = await p.text(at.settings.recInfo);
-  check('leaving by Next student ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
-  await p.tap(at.start.settings);
-  const { json: rec } = await p.download(() => p.page.click(at.settings.save));
+  await p.page.keyboard.press('Escape'); await p.wait(50); await p.turnPhone('portrait'); await p.wait(3300);
+  await p.tap(at.pause.restart); await p.wait(3300); await p.tap(at.rotate.back); await p.turnPhone('landscape'); const s = await p.st(), info = await p.text(at.advanced.recInfo);
+  check('Back on the rotate page ends the recording and keeps it; the start screen stays', !s.recording && !s.running && /^Last recording: .*ended when you left/.test(info) && !(await p.shown(at.trainer.rec)) && await p.shown(at.start.ov) && !(await p.shown(at.settings.ov)), [s, info]);
+  await p.openAdvanced('recording');
+  const { json: rec } = await p.download(() => p.page.click(at.advanced.save));
   check('Save last recording saves it, with its end time', rec.format === 'tdt-recording' && rec.t1 > rec.t0 && rec.log.length > 5);
   check('the run that was left has an x row', rec.log.some(x => x[0] === 'x')); same(rec);
 });
 
 test('limit on the results', { ...opts, drill: 'bill' }, async p => {     // D-170: the recording ends, the results stay
-  await p.tap(at.start.settings); await p.startRecording('drill-bill');
+  await p.startRecording('drill-bill');
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(4); await p.offFrame(5);
   let s = await p.st(); check('the run has ended and still records', s.drillResOpen && s.recording, s);
   await p.wait(181000); s = await p.st();
   check('after 3 minutes the recording has ended and the results still show', !s.recording && s.screen === 'results' && !(await p.shown(at.trainer.rec)), s);
-  await p.again(); await p.onFrame(1); s = await p.live();
-  check('Again starts a run that beeps', s.screen === 'trainer' && s.drill.phase === 'live' && s.drillRuns === 1 && !s.recording, s);
-  await p.openSettings();
-  check('Settings say why it ended and offer it', /3-minute limit/.test(await p.text(at.settings.recInfo)) && await p.shown(at.settings.save), await p.text(at.settings.recInfo));
-  const { json: rec } = await p.download(() => p.page.click(at.settings.save));
+  await p.restart(); await p.onFrame(1); s = await p.live();
+  check('Restart starts a run that beeps', s.screen === 'trainer' && s.drill.phase === 'live' && s.drillRuns === 1 && !s.recording, s);
+  await p.openAdvanced('recording');
+  check('Advanced says why it ended and offer it', /3-minute limit/.test(await p.text(at.advanced.recInfo)) && await p.shown(at.advanced.save), await p.text(at.advanced.recInfo));
+  const { json: rec } = await p.download(() => p.page.click(at.advanced.save));
   check('the saved file holds the run', rec.label === 'drill-bill' && of(rec, 'drillEnd').length === 1 && rec.t1 - rec.t0 >= 180000); same(rec);
 });
 
 test('limit in the trainer', opts, async p => {           // D-43
-  await p.tap(at.start.settings); await p.startRecording('free'); await p.onFrame(5);
+  await p.startRecording('free'); await p.onFrame(5);
   await p.wait(181000); const s = await p.st();
-  check('Settings open at the recorder', !s.recording && s.screen === 'settings' && /3-minute limit/.test(await p.text(at.settings.recInfo)), s);
+  check('Advanced opens at the recorder', !s.recording && s.screen === 'advanced' && await p.shown(at.advanced.panel('recording')) && /3-minute limit/.test(await p.text(at.advanced.recInfo)), s);
   await p.resume(); check('Done goes on training', (await p.st()).screen === 'trainer');
 });
 
 // One recorded run for each drill: the first log row starts the run, the replay gives the same events and the same result.
 async function record(p, id, label, name, run) {
   await p.choose(id); await p.openSettings();
-  check(`the recorder offers the ${label} label`, await p.page.$$eval(at.settings.label + ' option', (os, l) => os.some(o => o.value === l), label));
+  check(`the recorder offers the ${label} label`, await p.page.$$eval(at.advanced.label + ' option', (os, l) => os.some(o => o.value === l), label));
   await p.startRecording(label); let s = await p.st();
   check(`${name} recording started with the drill in standby`, s.recording && s.drill && s.drill.id === id && s.drill.phase === 'standby' && s.drill.rep === 0 && s.drill.shots === 0, s.drill);
   await p.onFrame(1); await p.live(); await run(); await p.still(2); s = await p.st();
   check(`${name} run finished live: results open, one run, engine paused`, s.drillResOpen && s.drillRuns === 1 && s.paused, s);
   await p.changeDrill(); check('the drill list does not end the recording', (await p.st()).recording);
   await p.tap(at.picker.run('freestyle')); check('another drill does', !(await p.st()).recording);
-  await p.openSettings();
-  const { json: rec } = await p.download(() => p.page.click(at.settings.save)), r = rec.log[0];
+  await p.openAdvanced('recording');
+  const { json: rec } = await p.download(() => p.page.click(at.advanced.save)), r = rec.log[0];
   check(`label ${label} and the first log row is ['r', t, '${id}', seed]; exactly one r row`, rec.label === label && r[0] === 'r' && r[2] === id && Number.isInteger(r[3]) && r[3] >= 0 && r[3] < 2 ** 32 && r.length === 4 && rec.log.filter(x => x[0] === 'r').length === 1, r);
   check('no drillCancel was observed', !of(rec, 'drillCancel').length);
   const res = same(rec), end = of(rec, 'drillEnd'), result = res.state.drillRuns[0];

@@ -534,7 +534,6 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 **Scope.**
 - Student settings and Advanced; no decision numbers in the text; question before Restore defaults; the recorder under Advanced.
-- Correct the portrait width: `#axisMode` makes Settings 7 px too wide at 390 px. Then remove the `wide` argument in `tests/webkit/layout.test.js`.
 - Out of scope: default values.
 
 **Acceptance.**

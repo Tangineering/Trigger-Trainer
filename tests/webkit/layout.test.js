@@ -11,7 +11,7 @@ async function fits(p, name, ov, controls) {
   check(`${name}: every control can be reached and is not clipped`, bad.length === 0, bad);
   if (ov) check(`${name}: shown, with no sideways scrolling`, await p.shown(ov) && !(await p.overflowsSideways(ov)));
 }
-const { start, trainer, pause, settings, picker, drill, results, summary, tutorial, rotate, motion } = at;
+const { start, trainer, pause, next, settings, advanced, picker, drill, results, details, summary, tutorial, rotate, motion } = at;
 
 for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', webkit({ portrait, drill: 'bill' }), async p => {
   const upright = () => p.turnPhone('portrait'), sideways = () => p.turnPhone('landscape'), own = () => (portrait ? upright() : sideways());
@@ -23,8 +23,8 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await p.tap(picker.how('box')); await fits(p, 'drill page', drill.ov, [drill.steps, drill.note, drill.go, drill.back]);
   await p.tap(drill.back); await p.tap(picker.back);
   await p.tap(start.how);
-  for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.skip, tutorial.next, tutorial.title]); if (i < 8) await p.tap(tutorial.next, 32); }
-  await p.tap(tutorial.skip);
+  for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.done, tutorial.next, tutorial.title, tutorial.text, tutorial.card]); if (i < 8) await p.tap(tutorial.next, 32); }
+  await p.tap(tutorial.done);
 
   await sideways(); await p.start();
   check('Start runs the trainer', (await p.st()).running);
@@ -38,14 +38,21 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   }
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await own();
   check('a whole Bill Drill ends with the results', (await p.st()).drillResOpen, (await p.st()).drill);
-  await fits(p, 'drill results', results.ov, [results.again, results.change]);
-  await p.offFrame(5); await sideways(); await p.tap(results.again); await p.pause(); await own();
+  await fits(p, 'drill results', results.ov, [results.restart, results.change, results.finish, results.details]);
+  await p.offFrame(5); await p.tap(results.details); await fits(p, 'details', details.ov, [details.rows, details.back]); await p.tap(details.back);
+  await sideways(); await p.tap(results.restart); await p.pause(); await own();
   await fits(p, 'pause', pause.ov, [pause.change, pause.restart, pause.finish, pause.next, pause.how, pause.settings]);
   await p.tap(pause.settings);
-  const sliders = await p.page.$$eval(`${settings.ov} input[type=range]`, els => els.filter(e => e.offsetParent).map(e => '#' + e.id));
-  await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.done, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders]);
+  await fits(p, 'settings', settings.ov, [settings.done, settings.advanced, settings.hand('left'), settings.sensitivity('high'), settings.flash('off'), settings.testSound, at.slider('volume')]);
+  await p.tap(settings.advanced);
+  for (const t of await p.page.$$eval(advanced.tabs, es => es.map(e => e.dataset.tab))) {
+    await p.tap(advanced.tab(t)); const controls = await p.page.$$eval(`${advanced.panel(t)} :is(input, button, select)`, es => es.filter(e => e.offsetParent).map(e => (e.id ? '#' + e.id : `#${e.closest('.seg').id} [data-v=${e.dataset.v}]`)));
+    await fits(p, `advanced, ${t} (${controls.length} controls)`, advanced.ov, [advanced.done, advanced.tab(t), ...controls]);
+  }
+  await p.tap(advanced.done);
   await p.tap(settings.done); await p.tap(pause.finish);
-  await fits(p, 'summary', summary.ov, [summary.back, summary.newSession]);
+  await fits(p, 'summary', summary.ov, [summary.restart, summary.next, summary.change, summary.details]);
+  await p.ready(); await p.tap(summary.next); await fits(p, 'next student', next.ov, [next.left, next.right, next.back, next.text]);
 });
 
 for (const portrait of [false, true]) test(`no motion data, ${portrait ? 'portrait' : 'landscape'}`, webkit({ portrait, motion: 'none', init: () => { DeviceMotionEvent.requestPermission = () => Promise.resolve('denied'); } }), async p => {

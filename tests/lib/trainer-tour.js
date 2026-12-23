@@ -14,9 +14,9 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   const pull = async px => { await p.touch('touchMove', [[T[0] + back * px, T[1], 2]]); await p.still(1); };
   const press = async (drift = 0) => { await on(T); await pull(20); await pull(45); if (drift) await p.motion(-drift, -drift, 6); await pull(70); };
   const see = async name => { await p.wait(READ); await look(name); };
-  const again = async drill => { await p.liftAll(); await p.pause(); await p.tap(at.pause.next); await p.choose(drill); };
+  const again = async drill => { await p.liftAll(); await p.pause(); await p.nextStudent(hand); await p.change(drill); };
 
-  await p.set(at.settings.hand, hand); await p.wait(32); await p.start();
+  await p.press1(at.settings.hand(hand)); await p.wait(550); await p.start();
   await see('place');
   await p.setDownrange(); await see('place-set');
   await on(FRAME); await see('safe');
@@ -46,11 +46,11 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   await p.live(); await see('bill-go');
   for (let i = 0; i < 3; i++) { await press(); await p.liftAll(); } await on(T); await pull(10); await see('bill-again');
   for (let i = 0; i < 3; i++) { await press(); if (i < 2) await p.liftAll(); } await see('bill-back');
-  await on(FRAME); await p.liftAll(); await p.wait(400); await p.tap(at.results.change); await p.tap(at.picker.run('lowready')); await see('low-place'); await on(FRAME); await p.live(); await see('low-go');
+  await on(FRAME); await p.liftAll(); await p.wait(400); await p.openPicker(at.results.change); await p.tap(at.picker.run('lowready')); await see('low-place'); await on(FRAME); await p.live(); await see('low-go');
   await press(); await press(); await on(FRAME); await see('low-keep');
   await p.until(s => s.drill.repsDone === 1, 2000); await see('low-cue');
   await again('box'); await on(FRAME); await p.live(); await see('box-go');
   await press(); await press(); await on(FRAME); await see('box-move');
   await again('transitions'); await on(FRAME); await p.live(); await press(); await press(); await see('transitions-target');
-  await p.liftAll(); await p.openSettings(); await p.set(at.settings.debug, true); await p.tap(at.settings.record); await p.started(); await see('recording');
+  await p.liftAll(); await p.openAdvanced('recording'); await p.press1(at.advanced.debug('on')); await p.tap(at.advanced.record); await p.started(); await see('recording');
 };

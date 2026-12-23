@@ -1,8 +1,8 @@
 # Changelog
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
-the `Version x.y.z` line on About and in Settings, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
-of the engine instead, which Settings shows beside the release number. Format follows
+the `Version x.y.z` line on About, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
+of the engine instead, which Settings → Advanced → Sensors shows beside the release number. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
@@ -19,32 +19,39 @@ of the engine instead, which Settings shows beside the release number. Format fo
   HTTP). A tap on it opens the fix for the phone. The trainer shows DEMO: NO ALARMS meanwhile.
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
 - Offline use: after the first load the page opens with no connection (a service worker caches the site's own
-  files; Settings shows "offline ready").
+  files; Settings → Advanced → Sensors shows "offline ready").
 - Box Drill: the picture on its page starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
   the class notes say so too.
-- Accessibility: a **Shot flash** switch in Settings → Other, the flash replaced by a brief trigger outline when
+- Accessibility: a **Screen flash on each shot** switch in Settings, the flash replaced by a brief trigger outline when
   it is off or the phone asks for reduced motion, dialog and live-region labels, and higher-contrast alarm and
   trigger pills.
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
   in GitHub Actions on every push and pull request, `docs/ARCHITECTURE.md`, README screenshots and a browser
   support / known limitations section.
-- Start screen: a **How it works** button opens an eight-step picture guide to the rules, with
-  **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
-  the trainer. It never opens by itself.
+- Start screen: a **How it works** button opens a guide with eight pictures: the hold, the finger on the frame, the alarm, the
+  press, the target, **Set downrange**, **Pause** and the start. The pictures show the trainer in its own words, mirrored for the
+  left hand. **Hold to hear** plays each sound. **Start** on the last step starts the trainer. It never opens by itself.
 - The Back key or gesture of Android closes the open screen. During training it opens **Pause**. On a computer, Escape does
   the same.
 - **Pause** has its own screen: **Resume**, **Restart**, **Change drill**, **Finish**, **Next student**, **How it works** and
   **Settings**. A drill starts again in two taps, and another drill starts in three. The shots and downrange stay.
+- **Next student** asks for the shooting hand and starts the same drill at once: three taps from the trainer. The shots, the alarms, the
+  results and downrange of the last student are cleared; the drill and the settings stay. The page says when the volume is 0, with a
+  button for sound, and when a recording is not saved.
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed
+- Settings has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on each
+  shot**. All other settings, the axis check and the recorder are on **Advanced**. Saved settings stay as they are, and Settings says
+  when something on Advanced is changed.
+- **Restore defaults** asks before it changes something.
 - New start screen. **Start**, the drill, the shooting hand, the volume and **Test sound** all show without scrolling, sideways and
   upright. Tap the drill to change it.
 - A tap on a drill in the drill list starts it at once. **Choose** and **Cancel** are gone. **Change drill** on the results
   opens this list, and the session goes on.
 - **Finish** moved from Settings to **Pause**. The button that closes Settings now reads **Done** and returns to the screen
   that opened it.
-- Android: **Resume**, **Restart** and **Again** turn full screen on again. Leaving full screen during training opens **Pause**.
+- Android: **Resume** and **Restart** turn full screen on again. Leaving full screen during training opens **Pause**.
 - New trainer screen. One command in large letters says what to do now, for example SAFE TO MOVE, HOLD STILL or POINT DOWNRANGE.
   The text under the muzzle gives the reason, the number of shots or the result of the last shot. During an alarm the whole
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
@@ -65,10 +72,18 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - On an iPhone the steps now say to close Safari completely, because it can keep a refusal until then. On Android they name the
   browser's **Motion sensors** setting and have a **Reload** button.
 - The page that asks to turn the phone has a picture and the new look.
+- New results for the drills and for the session. One large line says how the run went, and one tip says what to work on next. An
+  alarm comes before accuracy, and accuracy before speed. The tip for an alarm fits its cause: the finger off the frame, movement during
+  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction of the
+  miss or the alarm. **Details** has the other figures.
+- The buttons on the results have the names of **Pause**: **Restart**, **Change drill**, **Finish**, **Resume** and **Next
+  student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 
 ### Fixed
+- A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
+  **Restart**, or start a drill after **Change drill**.
 - Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
-- **New session** also clears downrange, so the next student does not start with the direction of the last one.
+- **Next student** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.
 - A recording ends when you leave the trainer (**Next student**, or **Back** on the page that asks to turn the phone) and is
   kept for **Save last recording**.

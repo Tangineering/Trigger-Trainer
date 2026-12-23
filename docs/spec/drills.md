@@ -23,9 +23,9 @@ The drill list shows the drills in the order Freestyle, Low Ready, Box Drill, Bi
 - **End during a 180 alarm.** No run ends while a 180 alarm sounds (D-153). The finger on the frame is then not enough; the
   muzzle must also point downrange again. The run stays in the phase `finishing` until the alarm has cleared. A pause in that
   time cancels the run. The rule does not hold back a three-beep cue before the last rep (D-171).
-- **Shot marks.** A shot during an alarm shows "alarm" in the results in place of a grade (D-45, D-99).
+- **Shot marks.** A shot during an alarm has no grade in the results. Its mark shows the alarm (D-45, D-99).
 - **Grades.** Each shot is graded from the start of its pull ("Shot grading" in `behavior.md`, D-152). A shot without
-  rotation data shows "Not measured".
+  rotation data has the grade "Not measured".
 
 ## 2. Bill Drill
 
@@ -184,11 +184,11 @@ The row `['r', t, drill, seed]` calls `startDrill`, and `['x', t]` calls `cancel
 
 ## 8. Page
 
-`DRILL_MODES` lists the drills as `{id, name, sub, go, lowStart, steps, note}`. The position in the list is the number of the
+`DRILL_MODES` lists the drills as `{id, name, sub, go, next, lowStart, steps, note}`. The position in the list is the number of the
 drill. A step is `[picture, command, sentence]`. The picture is an entry of `stepPics()` (`js/drill-art.js`), which draws the
 phone in the state of that command.
 
-**Drill list** (`#drillOv`). It opens from the start screen, from Pause and from the drill results. A tap on a drill calls
+**Drill list** (`#drillOv`). It opens from the start screen, from Pause, from the drill results and from Finished. A tap on a drill calls
 `runDrill()`: it stores the selection and starts the drill at once. During a session the shots and downrange stay. **Back**
 changes nothing. The current drill has a green border and a check mark. The selection `drillSel` is stored under `tdt.drill`.
 It is not a setting (D-98 i).
@@ -197,9 +197,9 @@ It is not a setting (D-98 i).
 each step from the commands of the trainer, so that both always use the same words.
 
 **Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, a drill of the
-list, **Restart**, **Again** and the start of a recording all call it. `leaveToStart()` serves **Next student**, **New session**
-and **Back** on the rotate page. It cancels the run, writes the
-`x` row when a drill existed, and shows the start screen.
+list, **Restart**, the start of a recording and **Next student** all call it. `stopTraining()` serves **Next student**
+and, through `leaveToStart()`, **Back** on the rotate page. It cancels the run and writes the
+`x` row when a drill existed. **Next student** then starts a new run, and **Back** shows the start screen.
 
 **Sounds.**
 
@@ -223,6 +223,7 @@ finger come first; see "Trainer" in `page.md`.
 | `go` | FIRE SIX (Bill Drill), FIRE TWO OR MORE (Box Drill), RAISE, FIRE TWO (Low Ready, Transitions) | blue |
 | `go`, finger on the trigger | PRESS STRAIGHT BACK | blue |
 | `again` | PRESS AGAIN | blue |
+| `go` or `again`, the finger has slid from the trigger onto the frame strip and stays there (`page.md`) | FINGER ON THE FRAME | blue |
 | `target` | NEXT TARGET | blue |
 | `frame` | FINGER ON THE FRAME | blue |
 | `keep` | KEEP IT THERE | green |
@@ -234,14 +235,15 @@ During the run it shows the number of shots, with the rep, the pair or the spot.
 rotate page or by a hidden page it says "Cancelled. Start again." until the finger is on the frame, then "Cancelled. New
 run." until the beep. A run that starts with **Restart** does not show this text.
 
-**Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. The row functions are `lowReadyRows`,
-`boxRows` and `transitionsRows`; the rows of Bill are inline.
+**Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. "Results" in `page.md` describes the verdict, the
+tip and the marks. `runResult()` in `js/verdict.js` also gives the rows of Details:
 
-- Low Ready shows one row for each rep, then the total, the average reaction and the best reaction.
-- Box Drill shows one row for each position. Position 5 is "Spot 1 (last)".
-- Transitions shows the first shot, the pairs, the transitions, the average transition, the total and the shots.
-- "Early shots" and "With alarm" rows appear only when they apply.
-- "Best clean total this session" is the smallest total of the runs of that drill without an alarm (D-100).
-- Low Ready shows the best average reaction of the session instead, because its total depends on the random delays.
+- Bill Drill: the first shot and the splits. Transitions: the first shot and the average transition; the marks show the
+  splits and the transitions.
+- Low Ready: the average and the best reaction. Box Drill: the splits of each position with more than two shots.
+- Every drill: the total, the best of the session, the shots of each grade, the shots before the beep and the alarms. The
+  numbers of shots in an alarm and of shots without motion data show only when they are not 0.
+- "Best total this session" is the smallest total of the runs of that drill without an alarm (D-100). Low Ready shows the
+  best average reaction instead, because its total depends on the random delays.
 
 The recorder labels are `drill-bill`, `drill-low-ready`, `drill-box` and `drill-transitions`.

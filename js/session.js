@@ -1,7 +1,7 @@
 // Owns the engine: start and end of a run, engine events, the pause rule, the frame loop.
 (TT => {
 'use strict';
-const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
+const { now, $, onTap, go, settled, tapGuarded, engineRuns, alarmKind, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
   applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, flash, updateSoundNotice, render,
   buttonNote, layout, DRILL_KEY } = TT;
 
@@ -16,19 +16,28 @@ function beginDrillRun(t) {
   }
   TT.drillCancelled = false;                        // after startDrill: its drillCancel (a run in progress) sets it
 }
-/** Leaving the trainer for the start screen: the run is dropped ('x' row), a recording ends and is kept, the trainer stops. */
-function leaveToStart() {
+/** The run is dropped ('x' row), a recording ends and is kept with this note, the trainer stops. */
+function stopTraining(note) {
   const t = now();
   if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); }   // Freestyle logs no 'x' row
-  endRecording('It ended when you left the trainer. Tap Save last recording.');
+  endRecording(note);
   TT.running = false;
+}
+/** Leaving the trainer for the start screen. The session stays. */
+function leaveToStart() {
+  stopTraining('It ended when you left the trainer. Tap Save last recording.');
   TT.buildSettings(); TT.renderStart(); go('start');
 }
 
-/** Next student: a new engine, so no shots, no downrange, no collected gyro drift (WQ-065). The hand and the drill stay. */
-function nextStudent() {
-  leaveToStart();                                     // first: it ends a recording, which belongs to the old engine
-  newEngine(); TT.sessionT0 = 0; TT.renderStart();
+/** Next student (js/screens/next.js): clears what belongs to the last student and starts the drill for this hand. A new engine has
+ *  no shots, no alarms, no drill results, no downrange and no collected gyro drift (WQ-065). The drill, the settings with the volume,
+ *  and the last recording stay. */
+function nextStudent(hand, tap) {
+  stopTraining('It ended when the next student started. Tap Save last recording.');   // first: a recording belongs to the old engine
+  TT.setHand(hand); newEngine(); TT.sessionT0 = 0; TT.warnMsg = '';
+  TT.motionPauseArmed = true;                          // Go on without alarms was the choice of the last student
+  TT.renderStart();
+  return start(tap);
 }
 /** Starts a drill of the drill list. During a session the shots and downrange stay. */
 function runDrill(id, tap) {
@@ -42,11 +51,23 @@ function runDrill(id, tap) {
 
 function newEngine() {
   TT.engine = TDT.createEngine(S, { onEvent });
-  TT.enginePaused = true;
+  TT.enginePaused = true; TT.alarms = [];
   Snd.stopAlarm();
   applyTouches(TT.fed);                               // a finger that stays down sends nothing until it moves
 }
+/** The shots back to 0: the totals of the engine, the alarms, and the time of the session. */
+function resetStats() { TT.engine.resetStats(); TT.alarms = []; TT.sessionT0 = TT.running ? now() : 0; }
+// Every alarm of the session, for the results: { t, end: null while it sounds, kind: alarmKind() in js/verdict.js }. An alarm that
+// changes from movement to 180 is one 180 alarm, as in the count of a drill.
+TT.alarms = [];
+function noteAlarm(e) {
+  const last = TT.alarms[TT.alarms.length - 1], on = !!last && last.end === null;
+  if (e.type === 'alarmStop') { if (on) last.end = e.t; return; }
+  const kind = alarmKind(e, TT.engine.view(), TT.engine.status());
+  if (on) last.kind = kind; else TT.alarms.push({ t: e.t, end: null, kind });
+}
 function onEvent(e) {
+  if (e.type === 'alarmStart' || e.type === 'alarmStop') noteAlarm(e);
   if (TT.rec) TT.rec.observed.push(TDT.packEvent(e));
   switch (e.type) {
     case 'armed': case 'ok': Snd.ok(); break;
@@ -78,7 +99,7 @@ function tick() {
   requestAnimationFrame(tick);
   const t = now();
   const training = TT.screen === 'trainer';
-  if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
+  if (TT.screen === 'advanced') TT.renderAdvanced();
   if (TT.screen === 'pause') TT.renderPause();
   if (TT.screen === 'motion') TT.renderMotion();
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
@@ -94,7 +115,7 @@ function tick() {
   if (TT.rec) {
     const el = t - TT.rec.t0;
     if (el > REC_MAX_MS) {
-      // Settings opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
+      // The recorder opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
       if (TT.screen === 'trainer' || TT.screen === 'rotate') stopRecording(false); else endRecording();
       saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
     }
@@ -180,9 +201,10 @@ function bindSession() {
     if (!done || again) buttonNote(done ? 'Set again' : 'No motion data');
   };
   const isSet = () => TT.engine.view().refSet;
-  onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: () => true, fn: setDownrange });
+  // Start, Resume and Restart can lie under this button: the second tap of a double tap must not set a wrong direction (D-183).
+  onTap($('downrangeBtn'), settled(tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange())), { on: () => !tapGuarded(), fn: setDownrange });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
+Object.assign(TT, { newEngine, resetStats, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js
