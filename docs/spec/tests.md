@@ -92,7 +92,7 @@ renewal of the frozen engine.
 | Trainer | `running`, `paused`, `armed`, `onRest`, `restContact`, `ignored`, `trig`, `inPress`, `shots`, `lastGrade`, `violations`, `breaks180`, `summary` |
 | Alarm and motion | `alarmActive`, `alarmReason`, `alarmSound`, `soundOff` (TAP FOR SOUND stays until the sound runs), `rotEMA`, `aimH`, `aimV`, `refSet`, `dev180`, `devOff`, `axisEst`, `axisMismatch` |
 | Command | `command`, `tone`, `info`, `button`: the result of `js/command.js` for this moment, without the minimum time of 300 ms |
-| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` |
+| Missing rotation data | `motionSeen` (any sample with rotation rates since load), `motionBannerOpen`, `motionPaused` (the motion page shows and the data is missing) |
 | Drill | `drillSel`, `drillRuns`, and `drill` = `{id, phase, shots, early, rep, repsDone, curShots, cuePending, dueSet, freeOnTrigger, nextBeepIn, result}` |
 | Screens | `screen` (the name in the screen table), `summaryOpen`, `drillResOpen`, `pickerOpen`, `tutorialOpen`, `tutorialStep` (from 1; `null` when closed), `portraitHeld`, `recording`, `shotFlash` |
 

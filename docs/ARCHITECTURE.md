@@ -156,11 +156,11 @@ last 200 shots for drawing only.
 | `js/motion-check.js` | The check for missing rotation data |
 | `js/trainer-view.js` | `layout()`, `render()` and all drawing of the trainer |
 | `js/session.js` | The owner of the engine: `newEngine`, `start`, `train`, `runDrill`, `nextStudent`, `leaveToStart`, `onEvent`, `setEnginePaused`, `tick()` |
-| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (rotate page, help for missing motion data), `results`, `summary`, `tutorial` with `tutorial-art` |
+| `js/screens/` | One file for each screen: `start`, `about`, `picker` (the drill list and the drill pages), `pause`, `settings`, `problems` (the motion page and the rotate page), `results`, `summary`, `tutorial` with `tutorial-art` |
 | `js/main.js` | `TT.main()`, which starts the page, and `window.__tdt()`, the read-only snapshot for the browser tests |
 
 The style sheets have the same names: `css/base.css` (colors, full screens, the class `.page`, shared controls), `css/trainer.css`, and one
-file for each screen. `css/results.css` also serves the summary, and `css/problems.css` holds the rotate page.
+file for each screen. `css/results.css` also serves the summary, and `css/problems.css` holds the motion page and the rotate page.
 
 **Rules.** The files are classic scripts, not modules, because a browser does not load a module from the disk.
 
@@ -180,7 +180,7 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 | `router.js` | `screen` |
 | `recorder.js` | `rec`, `lastRec`, `warnMsg` |
 | `input.js` | `fed`, `portraitT0`, `portraitHeld`, `landSeen` |
-| `motion-check.js` | `lastRotT`, `lastAccelOnlyT`, `motionBannerOpen`, `motionPauseArmed`, `motionNotice` |
+| `motion-check.js` | `lastRotT`, `lastAccelOnlyT`, `motionDenied`, `motionBannerOpen`, `motionPauseArmed` |
 | Others | `shotFlash` (`settings.js`), `drillSel` (`drills.js`), `vibLast`, `vibPat` (`sound.js`), `soundOff` (`trainer-view.js`), `tutStep` (`tutorial.js`) |
 
 ### Adding a screen

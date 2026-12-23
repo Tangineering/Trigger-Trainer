@@ -23,7 +23,7 @@ TT.main = () => {
       shots: s.shots.length, lastGrade: s.shots.length ? s.shots[s.shots.length - 1].grade : null,
       trig: s.onTrigger ? { pull: s.pull, fired: s.fired } : null, ignored: s.ignored, restContact: s.restContact, rotEMA: s.rotEMA, aimH: s.aimH, aimV: s.aimV,
       recording: !!TT.rec, motionSeen: TT.lastRotT !== null, motionBannerOpen: TT.motionBannerOpen, axisMismatch: axisMismatch(),
-      motionPaused: TT.motionNotice && TT.motionBannerOpen && TT.screen === 'settings', alarmSound: Snd.alarm ? Snd.alarm.kind : null, soundOff: TT.soundOff, paused: TT.enginePaused, portraitHeld: TT.portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
+      motionPaused: TT.motionBannerOpen && TT.screen === 'motion', alarmSound: Snd.alarm ? Snd.alarm.kind : null, soundOff: TT.soundOff, paused: TT.enginePaused, portraitHeld: TT.portraitHeld, refSet: s.refSet, alarmReason: s.alarmReason, dev180: s.dev180, devOff: s.devOff, breaks180: s.breaks180, inPress: s.inPress, axisEst: s.axisEst ? Object.assign({}, s.axisEst) : null,
       command: c.text, tone: c.tone, info: c.info, button: c.button,    // of this moment; the screen may show the one before for SHOW_MS
       summary: TDT.summarize(s), summaryOpen: TT.screen === 'summary',
       drill: d ? { id: d.drill, phase: d.phase, shots: d.reps > 1 ? 0 : d.shots, early: d.early,

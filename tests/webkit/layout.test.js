@@ -11,7 +11,7 @@ async function fits(p, name, ov, controls, wide = false) {
   check(`${name}: every control can be reached and is not clipped`, bad.length === 0, bad);
   if (ov) check(`${name}: shown${wide ? '' : ', with no sideways scrolling'}`, await p.shown(ov) && (wide || !(await p.overflowsSideways(ov))));
 }
-const { start, trainer, pause, settings, picker, drill, results, summary, tutorial, rotate } = at;
+const { start, trainer, pause, settings, picker, drill, results, summary, tutorial, rotate, motion } = at;
 
 for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', webkit({ portrait, drill: 'bill' }), async p => {
   const upright = () => p.turnPhone('portrait'), sideways = () => p.turnPhone('landscape'), own = () => (portrait ? upright() : sideways());
@@ -46,6 +46,12 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.done, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders], portrait);     // upright, the axis drop-down makes Settings 7 px too wide (found with WQ-066, in Chromium too)
   await p.tap(settings.done); await p.tap(pause.finish);
   await fits(p, 'summary', summary.ov, [summary.back, summary.newSession]);
+});
+
+for (const portrait of [false, true]) test(`no motion data, ${portrait ? 'portrait' : 'landscape'}`, webkit({ portrait, motion: 'none', init: () => { DeviceMotionEvent.requestPermission = () => Promise.resolve('denied'); } }), async p => {
+  await p.start(); check('a refusal shows the steps', await p.shown(motion.ov) && await p.text(motion.title) === 'Motion access is off');
+  await fits(p, 'motion page', motion.ov, [motion.steps, motion.demo, motion.back]);
+  await p.sensor('ok'); await p.wait(100); await fits(p, 'motion page with data', motion.ov, [motion.train, motion.back]);
 });
 
 test('Escape and the focus', webkit(), async p => {

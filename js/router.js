@@ -18,6 +18,7 @@ const SCREENS = {
   tutorial: { el: 'tutorialOv', back: () => TT.closeTutorial() },
   trainer:  { el: 'stage',      back: () => TT.openPause(), keep: true, engine: true },
   rotate:   { el: 'rotateOv',   back: () => TT.leaveToStart() },      // tick() changes between trainer and rotate
+  motion:   { el: 'motionOv',   back: () => TT.motionBack() },
   pause:    { el: 'pauseOv',    back: () => TT.pauseGo() },
   settings: { el: 'settingsOv', back: () => TT.closeSettings() },
   results:  { el: 'drillResOv', back: () => TT.drillAgain() },

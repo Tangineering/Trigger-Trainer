@@ -13,8 +13,8 @@
   students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
 
 ## Student setup (about 1 minute)
-1. Open the link, tap **Left hand** or **Right hand**, then **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt (see the Android note
-   below if the trainer shows **No motion data**).
+1. Open the link, tap **Left hand** or **Right hand**, then **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt. If the page
+   shows "Motion access is off", follow its steps.
 2. Turn the phone sideways. If the screen does not turn, switch off
    rotation lock (the page shows how).
 3. Hold the phone so the screen faces your trigger-finger side, muzzle toward the end marked MUZZLE.
@@ -39,21 +39,26 @@ The trainer always shows one command in large letters at the top. The student do
 
 To help one student, read the command first, then the text under the muzzle.
 
-WQ-045: if **No motion data** appears under the muzzle on an iPhone, the alarms cannot work: close the tab, reopen
-the link and tap **Allow** (or turn on Settings → Safari → Motion & Orientation Access).
+## No motion access
+Without motion data the alarms cannot work. The page then shows the steps for that phone. They come at once when motion access
+is refused, 2 seconds after **Start** when no data arrives, and 5 seconds after the data stops.
+
+- **iPhone**: close Safari completely, open the link or scan the QR code again, tap **Start**, then **Allow**. The iPhone can keep a
+  refusal until Safari is closed, so a new tab may not be enough.
+- **Android**: tap **⋮**, then **Site controls**, **Permissions**, and allow **Motion sensors**. Tap **Reload** on the page. Vanadium
+  on GrapheneOS blocks them by default; there also check Settings → Apps → the browser → Permissions → **Sensors**. Other
+  privacy browsers (Brave, Cromite, DuckDuckGo) may block them too; stock Chrome and Samsung Internet allow them by default.
+- When the data comes, the page says **Motion data is here**. Tap **Train**.
+- **Go on without alarms** shows the trainer as a demo, for example on a laptop. **No motion data** under the muzzle and on
+  **Pause** leads back to the steps.
 
 WQ-062: without rotation data the trainer never shows SAFE TO MOVE. It shows **DEMO: NO ALARMS** in amber, and shots are
-**Not graded**. If Settings says **No rotation data**, the phone may have no gyroscope: use another phone.
+**Not graded**. If the page says **No rotation data**, the phone may have no gyroscope: use another phone.
 
 WQ-061: the finger goes on the frame first. If a student touches the trigger first after **Start** or a pause, the alarm
 sounds until the finger is flat on the frame, and the shot does not count.
 
-WQ-055: Android shows no prompt for motion access. If **No motion data** appears on an Android phone, allow
-**Motion sensors** for this site: tap the padlock → Permissions, or the browser's Settings → Site settings → Motion
-sensors; then reload the page. Vanadium on GrapheneOS blocks them by default; there also check Settings → Apps → the
-browser → Permissions → **Sensors**. Other privacy browsers (Brave, Cromite, DuckDuckGo) may block them too; stock
-Chrome and Samsung Internet allow them by default. To check, turn on Settings → "Show sensor readout on the trainer
-screen": the rate values move when the phone moves.
+To check the sensors, turn on Settings → "Show sensor readout on the trainer screen": the rate values move when the phone moves.
 
 WQ-040: the shot is a click and a flash. On iPhone the page cannot vibrate. If there is no sound, turn Silent mode off
 (it can mute the page on some iOS versions).
@@ -207,12 +212,5 @@ pattern `45`; alarms and trigger reset ask for longer ones, so read it straight 
 Each shot flashes the whole screen white. For a student who is sensitive to flashing light, turn it off in
 Settings → Other → **Shot flash**: the trigger is then outlined briefly instead, and the shot sound stays. The flash is
 also replaced automatically when the phone's "reduce motion" accessibility setting is on.
-
-## When Settings opens by itself (WQ-050)
-If the phone stops sending motion data (2 s after **Start** with none, or 5 s after it stopped), the trainer pauses and
-opens Settings at **Motion data**, because the alarms cannot work without it. Follow the fix line shown there (iPhone:
-close the tab, reopen the link and tap **Allow**), then tap **Done**. Once the data comes back the section reads
-"Motion data OK". If you tap **Done** with motion still missing (a laptop demo), the trainer runs on as a demo and
-Settings does not open again until motion has come back and stopped once more.
 
 WQ-056: new students can tap **How it works** on the start screen or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).

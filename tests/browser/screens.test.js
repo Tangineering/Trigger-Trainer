@@ -16,6 +16,8 @@ const WAYS = {
   settings: [async p => { await p.start(); await p.openSettings(); }, 'pause'],
   summary: [async p => { await p.start(); await p.finish(); }, 'trainer'],
   rotate: [async p => { await p.start(); await p.turnPhone('portrait'); await p.wait(3300); }, 'start'],
+  motion: [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); }, 'pause'],
+  'motion from the trainer': [async p => { await p.start(); await p.sensor('none'); await p.wait(5500); await p.tap(at.motion.demo); await p.tap(at.trainer.motionFix); }, 'trainer'],
   results: [async p => { await p.start(); await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await p.wait(500); await p.offFrame(5); }, 'trainer'],
 };
 // What the page shows: the screens with a box, those that can be used, and whether the focus is where it should be.

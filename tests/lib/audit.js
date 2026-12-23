@@ -30,8 +30,9 @@ const audit = (p, sel) => p.page.evaluate(sel => {
     if (parseFloat(getComputedStyle(e).fontSize) < 16) bad.push([text, 'small letters']);
     if (r.left < safe.l - .5 || r.right > safe.r + .5 || r.bottom > safe.b + .5) bad.push([text, 'text outside']);
     const slack = parseFloat(getComputedStyle(e).fontSize) * .28;      // the box of a letter is higher than a tight line of a heading
-    for (const w of words) if (r.left < w.r.right - 1 && w.r.left < r.right - 1 && r.top < w.r.bottom - slack && w.r.top < r.bottom - slack) bad.push([text, 'over', w.text]);
-    words.push({ r, text });
+    const lines = [...range.getClientRects()], over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - slack && b.top < a.bottom - slack;   // a text in a sentence can wrap: compare line by line
+    for (const w of words) if (lines.some(a => w.lines.some(b => over(a, b)))) bad.push([text, 'over', w.text]);
+    words.push({ lines, text });
   }
   return bad;
 }, sel);

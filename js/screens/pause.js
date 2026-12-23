@@ -1,7 +1,7 @@
 // Pause (#pauseOv): everything that a student can do between two runs.
 (TT => {
 'use strict';
-const { $, onTap, now, open, icon, drillMode, DRILL_MODES, train, beginDrillRun, nextStudent, openMotionHelp } = TT;
+const { $, onTap, now, open, icon, drillMode, DRILL_MODES, train, beginDrillRun, nextStudent } = TT;
 
 const freestyle = () => TT.drillSel === 'freestyle';
 function openPause() {
@@ -34,7 +34,7 @@ function bindPause() {
   onTap($('pauseNext'), nextStudent);
   onTap($('pauseHow'), TT.openTutorial);
   onTap($('pauseSettings'), () => TT.openSettings());
-  onTap($('pauseFix'), openMotionHelp);
+  onTap($('pauseFix'), () => TT.openMotionHelp());
 }
 
 Object.assign(TT, { openPause, renderPause, pauseGo, bindPause });

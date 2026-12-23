@@ -62,9 +62,9 @@ test('Back from the drill list on the results', { drill: 'bill' }, async p => {
 });
 
 test('no motion data', { motion: 'none' }, async p => {
-  await p.start(); await p.wait(5000); check('the trainer opens Settings by itself', await screen(p) === 'settings'); await p.tap(at.settings.done); await p.pause();
+  await p.start(); await p.wait(5000); check('the trainer opens the steps by itself', await screen(p) === 'motion'); await p.tap(at.motion.back);
   check('Pause says that there is no motion data', await p.shown(at.pause.fix) && /No motion data/.test(await p.text(at.pause.fix)));
-  await p.tap(at.pause.fix); check('... and a tap leads to the help in Settings', await screen(p) === 'settings');
+  await p.tap(at.pause.fix); check('... and a tap leads to the steps', await screen(p) === 'motion');
   check('Back returns to Pause', await back(p) === 'pause');
   await p.sensor('ok'); await p.wait(3000); check('when the data comes the button goes away', !(await p.shown(at.pause.fix)));
 });

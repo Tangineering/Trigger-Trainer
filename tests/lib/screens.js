@@ -11,7 +11,7 @@ module.exports = {
   pause: { ov: '#pauseOv', info: '#pauseInfo', change: '#pauseChange', restart: '#pauseRestart', finish: '#pauseFinish', next: '#pauseNext', resume: '#pauseResume', how: '#pauseHow',
     settings: '#pauseSettings', fix: '#pauseFix' },
   settings: { ov: '#settingsOv', done: '#doneBtn', restore: '#resetDefaults', hand: '#hand', sensitivity: '#sensitivity', axisMode: '#axisMode',
-    axisNotice: '#axisNotice', motion: '#motionSection', shotFlash: '#shotFlashChk', debug: '#debugChk', firstSliders: '#sliders1', otherSliders: '#sliders4', recorder: '#recSection',
+    axisNotice: '#axisNotice', shotFlash: '#shotFlashChk', debug: '#debugChk', firstSliders: '#sliders1', otherSliders: '#sliders4', recorder: '#recSection',
     label: '#recLabel', notes: '#recNotes', record: '#recStart', save: '#recSave', recInfo: '#recInfo' },
   picker: { ov: '#drillOv', option: '#drillList .drillOpt', selected: '#drillList .sel .drillOpt', back: '#drillBack', run: id => `#drillList .drillOpt[data-id="${id}"]`, how: id => `#drillList .drillHow[data-id="${id}"]` },
   drill: { ov: '#drillPageOv', title: '#drillPageTitle', steps: '#drillSteps li', note: '#drillNote', go: '#drillGo', back: '#drillPageBack' },
@@ -19,7 +19,8 @@ module.exports = {
   summary: { ov: '#summaryOv', rows: '#sumRows', plotNote: '#sumPlotNote', back: '#sumBack', newSession: '#sumNew' },
   tutorial: { ov: '#tutorialOv', of: '#tutOf', skip: '#tutSkip', back: '#tutBack', next: '#tutNext', dots: '#tutDots', picture: '#tutPic', title: '#tutStepTitle', hear: '#tutHear' },
   load: { ov: '#loadOv', title: '#loadOv h1', reload: '#loadOv button' },
-  rotate: { ov: '#rotateOv', back: '#rotateBack' },
+  rotate: { ov: '#rotateOv', back: '#rotateBack', art: '#rotateArt', lock: '#rotateLock' },
+  motion: { ov: '#motionOv', title: '#motionTitle', sub: '#motionSub', steps: '#motionSteps', step: '#motionSteps li', message: '#motionAsk', back: '#motionBack', demo: '#motionDemo', reload: '#motionReload', train: '#motionTrain' },
 };
 // Every modal screen, for checks that go over all of them.
-module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'tutorial', 'rotate'];
+module.exports.OVERLAYS = ['start', 'about', 'pause', 'settings', 'summary', 'picker', 'drill', 'results', 'tutorial', 'rotate', 'motion'];

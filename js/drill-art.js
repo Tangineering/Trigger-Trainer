@@ -54,6 +54,11 @@ const stepPics = () => ({
     + `<g font-family="system-ui,sans-serif" font-weight="800" font-size="56" text-anchor="middle">${spots}</g>`, true),
 });
 
-Object.assign(TT, { stepPics });
+/** The phone turned from upright to sideways, for the rotate page. The style sheet mirrors .turned for the left hand. */
+const turnPic = () => `<svg viewBox="0 0 360 200" aria-hidden="true"><rect x="14" y="14" width="84" height="172" rx="14" fill="none" stroke="#7a838e" stroke-width="4" stroke-dasharray="9 8"/>
+  <path d="M108 36 C160 24 206 34 227 60 M209 53 L227 60 L228 41" fill="none" stroke="${C.beep}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(124 72) scale(.54)"><g class="turned">${phone(C.steel, 'frame')}</g></g></svg>`;
+
+Object.assign(TT, { stepPics, turnPic });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/drill-art.js'] = '1.0.0';   // written by scripts/stamp.js

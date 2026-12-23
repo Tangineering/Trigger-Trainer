@@ -28,8 +28,7 @@ Do these steps after the release, on a phone that has used the trainer before.
    The alarm is audible.
 5. Turn on the rotation lock and tap **Start** with the phone upright. The page explains the lock, and **Back** returns.
 6. Hold the phone upright for more than 3 seconds with the finger on the frame. Turn it back. No alarm sounds.
-7. Refuse motion access and tap **Start**. Settings opens with the fix. Tap **Done** and put the finger on the frame. The
-   trainer shows DEMO: NO ALARMS and nothing green.
+7. Refuse motion access: see "Motion access" below.
 8. Train for one minute with normal motion. DEMO: NO ALARMS does not show.
 9. Android: press the trigger with touch feedback on, then with it off, in the phone settings. Note when the shot
    vibration is felt.
@@ -84,3 +83,22 @@ Do steps 1 to 3 with the phone sideways and with the phone upright.
    training does not start.
 4. Open **About**. Read it at arm's length. Tap **Buy Ricky a coffee**: the Ko-fi page opens in a new tab.
 5. iPhone: open the page from the home-screen icon. Everything is above the home bar.
+
+## Motion access and the upright phone (WQ-076)
+
+1. iPhone: open the link in Safari and tap **Start**. While the question shows, the page behind it says **Tap Allow**. Tap **Cancel**.
+   The steps show at once.
+2. iPhone: close only the tab, open the link again and tap **Start**. Write down if the question comes back.
+3. iPhone: follow the steps on the page. The question comes, and after **Allow** the trainer shows SAFE TO MOVE with the finger on
+   the frame.
+4. iPhone: do steps 1 and 3 from the home-screen icon.
+5. Android: in Chrome, tap **⋮ → Settings → Site settings → Motion sensors** and block them. Open the page and tap **Start**. The steps
+   show, and the menu of the browser can be reached.
+6. Android: follow the steps word by word. Write down each name that is different on the phone. After **Reload** and **Start** the
+   trainer shows SAFE TO MOVE.
+7. Android: do steps 5 and 6 from the home-screen icon.
+8. On both phones, tap **Go on without alarms**. The trainer shows DEMO: NO ALARMS and nothing green. Tap **Pause**, then **No motion
+   data: tap to fix**. The steps show again.
+9. Train for one minute, put the browser in the background, and return. The steps do not show.
+10. Hold the phone upright for more than 3 seconds. The picture shows the phone for your hand. Turn on the rotation lock and follow the
+    text to turn it off.

@@ -20,6 +20,8 @@ const ICONS = {
   press: '<path d="M20 4v16" stroke-width="3.4"/><path d="M16 12H4M9.5 5.5 3.5 12l6 6.5" stroke-width="3"/>',
   alert: '<path d="M12 3 22 20.5H2z" stroke-width="2.6"/><path d="M12 9.5v5" stroke-width="2.8"/><circle cx="12" cy="17.5" r="1" fill="currentColor"/>',
   turn: '<path d="M20 12a8 8 0 1 1-2.7-6" stroke-width="3"/><path d="M18.5 1.5v5.2h-5.2" stroke-width="3"/>',
+  lock: '<path d="M20.5 12a8.5 8.5 0 1 1-3-6.5M18 2v4h-4M10 11V9.5a2 2 0 0 1 4 0V11"/><rect x="8.5" y="11" width="7" height="5.5" rx="1" fill="currentColor"/>',
+  auto: '<rect x="8" y="4.5" width="8" height="15" rx="1.5" transform="rotate(45 12 12)"/><path d="M4 8.5a9 9 0 0 1 5-5M20 15.5a9 9 0 0 1-5 5"/>',
   two: '<path d="M8 21V6.5a2.2 2.2 0 0 1 4.4 0V12M15 21V9.5" stroke-width="2.6"/><path d="M15 9.5 18.5 6M22 9.5 18.5 6v8" stroke-width="2.6"/>',
   walk: '<circle cx="13" cy="4" r="2" fill="currentColor"/><path d="M12.5 8 10.5 14l4 3v5M10.5 14 7 21M12.5 8.5l4 3.5h3M12 9l-4.5 2.5" stroke-width="2.4"/>',
 };

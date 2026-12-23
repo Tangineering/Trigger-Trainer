@@ -71,7 +71,7 @@ function bindSettings() {
   onTap($('recStart'), async tap => {
     if (!TT.running) await start(tap);
     settingsClosed();
-    if (!TT.running) return;                           // Start asked for one finger, on the start screen
+    if (!TT.running || TT.screen === 'motion') return; // Start asked for one finger, or motion access is refused
     startRecording(); train();
   });
   onTap($('recSave'), () => saveRecording(TT.lastRec));
@@ -79,7 +79,6 @@ function bindSettings() {
 }
 function renderLive() {
   const s = TT.engine.view();
-  TT.renderMotionSection();
   const rotOk = TDT.rotationFresh(TT.lastRotT, now()), est = axisMismatch();
   $('axisNotice').hidden = !est;
   if (est) $('axisNotice').textContent = `This phone's motion data fits another axis order (${est}) better than the mapping in use, so the 180 rule `
@@ -112,14 +111,9 @@ function openSettings(section) {
   if (TT.rec) { stopRecording(false); return; }        // settings can't change mid-recording; reopens at the recorder
   buildSettings();
   open('settings');
-  TT.renderMotionSection();
   if (section === 'recorder') $('recSection').scrollIntoView({ block: 'start' });
-  if (section === 'motion') $('motionSection').scrollIntoView({ block: 'start' });
 }
-function settingsClosed() {
-  TT.motionNotice = false; TT.renderMotionSection();      // WQ-050: the notice belongs to this opening only
-  save(); layout();
-}
+function settingsClosed() { save(); layout(); }
 /** Done, and Back: to the screen that Settings was opened from. */
 function closeSettings() {
   close(); settingsClosed();

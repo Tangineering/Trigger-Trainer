@@ -2,7 +2,7 @@
 (TT => {
 'use strict';
 const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
-  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, openMotionHelp, flash, updateSoundNotice, render,
+  applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, flash, updateSoundNotice, render,
   buttonNote, layout, DRILL_KEY } = TT;
 
 TT.drillCancelled = false;
@@ -80,12 +80,13 @@ function tick() {
   const training = TT.screen === 'trainer';
   if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
   if (TT.screen === 'pause') TT.renderPause();
+  if (TT.screen === 'motion') TT.renderMotion();
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
   else {
     if (TT.portraitT0 === null) TT.portraitT0 = t;
     if (t - TT.portraitT0 >= PORTRAIT_HOLD_MS || (TT.running && !TT.landSeen)) TT.portraitHeld = true;
   }
-  // The rotate page covers the trainer only: results, summary and Settings can be read upright (WQ-063).
+  // The rotate page covers the trainer only: results, summary, Settings and the steps for motion access can be read upright (WQ-063).
   if (TT.screen === 'trainer' || TT.screen === 'rotate') go(TT.portraitHeld ? 'rotate' : 'trainer');
   setEnginePaused(!engineRuns(), t);
   logRow(['f', t]);
@@ -127,23 +128,32 @@ function onFullScreen() {
   if (TT.screen !== 'trainer' || now() - fullT < FULL_MIN_MS) return;
   TT.fullLeftT = now(); TT.openPause();
 }
+// The phone asks for motion access and answers when the student has tapped. Most answers come at once: Android asks nothing, and
+// an iPhone remembers its answer. Only a real question takes longer than ASK_PAGE_MS, and the page behind it says: tap Allow.
+const ASK_PAGE_MS = 250;
+let starts = 0;                                      // counts the taps on Start: only the last one goes on after its answer
+const cancelStart = () => { starts++; };
+async function askMotion() {
+  if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') return '';
+  const page = setTimeout(TT.showMotionAsk, ASK_PAGE_MS);
+  try { return await DeviceMotionEvent.requestPermission(); } catch (e) { return e && e.name; } finally { clearTimeout(page); }
+}
 async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
   $('startNote').hidden = true;
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    try { await DeviceMotionEvent.requestPermission(); } catch (e) {
-      // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
-      // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
-      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; go('start'); return; }
-    }
-  }
+  const mine = ++starts, answer = await askMotion();
+  if (mine !== starts) return;                         // Back on the page behind the question, or a second tap on Start
+  // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
+  // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
+  if (answer === 'NotAllowedError' && tap && tap.multi) { $('startNote').hidden = false; go('start'); return; }
+  TT.motionDenied = answer === 'denied';
   bindMotion();
-  await fullScreen();
+  if (!TT.motionDenied) await fullScreen();            // the steps for Android need the menu of the browser
   requestWakeLock();
   TT.running = true; TT.startedAt = now(); TT.landSeen = !isPortrait();
   beginDrillRun(TT.startedAt);
   if (!TT.sessionT0) TT.sessionT0 = TT.startedAt;
-  go('trainer');
+  if (TT.motionDenied) TT.motionRefused(); else go('trainer');
   layout();
 }
 
@@ -158,7 +168,7 @@ function bindSession() {
   document.addEventListener('fullscreenchange', onFullScreen);
   addEventListener('resize', layout);
   if (screen.orientation) screen.orientation.addEventListener('change', layout);
-  onTap($('motionFixBtn'), openMotionHelp);
+  onTap($('motionFixBtn'), () => TT.openMotionHelp());
   // Set downrange needs a tap. Once it is set, a hold sets it again (D-151), so that a touch in passing does not turn the 180
   // rule. A keyboard and a screen reader cannot hold: their press sets it at once.
   const setDownrange = () => {
@@ -173,6 +183,6 @@ function bindSession() {
   onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: isSet, fn: setDownrange });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
+Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, cancelStart, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js

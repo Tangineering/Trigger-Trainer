@@ -1,6 +1,7 @@
 // The upright phone: the rotate page (WQ-063) and the 3 s hold before the trainer pauses (D-60, D-68). tests/realtime/ repeats the hold in real time.
 const { test, check, at } = require('../lib/page.js');
 const { W, H, FRAME } = require('../lib/geometry.js');
+const { audit, SIZES } = require('../lib/audit.js');
 const page = p => p.shown(at.rotate.ov);
 
 test('brief and long portrait while training', async p => {
@@ -36,7 +37,6 @@ test('Start while upright', { portrait: true }, async p => {
   check('Start tapped upright right after the load: the rotate page shows at once, not after the 3 s hold; the engine is paused', await page(p) && s.running && s.paused, s);
   const text = await p.text(at.rotate.ov), fit = await p.page.evaluate(([o, b]) => { o = document.querySelector(o); return { v: o.scrollHeight - o.clientHeight, h: o.scrollWidth - o.clientWidth, back: document.querySelector(b).getBoundingClientRect().height }; }, [at.rotate.ov, at.rotate.back]);
   check('it has rotation-lock help for iPhone and Android, and a Back button; nothing to scroll', /rotation lock/.test(text) && /iPhone:/.test(text) && /Android:/.test(text) && await p.onTop(at.rotate.back) && fit.v <= 1 && fit.h <= 1 && fit.back >= 44, [text, fit]);
-  await p.shoot('wq-063', 'rotate-390x844');
   await p.tap(at.rotate.back); s = await p.st();
   check('Back returns to the start screen', !s.running && !(await page(p)) && await p.onTop(at.start.go), s);
   await p.wait(3300);
@@ -68,4 +68,15 @@ test('Back ends a recording', async p => {
   await p.start(); await p.openSettings(); await p.page.click(at.settings.record); await p.wait(300); await p.turnPhone('portrait'); await p.wait(3300); await p.tap(at.rotate.back);
   const s = await p.st();
   check('leaving by the rotate page ends the recording and keeps it', !s.recording && !s.running && /ended when you left/.test(await p.text(at.settings.recInfo)), s);
+});
+
+for (const hand of ['right', 'left']) test(`fits, ${hand} hand`, { settings: { hand } }, async p => {
+  await p.start(); const size = SIZES.find(s => s.name === '390x700');
+  for (const [w, h] of [size.size, [430, 740], [390, 844]]) {
+    await p.turnPhone([w, h]); await size.insets(p); await p.wait(3300);
+    const bad = await audit(p, at.rotate.ov); check(`${w} x ${h}: nothing is cut off, too small or under the home bar, and nothing scrolls`, bad.length === 0 && await page(p), bad);
+    if (h === 700) await p.shoot('wq-076', `rotate-${w}x${h}-${hand}`);
+  }
+  await p.turnPhone([375, 553]); await p.wait(100);        // an iPhone with a Home button and the bars of Safari: it may scroll, and everything can be reached
+  check('375 x 553: Back shows and the text can be scrolled to', await p.onTop(at.rotate.back) && await p.reach(at.rotate.lock) === true && !(await p.overflowsSideways(at.rotate.ov)));
 });

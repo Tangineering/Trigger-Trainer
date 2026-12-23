@@ -130,8 +130,9 @@ class PageBase {
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
   pause() { return this.tap(at.trainer.pause); }
   async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
-  // Back to the trainer: Done in Settings, then the green button of Pause, which is Restart in a timed drill.
+  // Back to the trainer: Go on without alarms, or Done in Settings and then the green button of Pause, which is Restart in a timed drill.
   async resume() {
+    if (await this.shown(at.motion.ov)) await this.tap(await this.shown(at.motion.train) ? at.motion.train : at.motion.demo);
     if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
     if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
   }

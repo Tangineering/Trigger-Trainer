@@ -160,11 +160,6 @@ return { release: RELEASE, complete, ready };
       <button class="btn primary" id="doneBtn">Done</button>
     </div>
 
-    <div id="motionSection" hidden>
-      <h2 id="motion">Motion data</h2>
-      <p id="motionState" aria-live="polite"></p>
-    </div>
-
     <h2>Shooter</h2>
     <div class="chk"><label for="hand">Shooting hand</label>
       <select id="hand"><option value="right">Right-handed (muzzle right)</option><option value="left">Left-handed (muzzle left)</option></select>
@@ -299,16 +294,36 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="rotateOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="rotateTitle">Turn the phone sideways</h1>
-    <p class="big">Training is paused while the phone is upright.</p>
-    <div class="lock">
-      <h2>Screen does not turn? Switch off rotation lock</h2>
-      <p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (iPhone with a Home button: swipe up from the bottom.)</p>
-      <p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
-    </div>
-    <div class="row"><button class="btn" id="rotateBack" type="button">Back</button></div>
+<div id="motionOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="motionTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div aria-live="polite"><h1 id="motionTitle">No motion data</h1><p id="motionSub"></p></div>
+      <button class="btn" id="motionBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="motionHelp">
+      <ol id="motionSteps"></ol>
+      <div id="motionSide">
+        <div id="motionAsk" aria-hidden="true" hidden><em id="motionAskHead"></em>
+          <div class="sys"><p>This site would like to access motion and orientation</p><div><span>Cancel</span><b>Allow</b></div></div></div>
+        <button class="btn line" id="motionDemo" type="button">Go on without alarms</button>
+        <button class="btn go" id="motionReload" type="button" data-icon="restart" data-size="26" hidden><span>Reload<small id="motionReloadNote" hidden>Shots go to 0</small></span></button>
+        <button class="btn go" id="motionTrain" type="button" data-icon="play" data-size="30" hidden>Train</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="rotateOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="rotateTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="rotateTitle">Turn the phone sideways</h1></div>
+      <button class="btn" id="rotateBack" type="button" data-icon="back">Back</button></header>
+    <main class="body" id="rotateHelp">
+      <div id="rotateArt"></div>
+      <p id="rotateHold">The screen faces your trigger finger.<br>The muzzle end points at the targets.</p>
+      <div id="rotateLock">
+        <h2>Screen does not turn? Switch off rotation lock:</h2>
+        <i data-icon="lock" data-size="34"></i><p><b>iPhone:</b> swipe down from the top right corner. Tap the lock with the round arrow. (With a Home button: swipe up from the bottom.)</p>
+        <i data-icon="auto" data-size="34"></i><p><b>Android:</b> swipe down from the top. Turn on Auto-rotate.</p>
+      </div>
+    </main>
   </div>
 </div>
 

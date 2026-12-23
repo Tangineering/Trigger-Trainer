@@ -57,12 +57,12 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Keyboard and screen reader: an open screen takes the focus, and the controls behind it cannot be reached.
 - A drill ends only after a 180 alarm has stopped. After the last shot, point downrange and keep the finger on the frame; the
   completion tone and the results then come. The time of the drill still stops at the last shot, except in Low Ready.
-- When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
-  Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Done**
-  with motion still missing (a laptop demo) keeps training as a demo; Settings opens again only after motion has
-  come back and stopped once more.
-- No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
-  GrapheneOS, the browser's **Sensors** permission) instead of Safari's settings.
+- When motion access is refused, or when motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer
+  pauses and a page shows the steps for this phone, instead of training on with alarms that cannot work. The page says when the
+  data is back. **Go on without alarms** trains as a demo.
+- On an iPhone the steps now say to close Safari completely, because it can keep a refusal until then. On Android they name the
+  browser's **Motion sensors** setting and have a **Reload** button.
+- The page that asks to turn the phone has a picture and the new look.
 
 ### Fixed
 - **New session** also clears downrange, so the next student does not start with the direction of the last one.

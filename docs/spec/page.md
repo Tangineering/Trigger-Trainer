@@ -5,7 +5,7 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Ten elements can cover it.
+The trainer is `#stage`. Eleven elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
@@ -15,9 +15,10 @@ The trainer is `#stage`. Ten elements can cover it.
 | `#drillPageOv` | Page of one drill | **How** in the drill list |
 | `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
 | `#pauseOv` | Pause | **Pause**; the end of full screen during training |
-| `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording, missing motion data |
+| `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording |
 | `#summaryOv` | Session summary | **Finish** on Pause |
 | `#drillResOv` | Drill results | The end of a drill run |
+| `#motionOv` | Motion page: steps for missing motion data | **Start** when motion access is refused, missing motion data, **No motion data** on the trainer and on Pause |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
 All of them are dialogs: `role="dialog"`, `aria-modal="true"`, and a label from their `h1`.
@@ -35,6 +36,7 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `trainer` | `#stage` | yes | opens Pause |
 | `pause` | `#pauseOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
 | `rotate` | `#rotateOv` | no | as **Back**: the start screen |
+| `motion` | `#motionOv` | no | the start screen after a refusal at **Start**, otherwise the screen that opened it; see section 6 |
 | `settings` | `#settingsOv` | no | as **Done**: the screen that opened it |
 | `results` | `#drillResOv` | no | as **Again** |
 | `summary` | `#summaryOv` | no | as **Keep training** |
@@ -70,8 +72,8 @@ Behind another screen the trainer is not drawn. Its texts and its target keep th
 
 **Rotate page** (WQ-063, D-157 c). `#rotateOv` replaces the trainer when portrait has persisted for `PORTRAIT_HOLD_MS` (3 s,
 D-60), or when the phone has not been sideways since **Start**. It never replaces another screen, so the results, the
-summary and Settings can be read upright. The page explains how to switch off the rotation lock on an iPhone and on
-Android. **Back** calls `leaveToStart()` and keeps the session.
+summary, Settings and the motion page can be read upright. The page shows how to hold the phone, mirrored for the left hand, and
+how to switch off the rotation lock on an iPhone and on Android. **Back** calls `leaveToStart()` and keeps the session.
 
 **Pause** (D-173). `openPause()` shows the menu; `js/screens/pause.js` holds its actions.
 
@@ -108,13 +110,17 @@ everything on it that can change.
 **About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
-The start screen, About, the drill list, the drill pages and Pause use the class `.page`, with the colors of the trainer. They fit without scrolling
+The start screen, About, the drill list, the drill pages, Pause, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700. Their letters are at least 16 px high, and their buttons at least 48 px.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
 requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.
-If Safari refuses the permission for a tap beside another finger, the start screen shows and asks for a tap with one
-finger (`#startNote`).
+
+- While the question of the phone is open for longer than `ASK_PAGE_MS` (250 ms), the motion page behind it says **Tap Allow**.
+  **Back** there cancels the start (`cancelStart()`), and a later answer does nothing.
+- After the answer `denied`, the motion page opens at once and full screen is not requested; see section 6.
+- If Safari refuses the permission for a tap beside another finger, the start screen shows and asks for a tap with one
+  finger (`#startNote`).
 
 **Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
 200). **Keep training** returns to the trainer. **New session** ends a recording, shows the start
@@ -286,29 +292,43 @@ detects this with its own clock, and this time is never an engine input (D-123).
 - **Condition.** The page must be running, visible and in landscape. No sample with rates has arrived for
   `NO_MOTION_START_MS` (2 s) when the run has had none, or for `NO_MOTION_GAP_MS` (5 s) after the last sample. The time
   starts again at `watchT0`, when the page becomes running, visible and in landscape.
+  After a refusal (`motionDenied`) the condition is true at once, also upright, until the first sample.
 - **Demo.** `updateMotionBanner(t)` sets `motionBannerOpen`. The trainer is then a demo until the next sample with rates.
-  The button under the muzzle reads **No motion data, Tap to fix** and opens the section **Motion data**.
+  The button under the muzzle reads **No motion data, Tap to fix** and opens the motion page.
 - **Command.** With the finger on the frame, the trainer never shows SAFE TO MOVE without fresh rotation data. It shows
   DEMO: NO ALARMS as soon as the data is not fresh. The text is "Waiting for motion data." until the demo starts, and
   "The alarm cannot sound." afterwards. The commands of a drill stay, but none is green. The frame strip is grey with a
   white border.
 - **Downrange.** **Set downrange** without fresh rotation data gives a low tone, reads "No motion data" and does nothing.
-- **Pause.** If no dialog is open, the page also stops a recording and opens Settings at the section **Motion data**. It
-  pauses the engine in the same frame (D-134, D-141). An active drill run is cancelled, and an alarm stops. A recording
-  that was stopped stays available under **Save last recording**.
-- **Once for each episode.** The variable `motionPauseArmed` permits this pause once, and only a new sample permits it
-  again. After **Done** without motion data, the trainer runs as a demo, for example on a laptop.
-- **Section.** `#motionSection` is visible only while `motionNotice` is true. `closeSettings()` clears `motionNotice`.
-  The section shows the reason and the help text, or "Motion data OK" after samples return.
+- **Stop.** While the trainer shows, `openMotionHelp()` opens the motion page and pauses the engine in the same frame (D-134,
+  D-141, D-175). An active drill run is cancelled, an alarm stops, and a recording ends. The recording stays available under
+  **Save last recording**, and Settings gives the reason.
+- **Once for each episode.** The variable `motionPauseArmed` permits this stop once, and only a new sample permits it
+  again. After **Go on without alarms** the trainer runs as a demo, for example on a laptop.
 
-`motionFixText()` selects the help text. It checks these conditions in this order:
+**Motion page** (`#motionOv`, D-146, D-175). `renderMotion()` in `js/screens/problems.js` draws it in each frame.
 
-1. Acceleration arrives without rates: the phone may have no gyroscope; use another phone.
-2. The context is not secure: open the page over HTTPS.
-3. The user agent names Android (`isAndroidUA()`): allow **Motion sensors** for the site. On Vanadium, also check the
-   **Sensors** permission of the browser (D-142).
-4. `DeviceMotionEvent.requestPermission` exists: open the page again and tap **Allow**, or use the Safari settings.
-5. Otherwise: open the page over HTTPS on a phone.
+- **Title.** It says "Motion access is off" after a refusal, "Motion data stopped" when the run has had data, "No rotation data"
+  without a gyroscope, and "No motion data" otherwise.
+- **Recovery.** While fresh samples arrive, the title is "Motion data is here" and the only action is **Train**. The steps come
+  back when the samples stop for 1 s.
+- **Go on without alarms** leads to the trainer as a demo. **Reload** shows on Android only, and it says when the shots go to 0.
+- **Back.** After a refusal at **Start** it leads to the start screen. When the page opened by itself it leads to Pause. From the
+  trainer and from Pause it returns there.
+- **Full screen.** On Android the page ends full screen, because the steps need the menu of the browser.
+
+`stepsKind()` selects the steps. It checks these conditions in this order:
+
+1. The question of the phone is open: tap **Allow**.
+2. Samples arrive: **Train**.
+3. Acceleration arrives without rates: the phone may have no gyroscope; use another phone.
+4. The context is not secure: open the link with https.
+5. The user agent names Android (`isAndroidUA()`): allow **Motion sensors** for the site, then **Reload**.
+6. The user agent names an iPhone or iPad (`isIOS`): close the browser completely, open the link again, **Start**, **Allow**.
+7. Otherwise: open the trainer on a phone.
+
+For 5 and 6, other steps show when the page was opened from the home screen, because there is no menu and no tab there. The user
+agent selects words only (D-142). "Motion permission" in `platform.md` gives the facts behind the steps.
 
 **Axis notice.** When `TDT.axisMismatch` names another gyro axis order, the panel under the muzzle and `#axisNotice` in
 Settings say that the 180 rule may miss a turn. The mapping does not change (D-156 f).
@@ -411,8 +431,8 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
 ## 10. Accessibility
 
 - Focus, covered screens and Escape: see "Screen table" in section 1.
-- `#command` has `role="status"` and is a polite live region, so a screen reader reads each new command. `#motionState` is
-  a polite live region too, and `#startNote` has `role="alert"`. The icons are hidden from a screen reader.
+- `#command` has `role="status"` and is a polite live region, so a screen reader reads each new command. the title bar of
+  the motion page is a polite live region too, and `#startNote` has `role="alert"`. The icons are hidden from a screen reader.
 - The **REC** button and **Set downrange** have an `aria-label`.
 - Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
 - A `prefers-reduced-motion` rule stops the flash, the movements of the trainer and the tutorial animations.
