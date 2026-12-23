@@ -148,6 +148,7 @@ instructor.html, card.html    signs for the projector; student card to print (no
 engine/, engine.js        the engine; engine.js holds VERSION and the public object TDT
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
+.nojekyll                 GitHub Pages serves the files as they are
 scripts/                  wq.py (queue tool), stamp.js (release number, file list), render-icons.js
 tests/                    run.js (the runner), replay.js, differential*.js, expectations.js, make-synthetic.js, axis-estimate.js
 tests/engine/, tests/site/    engine rules; release number and file list; both in Node
