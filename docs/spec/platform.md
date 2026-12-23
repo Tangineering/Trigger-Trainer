@@ -63,8 +63,8 @@ muzzle and in Settings. No recording of a real phone gives the notice.
 
 The sign of the yaw depends on `screen.orientation.angle`, or on `window.orientation` on iOS: 90° against 270°.
 
-A web page cannot lock the orientation on iOS. **Start** requests fullscreen and `orientation.lock('landscape')`
-wherever `requestFullscreen` exists (D-53).
+A web page cannot lock the orientation on iOS. **Start** and every return to the trainer request fullscreen and
+`orientation.lock('landscape')` wherever `requestFullscreen` exists (D-53, D-173). See "Full screen" in `page.md`.
 
 During a hard swing, iPhone Safari reports portrait for 1.5–4 s. The Pixel 11 did this once. The page therefore pauses
 only after portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60). Until then, `onMotion` and `feedTouches` give the

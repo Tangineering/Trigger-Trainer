@@ -2,24 +2,25 @@
 // To add a screen: its dialog in index.html, its row here, its files in js/screens/ and css/, its bind call in js/main.js.
 (TT => {
 'use strict';
-const { $ } = TT;
+const { $, now } = TT;
 
 /* ======================= screen table ======================= */
 // el      the element. While another screen shows, it is inert: no focus, no tap, not read by a screen reader.
 // engine  true: the engine runs while this screen shows. On every other screen it is paused (setEnginePaused in tick()).
 // back    what Escape and the Back key or gesture of Android do: the same function as the button that leaves the screen.
 //         null: the page does not take Back, so it leaves the page as usual.
-// over    a screen that stays visible under this one, inert and in its place; this one covers it (z-index in its style sheet).
 // keep    true: when the user returns, the control that had the focus gets it again. Other screens take the focus themselves.
 const SCREENS = {
   start:    { el: 'startOv',    back: null, keep: true },
-  picker:   { el: 'drillOv',    back: () => TT.closePicker(), over: 'start' },
-  tutorial: { el: 'tutorialOv', back: () => TT.closeTutorial(), over: 'start' },
-  trainer:  { el: 'stage',      back: () => TT.openSettings(), keep: true, engine: true },
+  picker:   { el: 'drillOv',    back: () => close() },
+  drill:    { el: 'drillPageOv', back: () => go('picker') },
+  tutorial: { el: 'tutorialOv', back: () => TT.closeTutorial() },
+  trainer:  { el: 'stage',      back: () => TT.openPause(), keep: true, engine: true },
   rotate:   { el: 'rotateOv',   back: () => TT.leaveToStart() },      // tick() changes between trainer and rotate
-  settings: { el: 'settingsOv', back: () => TT.resume() },
+  pause:    { el: 'pauseOv',    back: () => TT.pauseGo() },
+  settings: { el: 'settingsOv', back: () => TT.closeSettings() },
   results:  { el: 'drillResOv', back: () => TT.drillAgain() },
-  summary:  { el: 'summaryOv',  back: () => TT.home() },
+  summary:  { el: 'summaryOv',  back: () => TT.train() },
 };
 TT.screen = null;                                    // the name of the screen that shows
 const focused = {};                                  // screen -> the control that had the focus when it was left
@@ -30,15 +31,17 @@ function go(name) {
   if (from && SCREENS[from].keep) focused[from] = $(SCREENS[from].el).contains(document.activeElement) ? document.activeElement : null;
   TT.screen = name;
   for (const [n, s] of Object.entries(SCREENS)) {
-    $(s.el).classList.toggle('show', n === name || n === SCREENS[name].over);
+    $(s.el).classList.toggle('show', n === name);
     $(s.el).inert = n !== name;
   }
   const target = SCREENS[name].keep ? focused[name] : $(SCREENS[name].el);
   if (from && target) target.focus({ preventScroll: true });       // not at load: nobody has done anything yet
   watchBack();
 }
-/** The screen to return to: the trainer, or the start screen when no session runs. */
-function home() { go(TT.running ? 'trainer' : 'start'); }
+const opener = {};                                   // screen -> the screen that it was opened from
+/** Opens a screen that more than one screen leads to; close() returns to the one that it was opened from. */
+function open(name) { if (name !== TT.screen) opener[name] = TT.screen; go(name); }
+function close() { go(opener[TT.screen]); }
 const engineRuns = () => !!SCREENS[TT.screen].engine && document.visibilityState === 'visible';
 
 /* ======================= Back ======================= */
@@ -53,7 +56,8 @@ function watchBack() {
   try { watcher = new CloseWatcher(); } catch (e) { return; }
   watcher.onclose = () => { watcher = null; goBack(); watchBack(); };    // each one serves a single Back
 }
-function goBack() { const b = SCREENS[TT.screen].back; if (b) b(); }
+// The Back that leaves full screen has opened Pause already (js/session.js); it must not close it again.
+function goBack() { const b = SCREENS[TT.screen].back; if (b && now() - TT.fullLeftT > 400) b(); }
 function bindRouter() {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !SCREENS[TT.screen].back) return;
@@ -62,6 +66,6 @@ function bindRouter() {
   });
 }
 
-Object.assign(TT, { go, home, engineRuns, bindRouter });
+Object.assign(TT, { go, open, close, engineRuns, bindRouter });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/router.js'] = '1.0.0';   // written by scripts/stamp.js

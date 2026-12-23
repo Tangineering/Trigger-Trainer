@@ -60,6 +60,9 @@ function commandFor(x) {
   return { key, tone, icon, text };
 }
 
+/** The words of a command on the page of a drill; see `steps` in js/drills.js. */
+const stepText = (m, key) => (key === 'go' ? m.go : key === 'move' ? 'MOVE TO SPOT 2' : COMMANDS[key][2]);
+
 /** What the screen shows: `shown` = the result of the frame before (null at first), `next` = commandFor() now. A command
  *  stays for SHOW_MS, so that a quick change can be read. Three changes do not wait: to an alarm, away from green, and to
  *  the command of the start beep. Afterwards the command of that moment follows; those in between are not shown. */
@@ -141,6 +144,6 @@ function buttonFor(key, x) {
 /** Every text that a command can have; the page chooses one letter size at which all of them fit. */
 const commandTexts = () => [...Object.values(COMMANDS).map(c => c[2]), ...DRILL_MODES.map(m => m.go || ''), 'BACK TO SPOT 1'];
 
-Object.assign(TT, { commandFor, steady, infoFor, buttonFor, commandTexts });
+Object.assign(TT, { commandFor, stepText, steady, infoFor, buttonFor, commandTexts });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/command.js'] = '1.0.0';   // written by scripts/stamp.js

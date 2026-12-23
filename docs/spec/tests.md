@@ -104,9 +104,10 @@ state to `test-results/`.
 
 | File in `tests/lib/` | Contents |
 |---|---|
-| `page.js` | Actions of a user (`start`, `openSettings`, `choose`, `startRecording`) and readers of the page |
+| `page.js` | Actions of a user (`start`, `pause`, `openSettings`, `choose`, `startRecording`) and readers of the page |
 | `finger.js` | Actions of the hand (`onFrame`, `press`, `turn`), shared by the page and the engine tests |
 | `screens.js` | The selector of each control. When the page changes, change the selector here |
+| `audit.js` | The check that a screen of the class `.page` fits: cut-outs, sizes, overlaps, scrolling; and the screen sizes for it |
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
 | `trainer-tour.js` | The way to each picture of the trainer, for `trainer-layout.test.js` and the screenshots |
 | `words.js` | The words of the text under the muzzle |

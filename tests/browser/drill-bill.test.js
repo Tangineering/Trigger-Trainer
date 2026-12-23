@@ -54,7 +54,7 @@ test('cancel and change drill', { drill: 'bill' }, async p => {
   await p.again(); await p.onFrame(6); await p.openSettings(); d = await p.st();
   check('Pause after the delay started: settings open, drill back in standby with no shots, engine paused', await p.shown(at.settings.ov) && d.drill.phase === 'standby' && d.drill.shots === 0 && d.paused, d);
   await p.resume();
-  check('after Resume the text says Cancelled. New run.', /Cancelled. New run.$/.test(await p.sign()), await p.sign());
+  check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
   d = await p.live();
   check('the beep clears the cancelled note', d.drill.phase === 'live' && await p.sign() === 'FIRE SIX | 0 of 6 shots', await p.sign());
   await p.presses(2); d = await p.st();
@@ -62,13 +62,15 @@ test('cancel and change drill', { drill: 'bill' }, async p => {
   await p.onFrame(2); await p.openSettings(); d = await p.st();
   check('Pause mid-run cancels it: standby, 0 shots, early 0, no result, run count unchanged', d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.early === 0 && d.drill.result === null && d.drillRuns === 1, d);
   await p.resume();
-  check('the text says Cancelled after Resume', /Cancelled/.test(await p.sign()), await p.sign());
+  check('... and again', !/Cancelled/.test(await p.sign()), await p.sign());
+  await p.onFrame(3); await p.turnPhone('portrait'); await p.wait(3300); await p.turnPhone('landscape'); await p.wait(50);
+  check('a run that ended because the phone was held upright says so', /Cancelled. New run.$/.test(await p.sign()), await p.sign());
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); d = await p.st();
   check('the next run ends with the results open', d.drillResOpen && d.drillRuns === 2, d);
   await p.changeDrill(); d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, results closed, drill is null', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov), d);
-  check('Change drill keeps the stored selection', await p.stored('tdt.drill') === 'bill');
-  await p.choose('freestyle'); await p.start(); await p.onFrame(); d = await p.st();
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'bill' && d.running && d.paused && !d.drillResOpen, d);
+  check('... and the stored choice stays', await p.stored('tdt.drill') === 'bill');
+  await p.tap(at.picker.run('freestyle')); await p.onFrame(); d = await p.st();
   check('Freestyle after Bill: no drill, SAFE TO MOVE, armed', await p.stored('tdt.drill') === 'freestyle' && d.drill === null && /^SAFE TO MOVE/.test(await p.sign()) && d.armed, d);
 });
 

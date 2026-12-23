@@ -84,8 +84,10 @@ trigger; only movement during the pull counts in the grade. The alarms still app
   shows how far they are from downrange. Settings shows the angle at any time.
 
 ## Timed drills (Bill Drill, Low Ready, Box Drill, Transitions)
-The **Drill** button on the start screen (above **Start**) opens the drill picker. **Freestyle** is the trainer
-described above, with no timer. Pick a drill, check the diagram, tap **Choose**; the phone remembers the choice.
+The **Drill** button on the start screen (above **Start**) opens the drill list. **Freestyle** is the trainer
+described above, with no timer. Tap a drill to start it at once. Tap **How** beside it to see its three steps first. The
+phone remembers the drill, and **Start** on the start screen starts it again.
+To change the drill during training, tap **Pause → Change drill** and then the drill.
 All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 rule, except the Transitions window
 (D-111: from the first shot to the tenth, movement with the finger on the trigger does not alarm).
 - **Bill Drill:** tap **Start**, finger flat on the frame. After a random 1–4 s the start beep sounds (a high
@@ -102,7 +104,7 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   total (first beep to the end), the average and best reaction over the reps with no alarm, early shots, "With
   alarm" (an alarm during a rep, between reps or still sounding at a beep marks the run and that rep; its reaction
   is left out of the average), and the best average reaction of the session among runs with no alarm. **Again**
-  starts a new five-rep run; **Change drill** goes back to the start screen.
+  starts a new five-rep run; **Change drill** opens the drill list.
   At home a student runs this drill alone, with the beeps of their own phone. For a whole room, see "Low Ready with the
   whole class" below.
 - **Box Drill** (five positions, student-paced movement): mark four spots on the floor, for example the corners of a
@@ -116,7 +118,7 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   more shots there and the finger on the frame the completion tone plays and the results open: for each position the
   time (from the beep or the previous cue to the first shot there: the move plus the settle), the split(s) and
   grades, then the total (beep to the last shot), early shots, "With alarm", and the best total of the session among
-  runs with no alarm. **Again** starts a new run; **Change drill** goes back to the start screen.
+  runs with no alarm. **Again** starts a new run; **Change drill** opens the drill list.
 - **Transitions** (ten shots, two at each target): set up two or three targets in view, for example left, middle and
   right (left–middle–right–middle–left is a good order; the phone does not know where the targets are, so any order
   works). Start from low ready as in Low Ready: no muzzle-angle check, **Set downrange** not needed. Tap **Start**,
@@ -131,24 +133,24 @@ All Freestyle rules stay on during a drill: movement alarm, drift limit and 180 
   first shot of the next), the average transition, the total (beep to the tenth shot), the grade of each shot (each
   graded from the start of its pull, so the swing is not counted), early shots, "With
   alarm", and the best total of the session among runs with no alarm. **Again** starts a new run; **Change drill**
-  goes back to the start screen.
+  opens the drill list.
 - **Bill Drill results:** first shot (beep to first shot), the five splits, total (beep to sixth shot), the grade of each
   shot, early shots (fired before the beep; not timed), "With alarm" if an alarm went off during the run or was
   still sounding at the beep (shots fired during an alarm show as "alarm", not graded), and the best total of the session among runs with no alarm.
-  **Again** starts a new run with a new random delay; **Change drill** goes back to the start screen.
-- Opening Settings, the summary, switching away from the page or holding the phone in portrait cancels the run
-  (no tone); the text under the muzzle says so, and the next run starts once the finger is back on the frame.
-- Results last for this session (**New session** or **Reset stats** clears them); nothing is saved.
+  **Again** starts a new run with a new random delay; **Change drill** opens the drill list.
+- **Pause**, switching away from the page or holding the phone in portrait cancels the run (no tone). After **Pause**, tap
+  **Restart** for a new run. The next run starts once the finger is back on the frame.
+- Results last for this session (**Next student**, **New session** or **Reset stats** clears them); nothing is saved.
 
 ## Low Ready with the whole class
 One phone gives every beep: the phone of the instructor. The student phones stay in **Freestyle** and give no start beep.
 
-1. Tell the students to choose **Drill → Freestyle** and to turn their volume low.
-2. Check that the **Drill** button of every student phone reads "Drill: Freestyle". A phone in Low Ready gives beeps of its
-   own, and they confuse the room.
-3. On your phone, choose **Low Ready** and turn the volume up. In a large room, connect a speaker.
-4. Tell the students to tap **Start**, to lay the finger flat on the frame and to hold low ready.
-5. Tap **Start** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
+1. Tell the students to turn their volume low and to tap **Drill → Freestyle**. This starts the trainer.
+2. Check that no student phone shows the name Low Ready under the muzzle. A phone in Low Ready gives beeps of its own, and
+   they confuse the room.
+3. Turn the volume of your phone up. In a large room, connect a speaker.
+4. Tell the students to lay the finger flat on the frame and to hold low ready.
+5. Tap **Drill → Low Ready** on your phone. Keep your finger off the frame until the room is quiet. No beep sounds before your finger is
    on the frame.
 6. Put your finger flat on the frame. The start beep sounds 2–5 s later.
 7. On the beep, everybody raises the phone, fires two and puts the finger back on the frame. Do the same on your phone,
@@ -158,17 +160,29 @@ One phone gives every beep: the phone of the instructor. The student phones stay
    you put the finger back.
 9. After five reps your phone plays the completion tone. Tap **Again** for five more.
 
-To stop between two beeps, tap **Pause** on your phone. This cancels the run. After **Resume**, the run starts again at
+To stop between two beeps, tap **Pause** on your phone. This cancels the run. Tap **Restart**: the run starts again at
 rep 1 when your finger is on the frame.
 
 Each student phone still sounds its alarms and shows the grade of each shot. It does not measure the reaction time. For that,
-students choose **Low Ready** and practice alone at home.
+students tap **Low Ready** in the drill list and practice alone at home.
 
 ## Reading the target
 After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.
 - Dot in the green ring: clean press.
 - Amber: the muzzle moved. Red: jerked. The label gives the direction (e.g. "low-left").
 - Only valid once the axis check has been done on that phone (Settings → Aim trace axis check).
+
+## Pause
+Tap **Pause** near the muzzle with the support hand. On an Android phone, Back does the same.
+
+| Button | What it does |
+|---|---|
+| **Resume** | Goes on. Only in Freestyle, because a pause cancels the run of a drill |
+| **Restart** | Starts the drill again. The shots of the session stay. In Freestyle it sets the shots to 0 |
+| **Change drill** | Opens the drill list. Tap a drill to start it. The shots and downrange stay |
+| **Finish** | Shows the session summary |
+| **Next student** | Clears the shots and downrange and returns to the start screen. The drill and the shooting hand stay |
+| **How it works**, **Settings** | Open and return to Pause |
 
 ## End of the session
 - **Pause → Finish** shows the session summary: time, shots, shots fired during an alarm, how many were clean /
@@ -177,7 +191,7 @@ After a Freestyle shot the target shows under the muzzle for 4 s, in place of th
   jerked figures and the movement figures cover only the shots fired with no alarm. Students can show it to you
   or screenshot it; nothing is saved.
 - **Keep training** goes back with the stats kept. **New session** clears them and downrange, and returns
-  to the start screen: use it when you hand the phone to the next student.
+  to the start screen: use it when you hand the phone to the next student. **Pause → Next student** does the same without the summary.
 
 ## Checking the shot vibration (Android, WQ-023)
 Turn on Settings → "Show sensor readout on the trainer screen". The readout has a line
@@ -197,8 +211,8 @@ also replaced automatically when the phone's "reduce motion" accessibility setti
 ## When Settings opens by itself (WQ-050)
 If the phone stops sending motion data (2 s after **Start** with none, or 5 s after it stopped), the trainer pauses and
 opens Settings at **Motion data**, because the alarms cannot work without it. Follow the fix line shown there (iPhone:
-close the tab, reopen the link and tap **Allow**), then tap **Resume**. Once the data comes back the section reads
-"Motion data OK". If you tap **Resume** with motion still missing (a laptop demo), the trainer runs on as a demo and
+close the tab, reopen the link and tap **Allow**), then tap **Done**. Once the data comes back the section reads
+"Motion data OK". If you tap **Done** with motion still missing (a laptop demo), the trainer runs on as a demo and
 Settings does not open again until motion has come back and stopped once more.
 
-WQ-056: new students can tap **How it works** on the start screen (above **Drill**): eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end.
+WQ-056: new students can tap **How it works** on the start screen (above **Drill**) or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).

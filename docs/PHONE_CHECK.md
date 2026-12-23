@@ -28,7 +28,7 @@ Do these steps after the release, on a phone that has used the trainer before.
    The alarm is audible.
 5. Turn on the rotation lock and tap **Start** with the phone upright. The page explains the lock, and **Back** returns.
 6. Hold the phone upright for more than 3 seconds with the finger on the frame. Turn it back. No alarm sounds.
-7. Refuse motion access and tap **Start**. Settings opens with the fix. Tap **Resume** and put the finger on the frame. The
+7. Refuse motion access and tap **Start**. Settings opens with the fix. Tap **Done** and put the finger on the frame. The
    trainer shows DEMO: NO ALARMS and nothing green.
 8. Train for one minute with normal motion. DEMO: NO ALARMS does not show.
 9. Android: press the trigger with touch feedback on, then with it off, in the phone settings. Note when the shot
@@ -37,12 +37,10 @@ Do these steps after the release, on a phone that has used the trainer before.
 ## Page split and screen table (WQ-071)
 
 1. Open the page, train, and open every screen once. Nothing looks different from the release before.
-2. Android: during training, use Back. Write down what the first and the second Back do. Settings opens at the latest with
-   the second one, and training is paused.
-3. Android: in Settings, use Back. Training goes on. On the start screen, Back leaves the page.
-4. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Again**. The trainer asks for
+2. Android: on the start screen, use Back. It leaves the page.
+3. Keep the finger on the frame at the end of a drill. When the results show, lift it and tap **Again**. The trainer asks for
    the finger on the frame.
-5. iPhone: during training, swipe from the left and the right edge of the screen. The page stays.
+4. iPhone: during training, swipe from the left and the right edge of the screen. The page stays.
 
 ## Trainer screen (WQ-073, engine 0.21.0)
 
@@ -58,3 +56,19 @@ Do these steps after the release, on a phone that has used the trainer before.
 8. Fire the last shot of the Bill Drill, put the finger on the frame, and turn past 90° at once. The results show only after the
    alarm has stopped.
 9. Turn on reduced motion in the phone settings. The trainer has no flash and no moving parts except the trigger.
+
+## Pause and drill list (WQ-074)
+
+Do steps 1 to 4 for the right hand and for the left hand.
+
+1. Hold the phone in the shooting grip. Tap **Pause** with the thumb of the support hand. The grip does not change.
+2. Tap the green button with the same thumb. Training goes on.
+3. Start a drill. Tap **Pause**, then **Restart**. A new run waits for the finger.
+4. Tap **Pause**, **Change drill** and another drill. That drill starts, and the number of shots stays.
+5. Read the drill list and one drill page at arm's length. The camera cutout covers nothing.
+6. Train for one minute with the finger on the frame and on the trigger. The grip hand and the trigger finger never tap **Pause**.
+7. Android: during training, use Back once. Pause opens. Write down if the bars of the browser show.
+8. Android: tap **Resume**. The page is in full screen again.
+9. Android: open **Pause → Settings** and use Back two times. The first Back shows Pause, and the second one goes on with the
+   training.
+10. Android: open **Pause → Change drill → How** and use Back two times. Pause shows again.

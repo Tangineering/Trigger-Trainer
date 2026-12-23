@@ -36,10 +36,10 @@ test('start screen', { init, drill: 'bill', fullscreen: true }, async p => {
   await p.page.touchscreen.tap(x, y); await p.wait(100); s = await p.st();
   check('Next tapped beside a finger, that finger lifted, Next tapped again at once: two steps', s.tutorialStep === 4, s.tutorialStep);
   await h.hold(EDGE); await h.tap(at.tutorial.skip);
-  await h.tap(at.start.drill); for (const id of ['lowready', 'bill']) await h.tap(`${at.picker.option}[data-id="${id}"]`);
-  check('the drill list works too', (await p.st()).pickerOpen && await p.highlighted() === 'bill');
-  await h.tap(at.picker.choose);
-  check('... and Choose', !(await p.st()).pickerOpen);
+  await h.tap(at.start.drill); await h.tap(at.picker.how('bill'));
+  check('the drill list and How work too', (await p.st()).screen === 'drill');
+  await p.page.evaluate(() => { window.__perm = 'refuse'; }); await h.tap(at.drill.go); s = await p.st();
+  check('Start on the drill page with the permission refused: the start screen says so', !s.running && s.screen === 'start' && await p.shown(at.start.note), s.screen);
   await p.page.evaluate(() => { window.__perm = 'refuse'; }); await h.tap(at.start.go); s = await p.st();
   check('Start beside another finger with the motion permission refused for lack of a tap: stays here and says so', !s.running && await p.shown(at.start.note) && /one finger/.test(await p.text(at.start.note)), s.running);
   await p.page.evaluate(() => { window.__perm = 'granted'; }); await h.tap(at.start.go); await p.started(); await p.wait(100);
@@ -55,9 +55,9 @@ for (const [name, pt] of [['frame', FRAME], ['grip', GRIP]]) test(`finger on the
   check('second finger taps Set downrange: set, with no browser click', s.refSet && await clicks() === before, s.refSet);
   check('... the tapping finger never reaches the engine; the other finger is unchanged', s.ignored === 0 && !s.trig && s.onRest === (name === 'frame'), s);
   await h.tap(at.trainer.pause); s = await p.st();
-  check('second finger taps Pause: Settings opens and pauses', await p.shown(at.settings.ov) && s.paused, s.paused);
-  await h.tap(at.settings.resume);
-  check('... and Resume closes it', !(await p.shown(at.settings.ov)) && !(await p.st()).paused);
+  check('second finger taps Pause: it opens and pauses', await p.shown(at.pause.ov) && s.paused, s.paused);
+  await h.tap(at.pause.resume);
+  check('... and Resume closes it', !(await p.shown(at.pause.ov)) && !(await p.st()).paused);
 });
 
 test('not a tap', { init }, async p => {
@@ -69,10 +69,10 @@ test('not a tap', { init }, async p => {
   check('a finger that started on a button and slid onto the trigger never reaches the engine, also after the frame finger lifts', beside && !s.trig && s.ignored === 0 && !s.restContact, [beside, s]);
   await h.lift();
 
-  await h.hold(FRAME); await p.press1(at.start.drill);     // the drill list is rebuilt on each choice
+  await h.hold(FRAME); await p.press1(at.start.drill);     // the drill list is rebuilt when it opens
   const [ox, oy] = await h.place(`${at.picker.option}[data-id="lowready"]`);
   await p.touch('touchStart', [FRAME, [ox, oy, 7]]);
-  await p.press1(`${at.picker.option}[data-id="bill"]`); await p.press1(at.picker.cancel);
+  await p.press1(at.start.drill); await p.press1(at.picker.run('freestyle'));
   await p.touch('touchMove', [NEAR, TRIGGER7]); await p.still(5); s = await p.st();
   check('... also when its button has left the page meanwhile', s.ignored === 0 && s.onRest && !s.trig, s);
   await h.lift();
@@ -85,12 +85,12 @@ test('not a tap', { init }, async p => {
   await h.tap(at.trainer.downrange, { ms: 750 });
   check('... a hold does (D-151)', (await p.st()).dev180 < 1);
   await h.tap(at.trainer.pause, { slide: 40 });
-  check('a second finger that slides 40 px does not press the button', !(await p.shown(at.settings.ov)));
+  check('a second finger that slides 40 px does not press the button', !(await p.shown(at.pause.ov)));
   await h.lift();
   await p.page.touchscreen.tap(x, y); await p.wait(100);
-  check('one-finger tap on Pause works as before', await p.shown(at.settings.ov));
-  await p.page.focus(at.settings.resume); await p.page.keyboard.press('Enter'); await p.wait(100);
-  check('the keyboard still presses a button', !(await p.shown(at.settings.ov)));
+  check('one-finger tap on Pause works as before', await p.shown(at.pause.ov));
+  await p.page.focus(at.pause.resume); await p.page.keyboard.press('Enter'); await p.wait(100);
+  check('the keyboard still presses a button', !(await p.shown(at.pause.ov)));
 });
 
 test('session controls', { init }, async p => {
@@ -98,17 +98,17 @@ test('session controls', { init }, async p => {
   await h.hold(FRAME);
   const { name } = await p.download(() => h.tap(at.trainer.rec));
   check('finger on the frame, second finger taps REC: the recording stops and is saved', /^tdt-/.test(name) && !(await p.st()).recording && await p.shown(at.settings.ov));
-  await h.tap(at.settings.finish);
+  await h.tap(at.settings.done); await h.tap(at.trainer.pause); await h.tap(at.pause.finish);
   check('Finish beside another finger', (await p.st()).summaryOpen);
   await h.tap(at.summary.back);
   check('Keep training beside another finger', !(await p.st()).summaryOpen);
   await h.lift();
   // A new engine must know a finger that stays down and sends nothing.
-  await h.hold(FRAME); for (const b of [at.trainer.pause, at.settings.finish, at.summary.newSession, at.start.go]) await h.tap(b);
+  await h.hold(FRAME); for (const b of [at.trainer.pause, at.pause.finish, at.summary.newSession, at.start.go]) await h.tap(b);
   await p.started(); await p.still(8); let s = await p.st();
   check('frame finger held still, second finger taps New session and Start: the finger counts (armed, SAFE)', s.running && s.armed && s.onRest && s.shots === 0, s);
   await h.lift(); await h.hold(TRIGGER);
-  await h.tap(at.trainer.pause); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
+  await h.tap(at.trainer.pause); await h.tap(at.pause.settings); await h.tap(at.settings.record); await p.started(); await p.still(8); s = await p.st();
   check('trigger finger held still, second finger taps Start recording: engaged, and the trigger-first alarm sounds', s.recording && !s.paused && !!s.trig && s.alarmActive && s.alarmReason === 'move', s);
 });
 

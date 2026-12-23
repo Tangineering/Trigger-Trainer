@@ -59,9 +59,9 @@ test('two runs', { drill: 'transitions' }, async p => {
   check('Best clean total is still that of the clean run; the ten shots before the alarm are graded', rows2.of(BEST) === secs(res.total) && !rows2.of('Shots').includes('alarm') && res2.pairSplits.length === 5 && res2.transitions.length === 4, rows2);
 
   await p.changeDrill(); d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, results closed, drill is null; the stored choice stays Transitions', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov) && await p.stored('tdt.drill') === 'transitions', d);
-  await p.start(); d = await p.st();
-  check('Start again: a fresh Transitions run in standby, no shots', d.drill && d.drill.id === 'transitions' && d.drill.phase === 'standby' && d.drill.shots === 0, d.drill);
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'transitions' && d.running && d.paused && !d.drillResOpen, d);
+  await p.tap(at.picker.run('transitions')); d = await p.st();
+  check('a tap on the same drill: a fresh Transitions run in standby, no shots', d.drill && d.drill.id === 'transitions' && d.drill.phase === 'standby' && d.drill.shots === 0, d.drill);
 });
 
 test('cancel with the window open', { drill: 'transitions' }, async p => {
@@ -73,5 +73,5 @@ test('cancel with the window open', { drill: 'transitions' }, async p => {
   await p.liftAll(); await p.openSettings(); d = await p.st();
   check('Pause in a live run cancels it: paused, standby, no shots, no result, no run counted, results not open, window closed', open && d.paused && d.drill.phase === 'standby' && d.drill.shots === 0 && d.drill.result === null && d.drillRuns === 0 && !d.drillResOpen && !d.drill.freeOnTrigger, d);
   await p.resume();
-  check('after Resume the window is closed and the text says Cancelled. Start again.', !(await p.st()).drill.freeOnTrigger && /Cancelled. Start again.$/.test(await p.sign()), await p.sign());
+  check('after Restart the window is closed and a new run waits', !(await p.st()).drill.freeOnTrigger && !/Cancelled/.test(await p.sign()), await p.sign());
 });

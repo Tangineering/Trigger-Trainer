@@ -24,7 +24,7 @@ function renderMotionSection() {
   if (!TT.motionNotice) return;
   const html = TT.motionBannerOpen
     ? `<b>${motionHeadText()}</b> ` + escHtml(motionFixText())
-    : '<b>Motion data OK.</b> Tap Resume to train.';
+    : '<b>Motion data OK.</b> Tap Done.';
   if (html !== motionStateHtml) $('motionState').innerHTML = motionStateHtml = html;
 }
 

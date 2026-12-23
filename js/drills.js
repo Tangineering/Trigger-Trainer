@@ -1,25 +1,34 @@
 // The drills as the page shows them: names and texts, the rows of the results. No DOM.
 (TT => {
 'use strict';
-const { DRILL_SVG = {} } = TT;
-
-// D-93 order; the position is the number of the drill on the trainer. An entry with ready: false would stay in the table
-// but not be shown in the picker. go: the command after the start beep (js/command.js), at most 19 characters. lowStart: the
-// drill starts with the muzzle low, so the trainer does not ask for Set downrange.
+// D-93 order; the position is the number of the drill. sub: the line under its name. go: the command after the start beep
+// (js/command.js), at most 19 characters. lowStart: the drill starts with the muzzle low, so the trainer does not ask for Set
+// downrange. The page of the drill (js/screens/picker.js) shows three steps, [picture in stepPics(), command, sentence], and a
+// note. A step names the command by its key in COMMANDS, so that the page and the trainer use the same words.
 const DRILL_MODES = [
-  { id: 'freestyle', name: 'Freestyle', sub: 'Today’s trainer — no timer',
-    how: 'Finger flat on the frame to move; still and on the trigger to fire.', svg: DRILL_SVG.freestyle, ready: true },
-  { id: 'lowready', name: 'Low Ready', sub: 'Five reps: beep, raise, two shots',
-    go: 'RAISE, FIRE TWO', lowStart: true, how: 'Low ready, finger on the frame. On the beep raise and fire two; finger back on the frame; three beeps: back to low ready. Five reps.', svg: DRILL_SVG.lr, ready: true },
-  { id: 'box', name: 'Box Drill', sub: 'Four corners, five positions',
-    go: 'FIRE TWO OR MORE', how: 'Mark four spots. From spot 1, on the beep fire two or more; finger back on the frame: three beeps, move to the next spot. Round the box and finish back at spot 1.', svg: DRILL_SVG.box, ready: true },
-  { id: 'bill', name: 'Bill Drill', sub: 'Six shots from the beep',
-    go: 'FIRE SIX', how: 'Finger on the frame. On the beep fire six, as fast as the phone stays still. Finger back on the frame to finish.', svg: DRILL_SVG.bill, ready: true },
-  { id: 'transitions', name: 'Transitions', sub: 'Five pairs, target to target',
-    go: 'RAISE, FIRE TWO', lowStart: true, how: 'Low ready, finger on the frame. On the beep raise and fire two at a target, then swing to the next with the finger on the trigger. Five pairs; finger back on the frame to finish.', svg: DRILL_SVG.transitions, ready: true },
+  { id: 'freestyle', name: 'Freestyle', sub: 'Practice, no timer', note: 'No timer and no beep. Good for a first try.', steps: [
+    ['move', 'safe', 'Finger flat on the frame. Walk and turn as you like.'],
+    ['press', 'trigger', 'Stop first. Hold still while you press.'],
+    ['frame', 'shot', 'Put it back before you move again.']] },
+  { id: 'lowready', name: 'Low Ready', sub: 'Beep, raise, two shots', go: 'RAISE, FIRE TWO', lowStart: true, note: 'It times you from the beep to your first shot.', steps: [
+    ['waitLow', 'wait', 'Muzzle low. Finger on the frame.'],
+    ['raise', 'go', 'Raise first. Hold still for each shot.'],
+    ['lower', 'back', 'Three beeps: lower. Do it five times.']] },
+  { id: 'box', name: 'Box Drill', sub: 'Shoot, walk, shoot', go: 'FIRE TWO OR MORE', note: 'Mark four spots on the floor before you start. Always face the targets.', steps: [
+    ['fire2', 'go', 'Start at spot 1, after the beep.'],
+    ['frameBeeps', 'back', 'Three beeps tell you to walk.'],
+    ['box', 'move', 'Finger on the frame. Then 3, 4 and back to 1.']] },
+  { id: 'bill', name: 'Bill Drill', sub: 'Six fast shots', go: 'FIRE SIX', note: 'The timer stops at shot six.', steps: [
+    ['wait', 'wait', 'Finger on the frame.'],
+    ['fire6', 'go', 'As fast as you can hold still.'],
+    ['frame', 'back', 'This ends the run and shows your result.']] },
+  { id: 'transitions', name: 'Transitions', sub: 'Two shots per target', go: 'RAISE, FIRE TWO', lowStart: true, note: 'Put up two or three targets before you start. After shot ten, put your finger on the frame.', steps: [
+    ['waitLow', 'wait', 'Muzzle low. Finger on the frame.'],
+    ['raise', 'go', 'Two at the first target.'],
+    ['swing', 'target', 'The finger may stay on the trigger. Five pairs.']] },
 ];
 const DRILL_KEY = 'tdt.drill';                        // the selected drill, remembered on the phone (D-98 i); not a setting
-const drillMode = id => DRILL_MODES.find(m => m.id === id && m.ready) || null;
+const drillMode = id => DRILL_MODES.find(m => m.id === id) || null;
 TT.drillSel = 'freestyle';
 const secs2 = ms => (ms / 1000).toFixed(2);
 const secsShort = ms => secs2(ms).replace(/^0(?=\.)/, '');

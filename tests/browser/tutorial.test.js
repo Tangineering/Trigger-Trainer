@@ -19,7 +19,7 @@ test('the eight steps', async p => {
   check('the start screen shows How it works; no tutorial is open at load', l.start && !l.open && !l.s.tutorialOpen && l.s.tutorialStep === null && (await p.text(at.start.how)).trim() === 'How it works', l);
   check('How it works sits above the Drill button', await p.page.evaluate(([a, b]) => document.querySelector(a).getBoundingClientRect().bottom <= document.querySelector(b).getBoundingClientRect().top, [at.start.how, at.start.drill]));
   await p.tap(at.start.how, 32); l = await look(p);
-  check('clicking it opens the tutorial at step 1 (Back hidden, Skip, Next), over the start screen', l.open && l.start && l.s.tutorialOpen && l.s.tutorialStep === 1 && l.of === '1 of 8' && l.noBack && l.skip === 'Skip' && l.next === 'Next', l);
+  check('clicking it opens the tutorial at step 1 (Back hidden, Skip, Next); the start screen is hidden', l.open && !l.start && l.s.tutorialOpen && l.s.tutorialStep === 1 && l.of === '1 of 8' && l.noBack && l.skip === 'Skip' && l.next === 'Next', l);
   const per = [];
   for (let i = 1; i <= 8; i++) { l = await look(p); per.push(l); await p.shoot('wq-056', 'built-step-' + i); if (i < 8) await p.tap(at.tutorial.next, 16); }
   check('Next x7 walks steps 1..8, eight dots each, and step 8 is the last (Start, Close)', per.every((x, i) => x.s.tutorialStep === i + 1 && x.of === `${i + 1} of 8` && x.dots === 8) && l.next === 'Start' && l.skip === 'Close', per.map(x => x.of));

@@ -4,6 +4,11 @@
 const ICONS = {
   play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z" fill="currentColor" stroke="none"/>',
+  restart: '<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.4 7 6.6l4.2.6"/>',
+  flag: '<path d="M6 21V4h12l-3 4.5L18 13H6"/>',
+  person: '<circle cx="9" cy="7.5" r="3.6"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5 1.6 0 3 .5 4.2 1.4M14 18h7M18 14.5l3.5 3.5-3.5 3.5"/>',
+  help: '<circle cx="12" cy="12" r="9.2"/><path d="M9.3 9.4c.2-1.6 1.3-2.6 2.8-2.6 1.6 0 2.8 1 2.8 2.5 0 2.2-2.8 2.2-2.8 4.4"/><circle cx="12.1" cy="16.9" r=".7" fill="currentColor"/>',
+  back: '<path d="M20 12H5M11 5.5 4.5 12l6.5 6.5"/>',
   swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6a8.4 8.4 0 0 1 0 12"/>',
   mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',

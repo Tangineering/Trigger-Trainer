@@ -81,7 +81,7 @@ test('cancel, early shots, a clean run', { drill: 'lowready' }, async p => {
   await p.start(); await p.observe(); await p.onFrame(); await p.live(1); await p.presses(2); await p.onFrame(5); await p.openSettings(); let d = await p.st();
   check('Pause while the cue timer runs cancels: paused, cuePending false, rep 0, repsDone 0, standby, no cue played', d.paused && d.drill.phase === 'standby' && !d.drill.cuePending && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && !(await p.seen()).all('cue').length, d);
   await p.resume();
-  check('after Resume the text says Cancelled. New run.', /Cancelled. New run.$/.test(await p.sign()), await p.sign());
+  check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
   await p.onFrame(5); await p.press(); d = await p.st();
   check("a shot before rep 1's beep is early: run early 1, standby, rep 0", d.drill.phase === 'standby' && d.drill.early === 1 && d.drill.rep === 0 && d.drill.curShots === 0, d.drill);
   await p.onFrame(1); d = await p.live(1);
@@ -101,5 +101,5 @@ test('cancel, early shots, a clean run', { drill: 'lowready' }, async p => {
   await p.again(); d = await p.st();
   check('Again: results closed, new run in standby at rep 0, run count stays 1, rep 1 of 5', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drillRuns === 1 && d.running && await p.sign() === 'FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5', d);
   await p.press1(at.results.change); d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, drill is null; the stored choice stays Low Ready', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov) && await p.stored('tdt.drill') === 'lowready', d);
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'lowready' && d.running && d.paused && !d.drillResOpen, d);
 });

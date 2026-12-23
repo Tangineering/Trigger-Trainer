@@ -36,7 +36,7 @@ function startRecording() {
   TT.beginDrillRun(now());                          // the fresh engine has no run: start it, 'r' row first in the log
   logRow(TDT.packTouches(now(), TT.fed.list, TT.fed.vw, TT.fed.vh));   // the fingers already down, given to it by newEngine()
   TT.lastRec = null;
-  $('recPill').hidden = false; $('pauseBtn').hidden = true;   // Stop takes the place of Pause: a pause would end the recording too
+  $('recPill').hidden = false; $('pauseBtn').hidden = true;   // Stop takes the place of Pause; Back opens Pause, and the recording goes on
   updateRecUi();
 }
 /** End the recording and keep it for Save last recording. */

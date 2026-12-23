@@ -5,15 +5,17 @@ those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the 
 
 ## 1. Screens
 
-The trainer is `#stage`. Seven elements can cover it.
+The trainer is `#stage`. Nine elements can cover it.
 
 | Element | Screen | Opens from |
 |---|---|---|
-| `#startOv` | Start screen | Load, **Change drill**, **New session** |
-| `#drillOv` | Drill picker | `#drillBtn` |
-| `#tutorialOv` | How it works | `#howBtn` |
-| `#settingsOv` | Settings | **Pause**, **Settings** on the start screen, the end of a recording, missing motion data |
-| `#summaryOv` | Session summary | **Finish** in Settings |
+| `#startOv` | Start screen | Load, **Next student**, **New session** |
+| `#drillOv` | Drill list | `#drillBtn`; **Change drill** on Pause and on the drill results |
+| `#drillPageOv` | Page of one drill | **How** in the drill list |
+| `#tutorialOv` | How it works | `#howBtn`; **How it works** on Pause |
+| `#pauseOv` | Pause | **Pause**; the end of full screen during training |
+| `#settingsOv` | Settings | **Settings** on Pause and on the start screen, the end of a recording, missing motion data |
+| `#summaryOv` | Session summary | **Finish** on Pause |
 | `#drillResOv` | Drill results | The end of a drill run |
 | `#rotateOv` | "Turn the phone sideways" | Portrait while training; see "Rotate page" |
 
@@ -25,24 +27,29 @@ for each screen. Only `go(name)` shows or hides a screen.
 | Screen | Element | Engine runs | **Back** |
 |---|---|---|---|
 | `start` | `#startOv` | no | leaves the page |
-| `picker` | `#drillOv` | no | as **Cancel** |
-| `tutorial` | `#tutorialOv` | no | as **Skip** |
-| `trainer` | `#stage` | yes | opens Settings |
+| `picker` | `#drillOv` | no | the screen that opened it |
+| `drill` | `#drillPageOv` | no | the drill list |
+| `tutorial` | `#tutorialOv` | no | as **Skip**: the screen that opened it |
+| `trainer` | `#stage` | yes | opens Pause |
+| `pause` | `#pauseOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
 | `rotate` | `#rotateOv` | no | as **Back**: the start screen |
-| `settings` | `#settingsOv` | no | as **Resume** |
+| `settings` | `#settingsOv` | no | as **Done**: the screen that opened it |
 | `results` | `#drillResOv` | no | as **Again** |
 | `summary` | `#summaryOv` | no | as **Keep training** |
 
-- **Return.** `home()` shows the trainer while a session runs, and the start screen otherwise. The picker, the tutorial,
-  Settings and the summary return through it.
+- **Return.** More than one screen leads to the drill list, How it works, Settings and Pause. `open(name)` notes the screen
+  that opened them, and `close()` returns to it.
 - **Covered screens.** Every other screen is `inert`. It takes no focus and no tap, and a screen reader does not read it.
-  The start screen stays visible behind the picker and the tutorial (`over`; z-index 11). The lift of a finger that is
-  already on the trainer still reaches the engine.
+  The lift of a finger that is already on the trainer still reaches the engine.
 - **Focus.** A dialog takes the focus when it opens. The start screen and the trainer give it back to the control that had it.
 - **Back.** Escape and the Back key or gesture of Android do what the table shows. The page uses `CloseWatcher` for the Back
   of Android and adds no entry to the browser history. Where `CloseWatcher` is missing, for example in Safari, the Back of
-  the browser leaves the page. In full screen, Chrome is expected to use the first Back to leave full screen. This is not
-  checked on a phone.
+  the browser leaves the page.
+- **Full screen.** `train()` leads to the trainer from every other screen of a session and requests full screen again
+  (`fullScreen()`). When full screen ends while the trainer shows, `onFullScreen()` opens Pause (D-173). Chrome on Android is
+  expected to use the first Back to leave full screen, so that this Back also pauses. This is not checked on a phone. A
+  **Back** within 400 ms after that does nothing. An end of full screen in its first second is ignored, so that a browser
+  that refuses full screen does not stop the training. On every other screen the end of full screen changes nothing.
 
 **Frame loop.** `tick()` runs once in each animation frame. It does these steps in this order:
 
@@ -64,9 +71,30 @@ D-60), or when the phone has not been sideways since **Start**. It never replace
 summary and Settings can be read upright. The page explains how to switch off the rotation lock on an iPhone and on
 Android. **Back** calls `leaveToStart()` and keeps the session.
 
+**Pause** (D-173). `openPause()` shows the menu; `js/screens/pause.js` holds its actions.
+
+| Button | Effect | Shots | Downrange |
+|---|---|---|---|
+| **Resume** (Freestyle only) | Training goes on | stay | stays |
+| **Restart** in a timed drill | A new run of the drill | stay | stays |
+| **Restart** in Freestyle | The count starts again | 0 | stays |
+| **Change drill** | Opens the drill list | stay | stays |
+| **Finish** | Shows the summary | stay | stays |
+| **Next student** | `nextStudent()`: the start screen and a new engine; the hand and the drill stay | 0 | cleared |
+
+- The title names the drill, the number of shots and a running recording.
+- A pause cancels the run of a drill, so a timed drill has no **Resume**. Its green button is **Restart**.
+- **No motion data: tap to fix** (`#pauseFix`) shows while `motionBannerOpen` is true.
+- From the trainer, a restart takes two taps, and another drill takes three.
+- In landscape the green button is at the muzzle, on the side of the support hand. For the left hand, `layout()` sets the
+  class `left` on `body`, and the title bar and the grid of each `.page` are mirrored. In portrait the buttons form a list.
+
+The drill list, the drill pages and Pause use the class `.page`, with the colors of the trainer. They fit without scrolling
+from 667 × 331 to 892 × 360 and at 390 × 700. Their letters are at least 16 px high, and their buttons at least 48 px.
+
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
 requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.
-If Safari refuses the permission for a tap beside another finger, the start screen stays and asks for a tap with one
+If Safari refuses the permission for a tap beside another finger, the start screen shows and asks for a tap with one
 finger (`#startNote`).
 
 **Summary.** `showSummary()` shows the figures of `TDT.summarize` and a plot of the shots that the engine keeps (at most
@@ -134,7 +162,7 @@ In a drill the panel shows the number of shots. The rep, the pair or the spot st
 - **No motion data, Tap to fix** while rotation data is missing; see section 6.
 - No button during a movement alarm, and none while the setting of the 180 rule is off.
 
-`buttonNote()` shows an answer on the button for 1.3 s. **Pause** opens Settings.
+`buttonNote()` shows an answer on the button for 1.3 s. **Pause** opens the menu of the same name.
 
 The start screen carries the disclaimer, the privacy line, the Ko-fi link and the source link (D-63, D-122, D-125).
 
@@ -253,7 +281,7 @@ detects this with its own clock, and this time is never an engine input (D-123).
   pauses the engine in the same frame (D-134, D-141). An active drill run is cancelled, and an alarm stops. A recording
   that was stopped stays available under **Save last recording**.
 - **Once for each episode.** The variable `motionPauseArmed` permits this pause once, and only a new sample permits it
-  again. After **Resume** without motion data, the trainer runs as a demo, for example on a laptop.
+  again. After **Done** without motion data, the trainer runs as a demo, for example on a laptop.
 - **Section.** `#motionSection` is visible only while `motionNotice` is true. `closeSettings()` clears `motionNotice`.
   The section shows the reason and the help text, or "Motion data OK" after samples return.
 
@@ -277,9 +305,11 @@ Settings say that the 180 rule may miss a turn. The mapping does not change (D-1
 - `stopRecording(share)` ends the recording and opens Settings at the recorder. With `share`, it also saves the file.
 - `saveRecording()` uses the share sheet when the phone accepts files, first as `.json` and then as `.txt`. Otherwise it
   downloads the file. The panel under the muzzle and Settings show the outcome.
-- `openSettings()` stops a recording without saving it.
-- A recording also stops at 3 minutes without saving, and Settings opens at the recorder. When the drill results show at
-  that moment, they stay on the screen (D-170). In both cases **Save last recording** offers it.
+- A recording goes on through Pause, **Resume**, **Restart** and **How it works**. **Back** opens Pause while **REC** shows.
+  The replay gives the same events.
+- `openSettings()`, **Finish**, **Next student** and the start of another drill end a recording without saving it.
+- A recording also stops at 3 minutes without saving. When the trainer shows at that moment, Settings opens at the recorder.
+  Every other screen stays (D-170, D-173). In all these cases **Save last recording** offers it.
 - A recording that ends because the trainer is left stays available under **Save last recording**, and no share sheet
   opens (D-157 f).
 
@@ -287,7 +317,7 @@ Settings say that the 180 rule may miss a turn. The mapping does not change (D-1
 
 ## 8. How it works
 
-The tutorial (D-140, D-143) opens only from `#howBtn`. It never opens by itself, and the page stores nothing about it.
+The tutorial (D-140, D-143) opens only from `#howBtn` and from **How it works** on Pause. It never opens by itself, and the page stores nothing about it.
 It has eight steps, which is the maximum:
 
 1. Hold the phone like the side of a pistol.
@@ -306,14 +336,11 @@ false. The flash in step 4 is absent when the shot flash is off.
 
 - The header shows the step number (`#tutOf`) and **Skip**, which reads **Close** on step 8.
 - The footer has **Back** (hidden on step 1), the dots and **Next**. On step 8, **Next** reads **Start**. It calls
-  `start()` in the same tap and closes the tutorial.
+  `start()` in the same tap. During a session it reads **Done** and returns to Pause.
 - `#tutHear` is the **Hold to hear** button for the OK tone, the alarm, the shot and the 180 wail. `stopHearSound()`
   ends the sound when the step changes or the tutorial closes.
 - In landscape the picture is on the left and the text on the right, with no scrolling at 844 × 390. In portrait the
   picture is above the text.
-
-The picker also fits its five entries, the diagram and the buttons at 844 × 390 without scrolling. In portrait its
-diagram is at the top.
 
 ## 9. Release number, load check and offline use
 

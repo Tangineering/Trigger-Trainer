@@ -107,7 +107,7 @@ function tutPics() {
        <text y="7" text-anchor="middle" font-size="20" fill="${c}" font-weight="700">${lbl}</text>
        <text y="62" text-anchor="middle" font-size="13" fill="${C.ink}">${sub[0]}</text><text y="80" text-anchor="middle" font-size="12" fill="${C.muted}">${sub[1]}</text></g>`;
     const arr = x => `<path d="M${x},150 l40,0" stroke="${C.muted}" stroke-width="3" marker-end="url(#tuM2)"/>`;
-    const names = DRILL_MODES.filter(m => m.ready).map(m => m.name).join(', ');
+    const names = DRILL_MODES.map(m => m.name).join(', ');
     return svg(`<defs><marker id="tuM2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${C.muted}"/></marker></defs>
     <text x="422" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="${C.ink}">Every drill runs the same way</text>
     ${step(90, '✋', ['finger on', 'the frame'], C.safe)}${arr(134)}

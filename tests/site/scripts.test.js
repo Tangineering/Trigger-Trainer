@@ -34,6 +34,6 @@ test('without a browser', () => {
   TT.loadSettings(); TT.loadDrillChoice();
   check('the settings are the defaults', JSON.stringify(TT.S) === JSON.stringify(TDT.DEFAULTS), TT.S);
   const ids = TT.DRILL_MODES.map(m => m.id).sort(), wanted = ['freestyle', ...Object.keys(TDT.DRILL_DEFS)].sort();
-  check('the picker has Freestyle and each drill of the engine, with its texts and its picture', ids.join() === wanted.join() && TT.DRILL_MODES.every(m => m.name && m.sub && m.how && /^<svg/.test(m.svg)), [ids, wanted]);
+  check('the picker has Freestyle and each drill of the engine, with its texts and its picture', ids.join() === wanted.join() && TT.DRILL_MODES.every(m => m.name && m.sub && m.note && m.steps.length === 3 && m.steps.every(([pic, key, text]) => /^<svg/.test(TT.stepPics()[pic]) && TT.stepText(m, key) && text)), [ids, wanted]);
   check('a preset and the texts of the commands can be calculated', TT.sensPreset('low').moveDps === 32.5 && TT.commandTexts().includes('SAFE TO MOVE'));
 });

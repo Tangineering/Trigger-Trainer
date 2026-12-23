@@ -18,7 +18,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Home-screen icons for iPhone and Android (PNG renders of the SVG icon, including a maskable one).
 - Offline use: after the first load the page opens with no connection (a service worker caches the site's own
   files; Settings shows "offline ready").
-- Box Drill: the picker diagram starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
+- Box Drill: the picture on its page starts at the lower-left spot (spot 1, nearest you on the left, then clockwise);
   the class notes say so too.
 - Accessibility: a **Shot flash** switch in Settings → Other, the flash replaced by a brief trigger outline when
   it is off or the phone asks for reduced motion, dialog and live-region labels, and higher-contrast alarm and
@@ -29,10 +29,18 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - Start screen: a **How it works** button (above **Drill**) opens an eight-step picture guide to the rules, with
   **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
   the trainer. It never opens by itself.
-- The Back key or gesture of Android closes the open screen. During training it opens Settings, which pauses. On a computer,
-  Escape does the same.
+- The Back key or gesture of Android closes the open screen. During training it opens **Pause**. On a computer, Escape does
+  the same.
+- **Pause** has its own screen: **Resume**, **Restart**, **Change drill**, **Finish**, **Next student**, **How it works** and
+  **Settings**. A drill starts again in two taps, and another drill starts in three. The shots and downrange stay.
+- Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
 
 ### Changed
+- A tap on a drill in the drill list starts it at once. **Choose** and **Cancel** are gone. **Change drill** on the results
+  opens this list, and the session goes on.
+- **Finish** moved from Settings to **Pause**. The button that closes Settings now reads **Done** and returns to the screen
+  that opened it.
+- Android: **Resume**, **Restart** and **Again** turn full screen on again. Leaving full screen during training opens **Pause**.
 - New trainer screen. One command in large letters says what to do now, for example SAFE TO MOVE, HOLD STILL or POINT DOWNRANGE.
   The text under the muzzle gives the reason, the number of shots or the result of the last shot. During an alarm the whole
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
@@ -46,7 +54,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
 - A drill ends only after a 180 alarm has stopped. After the last shot, point downrange and keep the finger on the frame; the
   completion tone and the results then come. The time of the drill still stops at the last shot, except in Low Ready.
 - When motion data stops (2 s after **Start** with none, or 5 s after it stopped), the trainer now pauses and opens
-  Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Resume**
+  Settings at a **Motion data** section with the fix, instead of training on with alarms that cannot work. **Done**
   with motion still missing (a laptop demo) keeps training as a demo; Settings opens again only after motion has
   come back and stopped once more.
 - No motion data on Android: the fix now names the browser's **Motion sensors** setting for the site (and, on
@@ -55,7 +63,7 @@ of the engine instead, which Settings shows beside the release number. Format fo
 ### Fixed
 - **New session** also clears downrange, so the next student does not start with the direction of the last one.
 - **Restore defaults** changes the settings only. The shots, the results and downrange stay.
-- A recording ends when you leave the trainer (**Change drill**, or **Back** on the page that asks to turn the phone) and is
+- A recording ends when you leave the trainer (**Next student**, or **Back** on the page that asks to turn the phone) and is
   kept for **Save last recording**.
 - Laptop demo: a mouse button released over a page button no longer leaves a finger on the frame.
 - Phones that had saved settings before 2026-10-21 could keep the old trigger travel of 35 px. It is set back to the

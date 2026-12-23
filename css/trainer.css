@@ -1,11 +1,7 @@
 /* The trainer (#stage). layout() in js/trainer-view.js places the zones and draws the pistol; js/command.js decides the
-   command, its tone (data-tone) and its key (data-command). Colors of the trainer only: */
+   command, its tone (data-tone) and its key (data-command). The colors are in base.css. */
 #stage { position: fixed; inset: 0; touch-action: none; overflow: hidden; font-size: 17px; line-height: 1.25;
-         --bg: #0e1013; --steel: #3b424b; --frame: #252a31; --line: #4b535e; --ink: #f2f4f6; --soft: #b9c1ca;
-         --hold: #f5a524; --hold-ink: #241600; --safe-ink: #03200f; --trig: #2563eb; --bad: #a3131a; --bad-dark: #7d0d13; --bad-ink: #8f0f16;
-         background: var(--bg); color: var(--ink);
-         /* the parts of the screen that a notch, a round corner or the home bar covers */
-         --padL: max(14px, env(safe-area-inset-left)); --padR: max(14px, env(safe-area-inset-right)); --padB: max(10px, env(safe-area-inset-bottom)); }
+         background: var(--bg); color: var(--ink); }
 .z { position: absolute; box-sizing: border-box; }
 .ic { flex: none; display: block; }
 .art { position: absolute; left: 0; top: 0; pointer-events: none; }

@@ -5,7 +5,7 @@ pistol: keep the index finger flat on the frame while moving; go to the trigger 
 
 <p align="center">
   <img src="docs/screenshots/readme/armed.png" width="49%" alt="The trainer in landscape with the index finger flat on the frame strip: the command SAFE TO MOVE on a green slide, a green frame strip, the trigger, and the button that says downrange is set.">
-  <img src="docs/screenshots/readme/picker.png" width="49%" alt="The drill picker listing Freestyle, Low Ready, Box Drill, Bill Drill and Transitions, with a diagram of moving with the finger on the frame versus firing when still.">
+  <img src="docs/screenshots/readme/picker.png" width="49%" alt="The drill list with Freestyle, Low Ready, Box Drill, Bill Drill and Transitions. A tap on a drill starts it, and How beside it shows its steps.">
 </p>
 
 - **Finger flat on the frame strip** → safe; move freely.
@@ -16,7 +16,8 @@ pistol: keep the index finger flat on the frame while moving; go to the trigger 
 - **One command at a time:** large letters on the slide say what to do now, for example SAFE TO MOVE or HOLD STILL.
 - **180 rule:** point downrange and tap **Set downrange**; pointing the muzzle more than 90° from it then sounds a
   separate alarm, finger on the frame or not.
-- **Drills:** the start screen's **Drill** picker adds timed drills next to the free trainer (**Freestyle**). The
+- **Pause** restarts a drill in two taps and changes it in three.
+- **Drills:** the **Drill** button lists timed drills next to the free trainer (**Freestyle**). The
   **Bill Drill** times six shots from a random start beep and shows first shot, splits and total; **Low Ready** runs
   five reps of two shots from low ready, with a three-beep cue between reps, and shows each rep's reaction and split;
   **Box Drill** is the movement drill: two or more shots at each corner of a four-spot box, a three-beep cue to move

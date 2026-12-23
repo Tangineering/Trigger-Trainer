@@ -1,9 +1,9 @@
 // Settings (#settingsOv).
 (TT => {
 'use strict';
-const { $, onTap, now, sizeCanvas, go, home, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
+const { $, onTap, now, sizeCanvas, open, close, S, SENS_PRESETS, sensPreset, save, SENS_KEYS, sensitivityFor, SLIDERS,
   setShotFlash, clearSaved, Snd, bindTestSound, updateRecUi, DRILLS, startRecording, saveRecording, stopRecording,
-  bindMotion, axisMismatch, layout, start } = TT;
+  bindMotion, axisMismatch, layout, start, train, fullScreen } = TT;
 
 // Keep copies of the same setting (e.g. Volume on the start screen and in Settings) in step.
 function syncSliders(k) {
@@ -51,8 +51,7 @@ function buildSettings() {
 let axisZero = { h: 0, v: 0 };
 function bindSettings() {
   bindTestSound($('testSoundSettings'));
-  onTap($('pauseBtn'), openSettings);
-  onTap($('doneBtn'), resume);
+  onTap($('doneBtn'), closeSettings);
   $('hand').addEventListener('change', e => { S.hand = e.target.value; save(); layout(); });
   $('sensitivity').addEventListener('change', e => applySensitivity(e.target.value));
   $('axisMode').addEventListener('change', e => { S.axisMode = e.target.value; save(); });
@@ -71,9 +70,9 @@ function bindSettings() {
   $('recLabel').addEventListener('change', showHint); showHint();
   onTap($('recStart'), async tap => {
     if (!TT.running) await start(tap);
-    if (!TT.running) { closeSettings(); return; }   // Start asked for one finger
-    startRecording();
-    closeSettings();
+    settingsClosed();
+    if (!TT.running) return;                           // Start asked for one finger, on the start screen
+    startRecording(); train();
   });
   onTap($('recSave'), () => saveRecording(TT.lastRec));
   onTap($('recPill'), () => stopRecording(true));
@@ -112,18 +111,21 @@ function openSettings(section) {
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') bindMotion();
   if (TT.rec) { stopRecording(false); return; }        // settings can't change mid-recording; reopens at the recorder
   buildSettings();
-  go('settings');
+  open('settings');
   TT.renderMotionSection();
   if (section === 'recorder') $('recSection').scrollIntoView({ block: 'start' });
   if (section === 'motion') $('motionSection').scrollIntoView({ block: 'start' });
 }
-function closeSettings() {
-  home();
+function settingsClosed() {
   TT.motionNotice = false; TT.renderMotionSection();      // WQ-050: the notice belongs to this opening only
   save(); layout();
 }
-function resume() { closeSettings(); if (!TT.running) buildSettings(); }
+/** Done, and Back: to the screen that Settings was opened from. */
+function closeSettings() {
+  close(); settingsClosed();
+  if (TT.screen === 'trainer') fullScreen(); else if (!TT.running) buildSettings();
+}
 
-Object.assign(TT, { buildSettings, openSettings, renderLive, drawAxis, closeSettings, resume, bindSettings });
+Object.assign(TT, { buildSettings, openSettings, renderLive, drawAxis, closeSettings, bindSettings });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/settings.js'] = '1.0.0';   // written by scripts/stamp.js

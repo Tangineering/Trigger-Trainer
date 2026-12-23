@@ -128,14 +128,20 @@ class PageBase {
     }
   }
   async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
-  openSettings() { return this.tap(at.trainer.pause); }                 // Pause leads to Settings
-  resume() { return this.tap(at.settings.resume); }
-  async finish() { await this.openSettings(); await this.tap(at.settings.finish); }
+  pause() { return this.tap(at.trainer.pause); }
+  async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
+  // Back to the trainer: Done in Settings, then the green button of Pause, which is Restart in a timed drill.
+  async resume() {
+    if (await this.shown(at.settings.ov)) await this.tap(at.settings.done);
+    if (await this.shown(at.pause.ov)) await this.tap(await this.shown(at.pause.resume) ? at.pause.resume : at.pause.restart);
+  }
+  async finish() { await this.pause(); await this.tap(at.pause.finish); }
   setDownrange() { return this.tap(at.trainer.downrange, 48); }
   openPicker() { return this.tap(at.start.drill, 32); }
-  highlight(id) { return this.click(`${at.picker.option}[data-id="${id}"]`); }
   highlighted() { return this.page.$eval(at.picker.selected, e => e.dataset.id); }
-  async choose(id) { await this.openPicker(); await this.highlight(id); await this.tap(at.picker.choose, 32); }
+  async choose(id, settleMs = 150) { await this.openPicker(); await this.click(at.picker.run(id)); await this.started(); await this.wait(settleMs); }    // on the start screen: it starts the drill
+  // Another drill during a session, from the trainer.
+  async change(id) { await this.pause(); await this.tap(at.pause.change); await this.tap(at.picker.run(id)); }
   async again() { await this.offFrame(5); await this.tap(at.results.again); }
   async changeDrill() { await this.offFrame(5); await this.tap(at.results.change); }
   async startRecording(label, notes = 'test') {

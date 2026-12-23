@@ -3,13 +3,14 @@
 'use strict';
 const { now, $, onTap, go, engineRuns, S, Snd, buzz, logRow, endRecording, REC_MAX_MS, stopRecording, saveNote,
   applyTouches, isPortrait, PORTRAIT_HOLD_MS, bindMotion, updateMotionBanner, openMotionHelp, flash, updateSoundNotice, render,
-  buttonNote, layout } = TT;
+  buttonNote, layout, DRILL_KEY } = TT;
 
 TT.drillCancelled = false;
 TT.engine = null; TT.enginePaused = true;
 /** Start a run of the selected drill on the current engine (no-op for Freestyle); the 'r' row makes it replayable. */
 function beginDrillRun(t) {
-  if (TT.drillSel !== 'freestyle') {
+  if (TT.drillSel === 'freestyle') { if (TT.engine.status()) { TT.engine.cancelDrill(t); logRow(['x', t]); } }     // Change drill
+  else {
     const seed = (Math.random() * 2 ** 32) >>> 0;
     if (TT.engine.startDrill(t, TT.drillSel, seed)) logRow(['r', t, TT.drillSel, seed]);
   }
@@ -22,6 +23,21 @@ function leaveToStart() {
   endRecording('It ended when you left the trainer. Tap Save last recording.');
   TT.running = false;
   TT.buildSettings(); TT.renderDrillBtn(); go('start');
+}
+
+/** Next student: a new engine, so no shots, no downrange, no collected gyro drift (WQ-065). The hand and the drill stay. */
+function nextStudent() {
+  leaveToStart();                                     // first: it ends a recording, which belongs to the old engine
+  newEngine(); TT.sessionT0 = 0;
+}
+/** Starts a drill of the drill list. During a session the shots and downrange stay. */
+function runDrill(id, tap) {
+  if (TT.rec && id !== TT.drillSel) endRecording('It ended when you changed the drill. Tap Save last recording.');   // its label names one drill
+  TT.drillSel = id;
+  try { localStorage.setItem(DRILL_KEY, id); } catch (e) {}
+  TT.renderDrillBtn();
+  if (!TT.running) return start(tap);
+  train(); beginDrillRun(now());
 }
 
 function newEngine() {
@@ -63,6 +79,7 @@ function tick() {
   const t = now();
   const training = TT.screen === 'trainer';
   if (TT.screen === 'settings') { TT.renderLive(); TT.drawAxis(); }
+  if (TT.screen === 'pause') TT.renderPause();
   if (!isPortrait()) { TT.portraitT0 = null; TT.portraitHeld = false; if (TT.running) TT.landSeen = true; }
   else {
     if (TT.portraitT0 === null) TT.portraitT0 = t;
@@ -76,8 +93,8 @@ function tick() {
   if (TT.rec) {
     const el = t - TT.rec.t0;
     if (el > REC_MAX_MS) {
-      // Settings would replace the results for good, with a finished drill behind it: the results stay (D-170).
-      if (TT.screen === 'results') endRecording(); else stopRecording(false);
+      // Settings opens over the trainer only. Every other screen stays, for example the results of the drill (D-170).
+      if (TT.screen === 'trainer' || TT.screen === 'rotate') stopRecording(false); else endRecording();
       saveNote('Recording hit the 3-minute limit. Tap Save last recording.');
     }
     else $('recTime').textContent = `REC ${Math.floor(el / 60000)}:${String(Math.floor(el / 1000) % 60).padStart(2, '0')}`;
@@ -92,6 +109,24 @@ function tick() {
 async function requestWakeLock() {
   try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {}
 }
+/** Full screen and the landscape lock, where the browser has them. It needs a tap; without one the browser refuses. */
+async function fullScreen() {
+  const page = document.documentElement;
+  if (page.requestFullscreen && !document.fullscreenElement) try { await page.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+  if (page.requestFullscreen) try { await screen.orientation.lock('landscape'); } catch (e) {}
+}
+/** To the trainer from another screen of the session. */
+function train() { go('trainer'); fullScreen(); }
+// Leaving full screen during the training opens Pause (D-173): on Android the first Back does only that, and the bars of the
+// browser would move the zones under the finger. Not in the first second: a browser that refuses full screen again and again
+// must not make the training impossible.
+const FULL_MIN_MS = 1000;
+let fullT = 0; TT.fullLeftT = -Infinity;
+function onFullScreen() {
+  if (document.fullscreenElement) { fullT = now(); return; }
+  if (TT.screen !== 'trainer' || now() - fullT < FULL_MIN_MS) return;
+  TT.fullLeftT = now(); TT.openPause();
+}
 async function start(tap) {
   Snd.init(); Snd.resume();                         // must happen inside the tap
   $('startNote').hidden = true;
@@ -99,14 +134,11 @@ async function start(tap) {
     try { await DeviceMotionEvent.requestPermission(); } catch (e) {
       // Safari may not accept a tap beside another finger as a tap for the permission (not checked on a phone). Training
       // would then run with no motion data, so stay here and ask for a tap with one finger (WQ-060).
-      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; return; }
+      if (tap && tap.multi && e && e.name === 'NotAllowedError') { $('startNote').hidden = false; go('start'); return; }
     }
   }
   bindMotion();
-  if (document.documentElement.requestFullscreen) {
-    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-    try { await screen.orientation.lock('landscape'); } catch (e) {}
-  }
+  await fullScreen();
   requestWakeLock();
   TT.running = true; TT.startedAt = now(); TT.landSeen = !isPortrait();
   beginDrillRun(TT.startedAt);
@@ -123,6 +155,7 @@ function bindSession() {
   });
   // Any tap brings lost sound back (WQ-059). touchend and click are the events Safari accepts for it; pointerup serves the mouse.
   ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.resume(), { capture: true, passive: true }));
+  document.addEventListener('fullscreenchange', onFullScreen);
   addEventListener('resize', layout);
   if (screen.orientation) screen.orientation.addEventListener('change', layout);
   onTap($('motionFixBtn'), openMotionHelp);
@@ -140,6 +173,6 @@ function bindSession() {
   onTap($('downrangeBtn'), tap => (isSet() && !tap.keyboard ? buttonNote('Hold it longer') : setDownrange()), { on: isSet, fn: setDownrange });
 }
 
-Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, leaveToStart, tick, bindSession });
+Object.assign(TT, { newEngine, beginDrillRun, setEnginePaused, start, train, runDrill, leaveToStart, nextStudent, fullScreen, tick, bindSession });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/session.js'] = '1.0.0';   // written by scripts/stamp.js

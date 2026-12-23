@@ -25,6 +25,7 @@ function layout() {
     el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
   });
   stage.classList.toggle('lh', S.hand === 'left');
+  document.body.classList.toggle('left', S.hand === 'left');      // mirrors the other screens (.page in css/base.css)
   stage.classList.toggle('dbg', !!S.debug);
   drawPistol();
   fitCommand();

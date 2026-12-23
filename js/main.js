@@ -3,13 +3,14 @@
 (TT => {
 'use strict';
 const { $, bindTaps, go, bindRouter, loadSettings, Snd, loadDrillChoice, bindInput, axisMismatch, layout, commandNow, newEngine,
-  tick, bindSession, renderVersionLine, renderDrillBtn, bindStart, bindPicker, bindSettings, buildSettings,
+  tick, bindSession, renderVersionLine, renderDrillBtn, bindStart, bindPicker, bindPause, icon, bindSettings, buildSettings,
   bindProblems, bindResults, bindSummary, bindTutorial } = TT;
 
 TT.main = () => {
   loadSettings(); loadDrillChoice();
   bindTaps(); bindInput(); bindSession(); bindRouter();
-  bindStart(); bindPicker(); bindTutorial(); bindProblems(); bindSettings(); bindResults(); bindSummary();
+  document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon, e.dataset.size)));
+  bindStart(); bindPicker(); bindPause(); bindTutorial(); bindProblems(); bindSettings(); bindResults(); bindSummary();
 
   renderVersionLine();
   newEngine(); buildSettings(); renderDrillBtn(); layout();

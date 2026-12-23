@@ -79,8 +79,9 @@ test('no text or control names a class code', { drill: 'lowready' }, async p => 
   const found = () => p.page.evaluate(re => [...document.body.querySelectorAll('*')].filter(e => !/^(SCRIPT|STYLE)$/i.test(e.tagName))
     .flatMap(e => [...e.attributes].map(a => a.value).concat([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data))).filter(v => new RegExp(re, 'i').test(v)), CLASS.source + '|ready-class');
   let hits = await found();
-  await p.openPicker(); for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.highlight(id); hits = hits.concat(await found()); }
-  check('the picker has no input field', !(await p.page.$$(at.picker.ov + ' input')).length); await p.tap(at.picker.cancel);
+  await p.openPicker(); hits = hits.concat(await found());
+  for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.tap(at.picker.how(id)); hits = hits.concat(await found()); await p.tap(at.drill.back); }
+  check('the drill list and the drill page have no input field', !(await p.page.$$(`${at.picker.ov} input, ${at.drill.ov} input`)).length); await p.tap(at.picker.back);
   await p.tap(at.start.how); for (let i = 0; i < 7; i++) { hits = hits.concat(await found()); await p.tap(at.tutorial.next); }
   hits = hits.concat(await found()); await p.tap(at.tutorial.skip);
   await p.tap(at.start.settings);
@@ -133,7 +134,7 @@ test('Restore defaults while training', async p => {
 // Private mode or a blocked site: every access to the storage throws.
 test('storage blocked', { init: 'Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });' }, async p => {
   check('the page starts with the default settings', await p.value(at.slider('pullPx')) === DEFAULTS.pullPx && (await p.st()).drillSel === 'freestyle');
-  await p.choose('bill'); await p.start(); await p.openSettings(); await p.setSlider('pullPx', 60); await p.set(at.settings.shotFlash, false); await p.resume();
+  await p.choose('bill'); await p.openSettings(); await p.setSlider('pullPx', 60); await p.set(at.settings.shotFlash, false); await p.resume();
   const s = await p.st(); check('a drill and a setting can still be chosen', s.running && s.drill.id === 'bill' && !s.shotFlash && await p.value(at.slider('pullPx')) === 60, s);
   await p.openSettings(); await p.press1(at.settings.restore); check('Restore defaults works', await p.value(at.slider('pullPx')) === DEFAULTS.pullPx && (await p.st()).shotFlash);
 });

@@ -1,7 +1,7 @@
 /* How it works (#tutorialOv). */
 /* --- How it works (WQ-056, D-140): eight steps over the start screen; picture left, text right in landscape
    (no scrolling at 844x390), picture above text in portrait. Pictures are inline SVG (tutPics), right-handed. --- */
-#tutorialOv { z-index: 11; overflow-x: hidden; }    /* over the start screen, which stays behind it */
+#tutorialOv { overflow-x: hidden; }
 .tut { display: grid; grid-template-rows: auto 1fr auto; min-height: 100%; max-width: 1000px; margin: 0 auto;
        box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .tut header { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px 0 22px; border-bottom: 1px solid var(--line); }

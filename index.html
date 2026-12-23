@@ -78,6 +78,7 @@ return { release: RELEASE, complete, ready };
 <link rel="stylesheet" href="css/trainer.css?v=1.0.0">
 <link rel="stylesheet" href="css/start.css?v=1.0.0">
 <link rel="stylesheet" href="css/picker.css?v=1.0.0">
+<link rel="stylesheet" href="css/pause.css?v=1.0.0">
 <link rel="stylesheet" href="css/settings.css?v=1.0.0">
 <link rel="stylesheet" href="css/results.css?v=1.0.0">
 <link rel="stylesheet" href="css/tutorial.css?v=1.0.0">
@@ -143,10 +144,9 @@ return { release: RELEASE, complete, ready };
 
 <div id="settingsOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
   <div class="inner">
-    <h1 id="settingsTitle">Settings <span style="font-size:13px;color:var(--muted);font-weight:400">(training paused)</span></h1>
+    <h1 id="settingsTitle">Settings</h1>
     <div class="row">
-      <button class="btn primary" id="doneBtn">Resume</button>
-      <button class="btn" id="finishBtn">Finish</button>
+      <button class="btn primary" id="doneBtn">Done</button>
     </div>
 
     <div id="motionSection" hidden>
@@ -229,18 +229,37 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="drillOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="drillTitle" tabindex="-1">
-  <div class="inner">
-    <h1 id="drillTitle">Choose a drill</h1>
-    <div id="drillBody">
-      <div id="drillList"></div>
-      <div id="drillDiagram"></div>
-      <p id="drillHow"></p>
-      <div class="row" id="drillBtns">
-        <button class="btn primary" id="drillChoose">Choose</button>
-        <button class="btn" id="drillCancelBtn">Cancel</button>
-      </div>
-    </div>
+<div id="drillOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="drillTitle">Tap a drill to start it</h1><p>Tap How to see it first</p></div>
+      <button class="btn" id="drillBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="drillList"></main>
+  </div>
+</div>
+
+<div id="drillPageOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="drillPageTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="drillPageTitle">Drill</h1><p id="drillPageSub"></p></div>
+      <button class="btn" id="drillPageBack" type="button" data-icon="back">Back</button></header>
+    <main class="body mirror" id="drillPage">
+      <ol id="drillSteps" class="mirror"></ol>
+      <div id="drillSide"><p id="drillNote"></p><button class="btn go" id="drillGo" type="button"></button></div>
+    </main>
+  </div>
+</div>
+
+<div id="pauseOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="pauseTitle">Paused</h1><p id="pauseInfo"></p></div></header>
+    <button class="btn" id="pauseFix" type="button" data-icon="alert" data-size="24" hidden>No motion data: tap to fix</button>
+    <main class="body mirror" id="pauseMenu">
+      <button class="btn" id="pauseChange" type="button" data-icon="swap" data-size="36">Change drill</button>
+      <button class="btn" id="pauseFinish" type="button" data-icon="flag" data-size="26">Finish</button>
+      <button class="btn" id="pauseNext" type="button" data-icon="person" data-size="28">Next student</button>
+      <button class="btn" id="pauseRestart" type="button"></button>
+      <button class="btn go" id="pauseResume" type="button" data-icon="play" data-size="32">Resume</button>
+      <div id="pauseMore"><button class="btn" id="pauseHow" type="button">How it works</button><button class="btn" id="pauseSettings" type="button">Settings</button></div>
+    </main>
   </div>
 </div>
 
@@ -307,6 +326,7 @@ return { release: RELEASE, complete, ready };
 <script src="js/session.js?v=1.0.0"></script>
 <script src="js/screens/start.js?v=1.0.0"></script>
 <script src="js/screens/picker.js?v=1.0.0"></script>
+<script src="js/screens/pause.js?v=1.0.0"></script>
 <script src="js/screens/settings.js?v=1.0.0"></script>
 <script src="js/screens/problems.js?v=1.0.0"></script>
 <script src="js/screens/results.js?v=1.0.0"></script>

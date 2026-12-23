@@ -11,7 +11,7 @@ async function fits(p, name, ov, controls, wide = false) {
   check(`${name}: every control can be reached and is not clipped`, bad.length === 0, bad);
   if (ov) check(`${name}: shown${wide ? '' : ', with no sideways scrolling'}`, await p.shown(ov) && (wide || !(await p.overflowsSideways(ov))));
 }
-const { start, trainer, settings, picker, results, summary, tutorial, rotate } = at;
+const { start, trainer, pause, settings, picker, drill, results, summary, tutorial, rotate } = at;
 
 for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', webkit({ portrait, drill: 'bill' }), async p => {
   const upright = () => p.turnPhone('portrait'), sideways = () => p.turnPhone('landscape'), own = () => (portrait ? upright() : sideways());
@@ -19,8 +19,9 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await fits(p, 'start', start.ov, [start.how, start.drill, start.settings, start.go, start.volume]);
   await p.openPicker();
   const options = await p.page.$$eval(picker.option, os => os.map(o => o.dataset.id));
-  await fits(p, 'drill picker', picker.ov, [...options.map(id => `${picker.option}[data-id="${id}"]`), picker.choose, picker.cancel]);
-  await p.tap(picker.cancel);
+  await fits(p, 'drill picker', picker.ov, [...options.map(id => `${picker.option}[data-id="${id}"]`), picker.back]);
+  await p.tap(picker.how('box')); await fits(p, 'drill page', drill.ov, [drill.steps, drill.note, drill.go, drill.back]);
+  await p.tap(drill.back); await p.tap(picker.back);
   await p.tap(start.how);
   for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.skip, tutorial.next, tutorial.title]); if (i < 8) await p.tap(tutorial.next, 32); }
   await p.tap(tutorial.skip);
@@ -38,10 +39,12 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await p.onFrame(1); await p.live(); await p.presses(6); await p.onFrame(); await own();
   check('a whole Bill Drill ends with the results', (await p.st()).drillResOpen, (await p.st()).drill);
   await fits(p, 'drill results', results.ov, [results.again, results.change]);
-  await p.offFrame(5); await sideways(); await p.tap(results.again); await p.openSettings(); await own();
+  await p.offFrame(5); await sideways(); await p.tap(results.again); await p.pause(); await own();
+  await fits(p, 'pause', pause.ov, [pause.change, pause.restart, pause.finish, pause.next, pause.how, pause.settings]);
+  await p.tap(pause.settings);
   const sliders = await p.page.$$eval(`${settings.ov} input[type=range]`, els => els.filter(e => e.offsetParent).map(e => '#' + e.id));
-  await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.resume, settings.finish, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders], portrait);     // upright, the axis drop-down makes Settings 7 px too wide (found with WQ-066, in Chromium too)
-  await p.tap(settings.finish);
+  await fits(p, `settings (${sliders.length} sliders)`, settings.ov, [settings.done, settings.restore, settings.hand, settings.sensitivity, settings.record, ...sliders], portrait);     // upright, the axis drop-down makes Settings 7 px too wide (found with WQ-066, in Chromium too)
+  await p.tap(settings.done); await p.tap(pause.finish);
   await fits(p, 'summary', summary.ov, [summary.back, summary.newSession]);
 });
 
@@ -50,10 +53,10 @@ test('Escape and the focus', webkit(), async p => {
   await p.openPicker(); check('Escape closes the picker', await back() === 'start');
   await p.start(); await p.openSettings();
   check('Settings has the focus, and the trainer behind it is inert', await p.page.evaluate(([s, t]) => document.activeElement.matches(s) && document.querySelector(t).inert, [settings.ov, trainer.stage]));
-  check('Escape leads from Settings to the trainer and back', await back() === 'trainer' && await back() === 'settings');
+  check('Escape leads from Settings to Pause, to the trainer and to Pause again', await back() === 'pause' && await back() === 'trainer' && await back() === 'pause');
 });
 
 test('storage', webkit(), async p => {
-  await p.choose('box'); await p.tap(at.start.settings); await p.setSlider('pullPx', 80); await p.reload();
+  await p.choose('box'); await p.openSettings(); await p.setSlider('pullPx', 80); await p.reload();
   check('the drill choice and a moved slider survive a reload', (await p.st()).drillSel === 'box' && await p.value(at.slider('pullPx')) === 80);
 });

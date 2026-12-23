@@ -3,7 +3,7 @@
 The start screen offers Freestyle and four timed drills (D-93, D-94, D-97, D-98). Freestyle is the default and has no
 timer. The rules of `behavior.md` stay in force during a drill, with one exception in Transitions (section 5).
 
-The picker lists the drills in the order Freestyle, Low Ready, Box Drill, Bill Drill, Transitions.
+The drill list shows the drills in the order Freestyle, Low Ready, Box Drill, Bill Drill, Transitions.
 
 ## 1. Rules that all timed drills share
 
@@ -93,8 +93,7 @@ result, neither a trigger reset held between two targets nor an aborted press ad
 
 A definition with `shots` is a single timed string (`timedString`). A definition with `reps` is a per-rep drill
 (`repetitions`). All definitions carry
-`ready: true`. `startDrill` rejects a definition with `ready: false`, and the picker and the loader of the stored
-selection skip a mode that is not ready. No drill uses this path now.
+`ready: true`. `startDrill` rejects a definition with `ready: false`. No drill uses this path now.
 
 The phases of a run are:
 
@@ -185,15 +184,21 @@ The row `['r', t, drill, seed]` calls `startDrill`, and `['x', t]` calls `cancel
 
 ## 8. Page
 
-`DRILL_MODES` lists the picker entries `{id, name, sub, how, svg, ready, go, lowStart}`. `DRILL_SVG` holds the diagrams inline, taken
-from `docs/mockups/drills/diagrams.js`.
+`DRILL_MODES` lists the drills as `{id, name, sub, go, lowStart, steps, note}`. The position in the list is the number of the
+drill. A step is `[picture, command, sentence]`. The picture is an entry of `stepPics()` (`js/drill-art.js`), which draws the
+phone in the state of that command.
 
-**Selection.** `#drillBtn` on the start screen opens the picker `#drillOv` (`openPicker`, `renderPicker`). **Choose**
-stores the selection, and **Cancel** discards it. The selection `drillSel` is stored under `tdt.drill`. It is not a
-setting (D-98 i).
+**Drill list** (`#drillOv`). It opens from the start screen, from Pause and from the drill results. A tap on a drill calls
+`runDrill()`: it stores the selection and starts the drill at once. During a session the shots and downrange stay. **Back**
+changes nothing. The current drill has a green border and a check mark. The selection `drillSel` is stored under `tdt.drill`.
+It is not a setting (D-98 i).
 
-**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, the start of a recording
-and **Again** all call it. `leaveToStart()` serves **Change drill** and **New session**. It cancels the run, writes the
+**Drill page** (`#drillPageOv`). **How** opens it. It shows three steps, a note and **Start**. `stepText()` takes the heading of
+each step from the commands of the trainer, so that both always use the same words.
+
+**Run.** `beginDrillRun(t)` starts a run with a random seed and writes the `r` row. **Start**, a drill of the
+list, **Restart**, **Again** and the start of a recording all call it. `leaveToStart()` serves **Next student**, **New session**
+and **Back** on the rotate page. It cancels the run, writes the
 `x` row when a drill existed, and shows the start screen.
 
 **Sounds.**
@@ -225,8 +230,9 @@ finger come first; see "Trainer" in `page.md`.
 | `done` | The commands of Freestyle | |
 
 Before the beep, the panel under the muzzle shows the number and the name of the drill, with the rep or the number of shots.
-During the run it shows the number of shots, with the rep, the pair or the spot. After a cancel it says "Cancelled. Start
-again." until the finger is on the frame, then "Cancelled. New run." until the beep.
+During the run it shows the number of shots, with the rep, the pair or the spot. After a cancel by the
+rotate page or by a hidden page it says "Cancelled. Start again." until the finger is on the frame, then "Cancelled. New
+run." until the beep. A run that starts with **Restart** does not show this text.
 
 **Results.** `showDrillResult()` opens `#drillResOv`, which pauses the engine. The row functions are `lowReadyRows`,
 `boxRows` and `transitionsRows`; the rows of Bill are inline.

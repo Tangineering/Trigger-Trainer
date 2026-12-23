@@ -53,8 +53,10 @@ test('Start while upright', { portrait: true }, async p => {
 
 test('it covers no other screen', async p => {
   await p.start(); await p.openSettings(); await p.turnPhone('portrait'); await p.wait(3300);
-  check('Settings opened from the trainer stays visible upright', !(await page(p)) && await p.onTop(at.settings.resume));
-  await p.tap(at.settings.finish);
+  check('Settings opened from the trainer stays visible upright', !(await page(p)) && await p.onTop(at.settings.done));
+  await p.tap(at.settings.done); await p.wait(3300);
+  check('Pause stays visible upright', !(await page(p)) && await p.onTop(at.pause.restart));
+  await p.tap(at.pause.finish);
   check('the summary stays visible upright', !(await page(p)) && await p.onTop(at.summary.newSession) && (await p.st()).summaryOpen);
   await p.tap(at.summary.back);
   check('Keep training while upright: the rotate page', await page(p));

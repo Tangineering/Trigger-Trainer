@@ -80,7 +80,7 @@ test('clean runs, cancel, change drill', { drill: 'box' }, async p => {
       await p.openSettings(); d = await p.st();
       check('Pause mid-run cancels: engine paused, standby, rep 0, no positions done, no shots, no result, run count unchanged', await p.shown(at.settings.ov) && d.paused && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && d.drill.result === null && d.drillRuns === 1, d);
       await p.resume();
-      check('after Resume the text says Cancelled. New run.', /Cancelled. New run.$/.test(await p.sign()), await p.sign());
+      check('Restart starts a new run and does not say Cancelled', !/Cancelled/.test(await p.sign()), await p.sign());
       await p.observe(); await p.onFrame(1); d = await p.live(1);
       check('the run restarts at spot 1: a fresh beep, rep 1, no positions done, FIRE TWO OR MORE, no Cancelled', d.drill.rep === 1 && d.drill.repsDone === 0 && d.drill.curShots === 0 && await p.sign() === 'FIRE TWO OR MORE | 0 of 2 or more, Spot 1 of 5', await p.sign());
     }
@@ -95,5 +95,5 @@ test('clean runs, cancel, change drill', { drill: 'box' }, async p => {
     }
   }
   await p.changeDrill(); const d = await p.st();
-  check('Change drill: trainer stopped, start screen shown, results closed, drill is null; the stored choice stays Box', !d.running && d.drill === null && !d.drillResOpen && await p.shown(at.start.ov) && await p.stored('tdt.drill') === 'box', d);
+  check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'box' && d.running && d.paused && !d.drillResOpen, d);
 });
