@@ -12,8 +12,9 @@ const OLD = 'v0.18.1', V017 = '340fb7bd9b5481c9bada4c98cc13938a2abfdf34';     //
 
 // What the phone runs, and which sets it holds.
 const now = p => p.page.evaluate(async () => {
-  const c = navigator.serviceWorker.controller;
+  const c = navigator.serviceWorker.controller, r = await navigator.serviceWorker.getRegistration();
   return { page: window.PageLoad ? PageLoad.release : 'old', engine: window.TDT ? TDT.VERSION : null, works: typeof window.__tdt === 'function',
+    states: r && ['installing', 'waiting', 'active'].map(k => r[k] && r[k].state).join(),
     worker: c && c.scriptURL.split('/').pop(), sets: (await caches.keys()).map(k => k.replace(/-\d+$/, '')) };
 });
 // Wait until the worker holds the set of this release and controls the page.
@@ -113,11 +114,11 @@ test('incomplete set', opts(() => release('1.0.0', engine('9.0.0'))), async p =>
   check('installed', await installed(p, '1.0.0'));
   // The server is in the middle of an update: a new list, but still an old icon.
   const next = release('1.1.0', engine('9.1.0')); fs.appendFileSync(path.join(next, 'icon-192.png'), 'x'); p.site.root = next;
-  await launch(p); await p.wait(1500); let s = await now(p);
+  await launch(p); check('the installation has ended', await idle(p)); let s = await now(p);
   check('a set with a wrong file is not installed; the set before it stays', s.page === '1.1.0' && s.sets.join() === 'tdt-1.0.0', s);
   await p.ctx.setOffline(true); await launch(p); s = await now(p);
   check('offline the phone runs the last whole set', s.page === '1.0.0' && s.engine === '9.0.0' && s.works, s);
-  await p.ctx.setOffline(false); p.site.root = release('1.1.0', engine('9.1.0'));
+  await idle(p); await p.ctx.setOffline(false); p.site.root = release('1.1.0', engine('9.1.0'));
   await launch(p); check('the next load installs the set when the server is right', await installed(p, '1.1.0'), await now(p));
 });
 
