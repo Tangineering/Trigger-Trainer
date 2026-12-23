@@ -187,6 +187,16 @@ test('Android without an answer, in full screen', { motion: 'none', userAgent: A
   await p.start(500); const was = await full(); await p.wait(2000); for (let i = 0; i < 100 && await full(); i++) await p.page.waitForTimeout(30);
   const l = await look(p); check('2 s after Start: the steps, and full screen ends, because they need the menu of the browser', was && l.help && l.title === 'No motion data' && !(await full()), [was, l]);
 });
+test('Back from the steps to the trainer, on Android', { motion: 'none', userAgent: ANDROID, fullscreen: true }, async p => {
+  const full = async want => { for (let i = 0; i < 100; i++) { if (await p.page.evaluate(() => !!document.fullscreenElement) === want) return true; await p.page.waitForTimeout(30); } return false; };
+  await p.start(2500); await full(false); await p.tap(at.motion.demo); const demo = await full(true); await p.wait(1200);
+  await p.tap(at.trainer.motionFix); const steps = await full(false) && (await p.st()).screen; await p.tap(at.motion.back);
+  check('the steps end full screen, and Back asks for it again', demo && steps === 'motion' && await full(true) && (await p.st()).screen === 'trainer', [demo, steps, await p.st()]);
+});
+test('refused on Android: no full screen', { motion: 'none', userAgent: ANDROID, fullscreen: true, init: answers('denied') + 'window.asked = 0; const rf = Element.prototype.requestFullscreen; Element.prototype.requestFullscreen = function (o) { window.asked++; return rf.call(this, o); };' }, async p => {
+  const l = await refused(p), asked = () => p.page.evaluate(() => window.asked), n = await asked(); await p.tap(at.motion.demo);
+  check('the steps need the menu of the browser, so Start does not ask for it; the trainer does', l.help && n === 0 && await asked() === 1, [n, await asked()]);
+});
 test('an Android icon', { motion: 'none', userAgent: ANDROID, init: answers('denied') + 'const mm = window.matchMedia.bind(window); window.matchMedia = q => (/display-mode/.test(q) ? { matches: true } : mm(q));' }, async p => {
   const l = await refused(p); check('there is no menu: the way through Chrome', /^Open Chrome\. Tap ⋮, then Settings\. \| Tap Site settings, then Motion sensors/.test(l.steps) && l.buttons === 'demo,reload', l);
 });

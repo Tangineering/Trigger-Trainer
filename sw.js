@@ -45,7 +45,7 @@ const FILES = {
   'js/screens/about.js': 'd48a1be7ed64422f',
   'js/screens/pause.js': '5c5dc542943d2a6d',
   'js/screens/picker.js': 'efc21d73dd2f7a86',
-  'js/screens/problems.js': '3951092f8abb93e2',
+  'js/screens/problems.js': '62dd9ff5add1c201',
   'js/screens/results.js': '95956465f35994a4',
   'js/screens/settings.js': 'f4bd245804cd2ea4',
   'js/screens/start.js': '82a54cb61cd0c7c5',

@@ -1,7 +1,7 @@
 // The pages for the two problems that stop the training: no motion data (#motionOv) and an upright phone (#rotateOv).
 (TT => {
 'use strict';
-const { now, $, onTap, open, close, go, icon, isIOS, saveNote, endRecording, motionSeenThisRun, train, leaveToStart, turnPic } = TT;
+const { now, $, onTap, open, close, go, icon, isIOS, saveNote, endRecording, motionSeenThisRun, train, fullScreen, leaveToStart, turnPic } = TT;
 
 /* ======================= which steps ======================= */
 // The user agent chooses the words only (D-142, D-175); every behavior stays on feature checks (D-53).
@@ -79,7 +79,7 @@ function openMotionHelp(auto) {
 function motionBack() {
   if (mode === 'ask') { TT.cancelStart(); go('start'); }
   else if (mode === 'start') leaveToStart();
-  else close();
+  else { close(); if (TT.screen === 'trainer') fullScreen(); }    // the page has ended it on Android
 }
 
 function bindProblems() {
