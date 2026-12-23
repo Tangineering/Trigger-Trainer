@@ -58,7 +58,7 @@ test('it covers no other screen', async p => {
   check('Pause stays visible upright', !(await page(p)) && await p.onTop(at.pause.restart));
   await p.tap(at.pause.finish);
   check('the summary stays visible upright', !(await page(p)) && await p.onTop(at.summary.next) && (await p.st()).summaryOpen);
-  await p.tap(at.summary.resume);
+  await p.ready(); await p.tap(at.summary.resume);
   check('Resume while upright: the rotate page', await page(p));
   await p.page.evaluate(() => TT.go('results')); await p.wait(100);       // without a run; the drill files cover real runs
   check('the drill results stay visible upright', !(await page(p)) && await p.onTop(at.results.restart) && await p.onTop(at.results.change));

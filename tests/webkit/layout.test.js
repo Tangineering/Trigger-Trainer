@@ -52,7 +52,7 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await p.tap(advanced.done);
   await p.tap(settings.done); await p.tap(pause.finish);
   await fits(p, 'summary', summary.ov, [summary.restart, summary.next, summary.change, summary.details]);
-  await p.tap(summary.next); await fits(p, 'next student', next.ov, [next.left, next.right, next.back, next.text]);
+  await p.ready(); await p.tap(summary.next); await fits(p, 'next student', next.ov, [next.left, next.right, next.back, next.text]);
 });
 
 for (const portrait of [false, true]) test(`no motion data, ${portrait ? 'portrait' : 'landscape'}`, webkit({ portrait, motion: 'none', init: () => { DeviceMotionEvent.requestPermission = () => Promise.resolve('denied'); } }), async p => {
