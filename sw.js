@@ -21,7 +21,7 @@ const FILES = {
   'icon-512.png': 'acade26db53adda9',
   'icon-maskable-512.png': '3a94d33bf71ecddd',
   'icon.svg': 'c261fe988dcb27e2',
-  'index.html': '1384a37619f779a9',
+  'index.html': '2b379d37a9dd4287',
   'js/drill-art.js': 'f5f3d2502646885b',
   'js/drills.js': 'e7f988078e8f409c',
   'js/input.js': '95acdd8ac8dcb966',

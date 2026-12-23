@@ -33,10 +33,10 @@ function fail() { failed = true; show('The page did not load completely'); }
 addEventListener('error', e => {                   // a script or a style sheet that did not load
   if (!done && e.target instanceof Element && e.target.matches(OURS)) fail();
 }, true);
-/** True when every script of the site ran to its end and is of the same release as the page (last line of each file, scripts/stamp.js). */
+/** True when no file is missing, and every script of the site ran to its end and is of the same release as the page (last line of each file, scripts/stamp.js). */
 function complete() {
   const got = window.TDT_LOADED || {};
-  if ([...document.querySelectorAll(OWN)].every(s => got[s.getAttribute('src').split('?')[0]] === RELEASE)) return true;
+  if (!failed && [...document.querySelectorAll(OWN)].every(s => got[s.getAttribute('src').split('?')[0]] === RELEASE)) return true;
   fail(); return false;
 }
 function ready() { if (failed) return; done = true; if (box) box.remove(); }

@@ -161,7 +161,19 @@ if (!WEBKIT) test('missing file', { site: () => ({}) }, async p => {
   check('the message goes away when the script arrives', !s.message && s.start && s.works, s);
 });
 
+// Each script and style sheet in turn: the page refuses to start, and no other file fails because of it.
+if (!WEBKIT) test('each file missing', { site: () => ({}) }, async p => {
+  const files = await p.page.$$eval('script[src], link[rel="stylesheet"]', es => es.map(e => (e.getAttribute('src') || e.getAttribute('href')).split('?')[0])), bad = [];
+  await p.page.evaluate(() => localStorage.clear());
+  for (const file of files) {
+    p.site.fault = f => (f === file ? 404 : 0); await p.page.goto(p.base); const s = await refused(p);
+    if (!s.message || s.start || s.works || await p.page.evaluate(() => localStorage.length)) bad.push([file, s]);
+  }
+  check(`without any one of its ${files.length} files: the message, Start stays off, nothing is stored`, files.length > 20 && bad.length === 0, bad);
+});
+
 if (!WEBKIT) test('from the disk', { site: () => ({}) }, async p => {
   await p.page.goto('file://' + path.join(__dirname, '..', '..', 'index.html').replace(/\\/g, '/').replace(/^(?!\/)/, '/'));
   const s = await refused(p); check('the page also starts from a file, for a laptop demo', !s.message && s.start && s.works, s);
+  await p.start(); await p.openSettings(); await p.resume(); check('and it trains there', (await p.st()).running && !(await p.st()).paused);
 });
