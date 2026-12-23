@@ -35,6 +35,78 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-023 Android Shot Vibration — Find out why the shot vibration never fires on Android
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** see the commits; closed by the orchestrator · **Round:** final review
+- **Commits / PR:** landed 2026-10-25
+
+**What was done.** The page shows what the browser answered to a vibration (Values on the trainer, line `vib:`). The probable cause is known: Android 13 and later drops short vibrations of web pages when touch feedback is off.
+
+**Why.** The shot vibration was never felt on the Pixel 11.
+
+**Deviations.** No change of code follows from the cause; Chrome 162 is expected to correct it.
+
+**Verification.** The tests of the present page cover the agent half. The phone half was never run; it is part of `docs/PHONE_CHECK.md` (WQ-084 Final Phone Pass).
+
+**Follow-ups.** The test with touch feedback on and off is in the part "Settings of the phone". If the vibration is felt only with touch feedback on, nothing more is to be done.
+
+---
+
+### WQ-043 Offline Service Worker — Offline use: cache the page with a service worker (D-121)
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** see the commits; closed by the orchestrator · **Round:** final review
+- **Commits / PR:** 6c7bcec; replaced by the work of Round 2
+
+**What was done.** The page works offline. The first design was replaced by a complete file set with checksums that registers at the load.
+
+**Why.** D-121 (Ricky): training halls often have no signal.
+
+**Deviations.** D-160 and D-164 replaced the cache design of the item.
+
+**Verification.** The tests of the present page cover the agent half. The phone half was never run; it is part of `docs/PHONE_CHECK.md` (WQ-084 Final Phone Pass).
+
+**Follow-ups.** The offline start is step 19 of the release check.
+
+---
+
+### WQ-037 PNG Home Icons — Add PNG home-screen icons for iOS and Android
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** see the commits; closed by the orchestrator · **Round:** final review
+- **Commits / PR:** landed 2026-10-26
+
+**What was done.** The four PNG icons and their links are in the page and in the offline set.
+
+**Why.** iOS does not use an SVG icon.
+
+**Deviations.** None since the split of the page.
+
+**Verification.** The tests of the present page cover the agent half. The phone half was never run; it is part of `docs/PHONE_CHECK.md` (WQ-084 Final Phone Pass).
+
+**Follow-ups.** The picture and its crop are in the part "Home-screen icon" of the phone check.
+
+---
+
+### WQ-031 One Finger Control — Let only one fresh touch control the engine; ignore later fingers (D-113, D-115)
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** see the commits; closed by the orchestrator · **Round:** final review
+- **Commits / PR:** 2527dea, 3ac4afd, 758865d, 8274ee8
+
+**What was done.** The engine lets one fresh touch control it and ignores later fingers (engine 0.17.0). The trainer now says LIFT EXTRA FINGER.
+
+**Why.** D-113, D-115 (Ricky).
+
+**Deviations.** The trigger zone also counts as wanting control (D-120 a).
+
+**Verification.** The tests of the present page cover the agent half. The phone half was never run; it is part of `docs/PHONE_CHECK.md` (WQ-084 Final Phone Pass).
+
+**Follow-ups.** The four checks with two fingers are in the part "Alarms and sound" of the phone check.
+
+---
+
 ### WQ-082 Instructor Page — Show the class setup on a projector
 
 - **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
