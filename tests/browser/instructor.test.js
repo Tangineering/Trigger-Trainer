@@ -6,7 +6,7 @@ const { audit, SIZES } = require('../lib/audit.js');
 const { withFonts } = require('../lib/fonts.js');
 const { ROOT } = require('../lib/server.js');
 const { release } = require('../lib/site.js');
-const { PUBLIC, openAt, view, becomes, scan: scanQr } = require('../lib/public.js');
+const { PUBLIC, openAt, foreign, kept, view, becomes, scan: scanQr } = require('../lib/public.js');
 const I = at.instructor, scan = (p, style) => scanQr(p, I.qr, style);
 const VIEWS = ['overview', 'join', 'freestyle', 'lowready', 'bill', 'box', 'transitions', 'change'];
 const SCREENS = [[1920, 1080], [1366, 768], [1024, 768]];
@@ -51,6 +51,9 @@ test('keys', { size: [1366, 768] }, async p => {
   const length = await p.page.evaluate(() => history.length); await press('PageDown'); await press('PageDown'); check('the keys add nothing to the history', await p.page.evaluate(() => history.length) === length);
   await press('Escape'); await p.page.keyboard.down('PageDown'); await p.page.keyboard.down('PageDown'); await p.page.keyboard.up('PageDown'); check('a key that is held goes one sign on', await view(p) === 'join');
   check('a key with Ctrl belongs to the browser', await press('Control+ArrowRight') === 'join');
+  // F5 from the remote. The browser of the tests has no shortcuts of its own, so look whether the page takes the key.
+  const taken = await p.page.evaluate(() => [{}, { shiftKey: true }, { ctrlKey: true }].map(o => !document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5', bubbles: true, cancelable: true, ...o }))));
+  check('F5 and Shift+F5, which a remote sends to start a slide show, do not load the page again; Ctrl+F5 does', taken.join() === 'true,true,false' && await view(p) === 'join', taken);
   await goTo(p, 'overview'); const links = await p.page.$$eval(I.tiles, as => as.map(a => a.getAttribute('href').slice(1)));
   check('the overview leads to every sign', links.join() === VIEWS.slice(1).join(), links);
   for (const id of links) { await goTo(p, 'overview'); await p.page.click(`${I.tiles}[href="#${id}"]`); check(`the tile ${id}`, await becomes(p, id)); }
@@ -59,6 +62,14 @@ test('keys', { size: [1366, 768] }, async p => {
   await p.page.goto(PUBLIC + 'instructor.html#class=ROOM7'); check('an unknown name gives the overview', await view(p) === 'overview');
 });
 
+// The commands of each sign, in the order in which the student does them.
+const ORDER = {
+  freestyle: ['steel FINGER ON THE FRAME', 'safe SAFE TO MOVE', 'hold HOLD STILL', 'trig PRESS STRAIGHT BACK', 'trig FINGER ON THE FRAME'],
+  lowready: ['steel FINGER ON THE FRAME', 'safe WAIT FOR THE BEEP', 'trig RAISE, FIRE TWO', 'trig FINGER ON THE FRAME', 'safe BACK TO LOW READY'],
+  bill: ['steel FINGER ON THE FRAME', 'safe WAIT FOR THE BEEP', 'trig FIRE SIX', 'trig PRESS AGAIN', 'trig FINGER ON THE FRAME'],
+  box: ['steel FINGER ON THE FRAME', 'safe WAIT FOR THE BEEP', 'trig FIRE TWO OR MORE', 'trig FINGER ON THE FRAME', 'safe MOVE TO SPOT 2'],
+  transitions: ['steel FINGER ON THE FRAME', 'safe WAIT FOR THE BEEP', 'trig RAISE, FIRE TWO', 'trig NEXT TARGET', 'trig FINGER ON THE FRAME'],
+};
 test('the words', async p => {
   const words = await p.page.evaluate(() => Object.fromEntries(TT.DRILL_MODES.map((m, i) => [m.id, { label: `${i + 1}${m.name}`, words: Object.keys(TT.COMMANDS).map(k => `${TT.COMMANDS[k][0]} ${TT.stepText(m, k)}`) }])));      // from the phone app
   const buttons = await p.page.$$eval('button', bs => bs.map(b => b.textContent.trim()));
@@ -66,22 +77,41 @@ test('the words', async p => {
   for (const id of VIEWS) { await goTo(p, id); all[id] = await p.text(I.app); }
   for (const id of Object.keys(words)) {
     await goTo(p, id); const rows = await p.page.$$eval(I.rows, ls => ls.map(l => `${l.className} ${l.querySelector('b').textContent}`));
-    check(`${id}: five commands of the trainer, with its colors`, rows.length === 5 && rows.every(r => words[id].words.includes(r)) && await p.text(I.title) === words[id].label, rows);
+    check(`${id}: five commands of the trainer, with its colors, in the right order`, rows.join() === ORDER[id].join() && rows.every(r => words[id].words.includes(r)) && await p.text(I.title) === words[id].label, rows);
   }
   const room = Object.keys(words).filter(id => all[id].includes('Whole room')), one = Object.keys(words).filter(id => all[id].includes('One student at a time'));
   check('Freestyle, Low Ready and Bill Drill are for the room, Box Drill and Transitions for one student', room.join() === 'freestyle,lowready,bill' && one.join() === 'box,transitions', [room, one]);
   check('in both room drills with a beep the phones stay in Freestyle, and the instructor gives the beep', ['lowready', 'bill'].every(id => /Your phone stays in Freestyle\. The instructor gives (every|the) beep\./.test(all[id])));
+  check('the overview gives the beep of the instructor to the room only', /Whole room: students stay in Freestyle\. Your phone gives the beep: volume up\./.test(all.overview) && !/every beep/.test(all.overview), all.overview);
+  check('it says what a reload needs', /The signs need no connection\. Without one, do not reload\./.test(all.overview));
   check('no class code, no class link, no promise of beeps at the same time', !/class code|class link|same time|together|synchron|sensitivity/i.test(Object.values(all).join()));
   check('the buttons that the signs name are on the phone', ['Pause', 'Change drill', 'Left hand', 'Right hand', 'Test sound', 'Start'].every(b => buttons.some(x => x.startsWith(b))), buttons);
   check('the safety line shows beside the code', /Dry, phone-only practice\. Never with a real firearm\./.test(all.join) && all.join.includes('QR code'));
+});
+
+test('Back to Freestyle', { drill: 'bill' }, async p => {      // the sign must look as the phone does: there Restart is the green button, and it gives a start beep
+  const green = sel => p.page.$$eval(sel, es => es.filter(e => !e.hidden && getComputedStyle(e).backgroundColor === 'rgb(47, 191, 113)').map(e => e.textContent.trim()));
+  await p.start(); const trainer = await green(at.trainer.pause); await p.pause(); const pause = await green('#pauseMenu button'), change = await p.page.$eval(at.pause.change + ' svg', e => e.innerHTML);
+  check('on Pause of a timed drill only Restart is green', trainer.length === 0 && pause.join() === 'Restart', [trainer, pause]);
+  await openAt(p, PUBLIC + 'instructor.html', 'change');
+  check('also on the sign', (await green('.mini i')).join() === 'Restart', await green('.mini i'));
+  const ringed = await p.page.$$eval('.mini i', es => es.filter(e => getComputedStyle(e).outlineStyle === 'solid').map(e => e.textContent.trim()));
+  check('a ring marks Pause, Change drill and 1', ringed.join() === 'Pause,Change drill,1', ringed);
+  check('Change drill has the icon of the phone', await p.page.$eval('.mini.pause .on svg', e => e.innerHTML) === change && /The gray button with two arrows/.test(await p.text(I.app)));
+  check('the results, which have no Pause, are named', /On the start screen or the results: tap Change drill, then 1 Freestyle\./.test(await p.text(I.app)));
 });
 
 test('nothing leaves the page', async p => {
   await openAt(p, PUBLIC + 'instructor.html'); for (const id of VIEWS) await goTo(p, id);
   const files = p.asked.map(u => new URL(u).pathname.replace('/Trigger-Trainer/', '')).filter(f => f !== 'favicon.ico').sort();
   check('it loads its own few files, and nothing of the engine or the sound', files.join() === ['css/base.css', 'css/instructor.css', 'icon.svg', 'instructor.html', 'js/address.js', 'js/command.js', 'js/drills.js', 'js/icons.js', 'js/instructor.js', 'js/qr.js'].filter(f => f !== 'icon.svg' || files.includes(f)).join(), files);
-  check('it stores nothing and starts no worker', await p.page.evaluate(async () => !localStorage.length && !(await navigator.serviceWorker?.getRegistrations?.() || []).length));
-  await p.ctx.unroute(() => true).catch(() => {}); await p.ctx.setOffline(true); await goTo(p, 'join'); check('once it is open it needs no connection', await scan(p) === PUBLIC); await p.ctx.setOffline(false);
+  check('it asks no other address', foreign(p).length === 0, foreign(p)); check('it stores nothing and starts no worker', (await kept(p)).length === 0, await kept(p));
+  await p.ctx.unroute(() => true).catch(() => {}); await p.ctx.setOffline(true); await goTo(p, 'join'); check('once it is open the signs need no connection', await scan(p) === PUBLIC); await p.ctx.setOffline(false);
+  // The checks themselves: they must find a page that sends or stores something.
+  await p.page.evaluate(() => { new Image().src = 'https://tracker.example/x'; navigator.sendBeacon('https://tracker.example/b', 'x'); fetch('https://tracker.example/f').catch(() => {}); document.cookie = 'a=1'; sessionStorage.b = 1; localStorage.c = 1; });
+  for (let i = 0; i < 100 && foreign(p).length < 3; i++) await p.page.waitForTimeout(10);
+  check('an image, a beacon and a fetch to another address are found', foreign(p).map(u => u.slice(-1)).sort().join() === 'b,f,x', foreign(p));
+  const all = await kept(p); check('a cookie and a stored value are found', all.join() === 'cookie a,document.cookie,localStorage c,sessionStorage b', all);
 });
 
 test('a script is missing', { site: () => ({}) }, async p => {

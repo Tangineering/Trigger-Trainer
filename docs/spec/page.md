@@ -141,7 +141,7 @@ everything on it that can change.
 
 **About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, the link **Instructor page**
 (`#instructorLink`), and the Ko-fi and source
-links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
+links (D-63, D-122, D-125). All links are plain anchors. The two links to other sites open a new tab and have `rel="noopener noreferrer"`.
 
 The start screen, About, the drill list, the drill pages, Pause, Next student, Settings, Advanced, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
@@ -564,11 +564,13 @@ a phone. It makes no sound, stores nothing, starts nothing on a phone and sends 
 | `join` | Start the trainer: the QR code, the address and five steps |
 | `freestyle`, `lowready`, `bill` | The drill as five commands, marked **Whole room** |
 | `box`, `transitions` | The same, marked **One student at a time**, with the way to start the drill on the phone of that student |
-| `change` | Back to Freestyle: **Pause**, **Change drill**, 1 Freestyle |
+| `change` | Back to Freestyle: three small pictures of the phone with **Pause**, **Change drill** and 1 Freestyle |
 
 - **Class** (D-154, D-165). The signs of Low Ready and Bill Drill say that the phones of the students stay in Freestyle and that the instructor
   gives the beep. No sign promises beeps of several phones at the same time.
 - **Words.** A row holds the key of a command and a note. The text, the icon and the color come from `js/command.js`.
+- **Pictures of `change`.** The buttons have the colors of the phone. On Pause of a timed drill the green button is **Restart**, so a white
+  ring marks the button to tap, and no color does (D-188).
 - **Address.** `trainerAddress()` takes the folder of the page itself, without the query and the part after `#`. A custom domain or a copy of
   the site therefore needs no change. The text under the code leaves out `https://`.
 - **Address that students cannot use.** From the disk or from localhost no code shows. The page says "Students cannot use this address" and
@@ -577,7 +579,8 @@ a phone. It makes no sound, stores nothing, starts nothing on a phone and sends 
   every side, black on white. The public address needs version 4 (33 x 33 modules). Sideways on a projector the code with its margin is
   up to 66% of the screen height.
 - **Keys.** Page Down, right and down show the next sign; Page Up, left and up the one before. Escape shows the overview. The keys add
-  nothing to the history. A reload keeps the sign. **Overview**, **Previous sign** and **Next sign** do the same by mouse or finger.
+  nothing to the history. A reload keeps the sign, but it needs a connection. F5 and Shift+F5 do
+  nothing, because the button of a presenter remote that starts a slide show sends them (D-187). Ctrl+R still loads the page. **Overview**, **Previous sign** and **Next sign** do the same by mouse or finger.
 - **Letters.** The sizes are shares of the screen height, so that they do not depend on the projector. A capital letter is about 72% of
   the letter size. The buttons and the overview are for the instructor and are smaller.
 
@@ -591,8 +594,8 @@ a phone. It makes no sound, stores nothing, starts nothing on a phone and sends 
 
 - **Fit.** Nothing scrolls at these sizes and on a phone held sideways. Upright, the steps under the code can need a scroll.
 - **Load.** The page shows its signs only when every script is there and of the same release; else it says that it did not load completely.
-- **Offline.** The worker does not keep this page. It comes from the network, also on a computer that has the worker. Once open, it
-  needs no connection. A phone that has the trainer loads nothing more because of it.
+- **Offline.** The worker does not keep this page. It comes from the network, also on a computer that has the worker. Once open, the
+  signs need no connection. A reload and the student card need one; the overview and the class guide say so. A phone that has the trainer loads nothing more because of it.
 
 ## 12. Student card
 

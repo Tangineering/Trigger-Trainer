@@ -1,7 +1,9 @@
-// The QR code of the page for instructors (js/qr.js), read by a decoder that knows nothing of it: jsQR, a package for the tests only.
+// The QR code of the page for instructors (js/qr.js), read by a decoder that knows nothing of it: jsQR, a package for the tests only. jsQR
+// repairs faults, so ../lib/qr-strict.js also checks every module against the standard.
 // tests/browser/instructor.test.js reads the code from the pixels of the page.
 const jsQR = require('jsqr');
 const { test, check } = require('../lib/test.js');
+const strict = require('../lib/qr-strict.js');
 require('../../js/qr.js');
 const { qr, qrSvg } = globalThis.TT;
 
@@ -45,6 +47,16 @@ test('every mask', () => {
   const wrong = [], used = new Set();
   for (let n = 5; n < 190; n += 6) { const t = text(n), all = MASKS.map(k => cost(qr(t, k).rows)), c = qr(t); used.add(c.mask); if (all[c.mask] !== Math.min(...all) || c.cost !== all[c.mask]) wrong.push([n, c.mask, c.cost, all]); }
   check('the code has the mask with the lowest penalty', wrong.length === 0 && used.size > 4, [wrong, [...used]]);
+});
+
+test('every module', () => {                               // a camera would repair these faults, and the reserve against glare and blur would be gone
+  const bad = [];
+  for (let n = 1; n <= 213; n++) { const t = text(n).slice(0, n), c = qr(t), s = strict(c.rows); if (s.faults.length || s.text !== t || s.version !== c.version || s.mask !== c.mask) bad.push([n, s.faults.slice(0, 3)]); }
+  for (const n of [14, 26, 42, 62, 84, 106, 122, 152, 180, 213]) for (const k of MASKS) { const t = text(n).slice(0, n), s = strict(qr(t, k).rows); if (s.faults.length || s.text !== t || s.mask !== k) bad.push([n, k, s.faults.slice(0, 3)]); }
+  check('1 to 213 bytes, and every mask in every version: the code is the one of the standard', bad.length === 0, bad);
+  const missed = [];                                       // the check itself: it must find each module that is wrong
+  for (const n of [47, 110, 213]) { const { rows } = qr(text(n).slice(0, n)); rows.forEach((r, y) => r.forEach((dark, x) => { r[x] = !dark; if (!strict(rows).faults.length) missed.push([n, x, y]); r[x] = dark; })); }
+  check('one wrong module anywhere is found, in versions 4, 7 and 10', missed.length === 0, missed);
 });
 
 test('damage', () => {                                    // level M repairs about 15% of the codewords

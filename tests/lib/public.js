@@ -7,14 +7,26 @@ const PUBLIC = 'https://tangineering.github.io/Trigger-Trainer/';
 /** Opens the page at an address of the internet; the answers come from the folder of the site, and nothing leaves the computer. */
 async function openAt(p, address, view = '') {
   const dir = new URL('./', address);
-  p.asked = [];
+  if (!p.asked) {                                        // every request of the browser is noted; one to a place that no test has opened is stopped
+    p.asked = []; p.places = new Set([new URL(p.base).origin]);
+    p.ctx.on('request', r => { if (/^https?:/.test(r.url())) p.asked.push(r.url()); }); p.page.on('websocket', w => p.asked.push(w.url()));
+    await p.ctx.route(u => /^https?:$/.test(u.protocol) && !p.places.has(u.origin), r => r.abort());
+  }
+  p.places.add(dir.origin); p.asked.length = 0;
   await p.ctx.route(u => u.origin === dir.origin, async route => {
-    const u = new URL(route.request().url()), f = path.join(ROOT, u.pathname.slice(dir.pathname.length) || 'index.html'); p.asked.push(u.href);
+    const u = new URL(route.request().url()), f = path.join(ROOT, u.pathname.slice(dir.pathname.length) || 'index.html');
     if (!u.pathname.startsWith(dir.pathname) || !fs.existsSync(f)) return route.fulfill({ status: 404 });
     return route.fulfill({ path: f });
   });
   await p.page.goto(address + (view && '#' + view));
 }
+/** The requests since openAt() that went to another origin than the public address: none may (hard constraint 3 in CLAUDE.md). */
+const foreign = p => p.asked.filter(u => new URL(u).origin !== new URL(PUBLIC).origin);
+/** What the page has stored: cookies, storage, databases, caches and workers. */
+const kept = async p => [...(await p.ctx.cookies()).map(c => 'cookie ' + c.name), ...await p.page.evaluate(async () => [
+  ...document.cookie ? ['document.cookie'] : [], ...Object.keys(localStorage).map(k => 'localStorage ' + k), ...Object.keys(sessionStorage).map(k => 'sessionStorage ' + k),
+  ...(await indexedDB.databases()).map(d => 'database ' + d.name), ...(await caches.keys()).map(k => 'cache ' + k),
+  ...(await navigator.serviceWorker?.getRegistrations?.() || []).map(() => 'worker')])];
 const view = p => p.page.$eval(at.instructor.app, e => e.dataset.view);
 /** true when the view of instructor.html is `name`, or becomes it within a second. It polls from Node: the clock of the page can be simulated. */
 const becomes = async (p, name) => { for (let i = 0; i < 100; i++) { if (await view(p) === name) return true; await p.page.waitForTimeout(10); } return false; };
@@ -32,4 +44,4 @@ async function scan(p, qr, style = '') {
   await p.page.$eval(qr, e => { e.style.cssText = ''; });
   return got && got.data;
 }
-module.exports = { PUBLIC, openAt, view, becomes, scan };
+module.exports = { PUBLIC, openAt, foreign, kept, view, becomes, scan };

@@ -112,6 +112,8 @@ state to `test-results/`.
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
 | `trainer-tour.js` | The way to each picture of the trainer, for `trainer-layout.test.js` and the screenshots |
 | `words.js` | The words of the text under the muzzle |
+| `public.js` | The pages for instructors at the public address, their requests and stored data, and the QR code as a camera reads it |
+| `qr-strict.js` | The strict check of a QR code |
 | `observer.js` | Notes the frame in which each event was first shown |
 | `rig.js` | The engine in Node with the actions of `finger.js` |
 | `site.js` | The site under another release number, and the site at a git tag or commit, in temporary folders |
@@ -152,8 +154,11 @@ state to `test-results/`.
   (`docs/PHONE_CHECK.md`). Its offline mode fails on Linux, so in WebKit the test server cuts each connection instead.
   Chromium uses the offline mode.
 - **Page for instructors.** `instructor.test.js` opens `instructor.html` at the public address; the answers come from the folder of the site,
-  and nothing leaves the computer. It decodes the QR code from the pixels of the screen: also small, turned, blurred, seen from the side and pale.
+  and nothing leaves the computer. `openAt()` notes every request of the browser and stops those to another origin, so `foreign(p)` and
+  `kept(p)` show whether the page sends or stores something. It decodes the QR code from the pixels of the screen: also small, turned, blurred, seen from the side and pale.
   The decoder is `jsqr` (exact version in `devDependencies`), which is used in the tests only. It does not replace a scan with a real phone.
+- **QR code.** A decoder repairs a damaged code, so a readable code can still be a wrong one. `tests/lib/qr-strict.js` therefore checks
+  every module against the standard: patterns, format, version, filling and error correction. `tests/site/qr.test.js` uses both.
 - **Student card.** `card.test.js` prints the card with `page.pdf()` on A4 and on US Letter, in color and in gray, with each font and with
   letters 8% larger, and counts the pages. `WQ_SCREENSHOTS` also writes pictures of the paper layout.
 - **Names in the documents.** `names.test.js` goes through the screens and collects their words. Every bold text and every name in capitals

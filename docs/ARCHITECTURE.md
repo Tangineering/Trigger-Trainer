@@ -220,7 +220,7 @@ a sign has the words, the icon and the color of the same command on the phone. T
 - The rules for the scripts of the page (closures, `TT`, nothing at load) apply here too. The last script of `instructor.html` checks
   `TDT_LOADED` and calls `TT.showInstructorPage()`.
 - To add a sign for a drill, add an entry to `SIGNS`: who trains at one time, five rows of a command key and a note, and the sentence at
-  the bottom. `tests/browser/instructor.test.js` checks the words and the sizes.
+  the bottom. Add its commands in their order to `ORDER` in `tests/browser/instructor.test.js`, which checks the words and the sizes.
 - "Page for instructors" in `docs/spec/page.md` describes the behavior.
 
 **The student card** is `card.html`. Its text is in the HTML file. `js/card.js` adds the QR code, the address, the commands and the picture
