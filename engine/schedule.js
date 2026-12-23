@@ -16,7 +16,7 @@
     };
   }
 
-  // REPLAY ONLY (D-165). The page has no class code any more and never starts a shared run. This schedule, joinSlot,
+  // REPLAY ONLY (D-165). The page has no class code any more and never starts a shared run. This schedule, setSlot,
   // syncWall, an 'r' row with a fifth value and the 'w' row stay so that recordings of such a run replay exactly.
   // Shared Low Ready (D-135, D-136): a run started with a wall time (a class code) takes its start beeps from a
   // schedule that is a pure function of the wall clock (ms) and the seed, so every phone with the same code beeps at

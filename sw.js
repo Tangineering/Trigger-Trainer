@@ -22,7 +22,7 @@ const FILES = {
   'engine/geometry.js': '3cf29acf44b1d062',
   'engine/grading.js': 'f1735bb92c8cebf7',
   'engine/recording.js': '08a42f6fd9000210',
-  'engine/schedule.js': '8e48bc18fbac7e92',
+  'engine/schedule.js': 'b866940cd0c2314b',
   'engine/settings.js': 'aa26608727bb64f1',
   'engine/view.js': 'b61ade8d1f7d946e',
   'icon-180.png': 'fe126dc2a26b5de9',

@@ -1,4 +1,4 @@
-// What the working copy of engine.js may do differently from the frozen engine (tests/fixtures/engine-frozen.js).
+// What the working copy of the engine may do differently from the frozen engine (tests/fixtures/engine-frozen.js).
 // tests/differential.js fails on every difference that is not stated here, and on every statement that no longer applies.
 //
 // One entry in `changes` for each decided change:
