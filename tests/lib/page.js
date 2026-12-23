@@ -14,7 +14,7 @@ const WALL = Date.UTC(2026, 0, 5, 10, 0, 0);
 let browser = null, server = null;
 
 class PageBase {
-  constructor(page, ctx, opts) { Object.assign(this, { page, ctx, opts, errors: [], fingers: new Set() }); }
+  constructor(page, ctx, opts) { Object.assign(this, { page, ctx, opts, errors: [], lost: [], fingers: new Set() }); }
 
   static async open(opts = {}) {
     const own = opts.site ? await serve(0, opts.site()) : null, srv = own || (server = server || await serve());
@@ -33,6 +33,8 @@ class PageBase {
     const p = new Page(await ctx.newPage(), ctx, opts);
     p.base = srv.base; p.server = srv; p.own = own; p.site = srv.site;
     p.page.on('pageerror', e => p.errors.push(e.message));
+    // Not an error by itself: some tests drop requests on purpose. saveFailure() shows them, because a file that does not arrive leaves Start off.
+    p.page.on('requestfailed', r => p.lost.push(`${r.url()} ${(r.failure() || {}).errorText}`));
     await p.page.goto(srv.base);
     const wrong = await p.page.evaluate(() => __fonts.right()); if (wrong) p.errors.push(wrong);
     return p;
@@ -60,7 +62,6 @@ class PageBase {
   live(rep, ms = 6000) { return this.until((s, rep) => !!s.drill && s.drill.phase === 'live' && (!rep || s.drill.rep === rep), ms, rep); }
   useFont(name, wide = false) { return this.page.evaluate(a => __fonts.use(...a), [name, wide]); }     // fonts.js
   sensor(kind) { return this.page.evaluate(kind => __sim.set({ kind }), kind); }          // 'ok', 'null' or 'none' (sim.js)
-  spin(rate) { return this.page.evaluate(alpha => __sim.set({ alpha }), rate); }          // keeps turning until spin(0)
 
   /* ---- fingers ---- */
   async touch(type, pts) {
@@ -193,12 +194,14 @@ class PageBase {
 }
 const Page = finger(PageBase);
 
-// What the page looked like when a check failed: test-results/<file>-<test>.png and .json (CI keeps them).
+// What the page looked like when a check failed: test-results/<file>-<test>.png and .json (CI keeps them). There is no state on a page
+// that did not start, on instructor.html and on card.html.
 async function saveFailure(p, title) {
   const dir = path.join(ROOT, 'test-results'), name = (path.basename(process.argv[1], '.test.js') + '-' + title).replace(/[^\w-]+/g, '_').slice(0, 80);
+  if (p.lost.length) console.log('      requests that failed:', p.lost.join(', '));
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ state: await p.st(), errors: p.errors }, null, 1));
+    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ state: await p.st().catch(() => null), errors: p.errors, lost: p.lost }, null, 1));
     await p.page.screenshot({ path: path.join(dir, name + '.png'), timeout: 5000 });
   } catch (e) { console.log('      no picture of the failure:', e.message.split('\n')[0]); }
 }

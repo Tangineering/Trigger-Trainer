@@ -46,7 +46,7 @@ function run(f) {
       passed += pass; if (why) failed.push(`${f.name}: ${why}`);
       if (pass || why) console.log(`${why ? 'FAILED' : 'ok    '}  ${f.name.padEnd(38)} ${String(pass).padStart(4)} passed${why ? ', ' + why : ''}  ${seconds(Date.now() - start)}`);
       if (verbose || (why && !fail)) console.log(out.trimEnd());
-      else if (why) { const lines = out.split('\n'); lines.forEach((l, i) => { if (/^\s*FAIL\b/.test(l)) { console.log('  ' + l); if (/^\s+state:/.test(lines[i + 1] || '')) console.log('  ' + lines[i + 1]); } }); }
+      else if (why) { const lines = out.split('\n'); lines.forEach((l, i) => { if (/^\s*FAIL\b/.test(l)) { console.log('  ' + l); if (/^\s+state:/.test(lines[i + 1] || '')) console.log('  ' + lines[i + 1]); } else if (/^ {6}(requests that failed|no picture)/.test(l)) console.log('  ' + l); }); }
       done();
     });
   });
