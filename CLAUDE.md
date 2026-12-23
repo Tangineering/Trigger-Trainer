@@ -19,7 +19,7 @@ behavior are in `docs/spec/`, and the structure of the code is in `docs/ARCHITEC
 | Change a screen, a sound, storage, the recorder or offline use | `docs/spec/page.md` |
 | Change or run a test, or judge a recording | `docs/spec/tests.md`, `docs/RECORDINGS.md` |
 | Understand the engine calls, events and state | `docs/ARCHITECTURE.md` |
-| Change text for students or instructors | `docs/CLASS_USE.md` |
+| Change text for students or instructors | `docs/CLASS_USE.md`, `card.html`; bold means a checked screen name |
 | Release or deploy | `docs/RELEASE.md`, `CHANGELOG.md` |
 | Find out why something is the way it is | `docs/DECISIONS.md`, then `docs/WORK_COMPLETED.md` |
 
@@ -144,6 +144,7 @@ python scripts/wq.py check             # queue invariants; also: next, claim, un
 
 ```
 index.html, css/, js/     the page; js/screens/ has one file for each screen
+instructor.html, card.html    signs for the projector; student card to print (not in the offline set, D-185, D-186)
 engine/, engine.js        the engine; engine.js holds VERSION and the public object TDT
 sw.js                     offline cache (service worker)
 manifest.webmanifest, icon.svg, icon-*.png    home-screen install
@@ -158,7 +159,7 @@ docs/spec/                current behavior, by subject
 docs/ARCHITECTURE.md      structure of the code, engine contract, adding a drill
 docs/RECORDINGS.md        how to record a drill; the file format
 docs/RELEASE.md           how to release and how to return to an earlier release
-docs/CLASS_USE.md         how to run the trainer in a class
+docs/CLASS_USE.md         guide for the instructor
 docs/PLAN_2026-12-22.md   the accepted restructure plan; docs/review-2026-12-22/ holds its evidence
 docs/PROPOSAL_2026-10-20.md, docs/axis-estimate-2026-10-20.txt    rationale and output of the axis-order work
 docs/mockups/, docs/screenshots/    design mockups; screenshots for each item and for the README
