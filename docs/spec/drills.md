@@ -163,7 +163,8 @@ move cue. It then marks the next rep or position, without a second count into th
 - `total` is the time from the first beep to the last shot. In Low Ready it runs to the end of the run.
 - `avgReaction` and `bestReaction` cover the reps without an alarm. They are `null` when no such rep exists.
 - A shot entry is `{grade, dev, unsafe}`. `dev` is `null` for a shot that was not measured.
-- A Low Ready rep is `{rep, beepT, reaction, split, shots, early, alarms, withAlarm}`.
+- A Low Ready rep is `{rep, beepT, reaction, split, shots, early, alarms, withAlarm}`. `split` is the time between the first
+  two shots. It would be `null` in a rep of one shot, which no present drill has.
 - A Box Drill position is `{rep, startT, beepT, time, splits, shots, early, alarms, withAlarm}`. `startT` is the beep
   or the previous cue. `time` runs from `startT` to the first shot, so it contains the walk and the settling. `beepT`
   is `null` after position 1.
@@ -202,7 +203,8 @@ and **Again** all call it. `leaveToStart()` serves **Change drill** and **New se
 | `drillCancel` | none |
 
 **Drill line.** `#drillLine` under the status pill shows the step. `drillLineText(status)` takes the texts from
-`DRILL_LINE` (D-106, D-108, D-112 k). The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
+`DRILL_LINE` (D-106, D-108, D-112 k). A step without a text of its own takes the general text
+under `other`. The line is empty in Freestyle, and it reads "Cancelled · finger on the frame to restart" after a cancel.
 
 | Drill | Texts in order |
 |---|---|

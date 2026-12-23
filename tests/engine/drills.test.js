@@ -1,6 +1,8 @@
 // The rules of the timed drills (docs/spec/drills.md) on the engine alone: beeps, delays, cues, cancels, alarm counts and
 // the Transitions window. tests/replay.js checks the same rules on the recordings; the page tests check what the student sees.
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const { test, check } = require('../lib/test.js');
+const { ROOT } = require('../lib/server.js');
 const { Rig, TDT } = require('../lib/rig.js');
 const { STEP_MS } = require('../lib/geometry.js');
 
@@ -134,6 +136,33 @@ test('Box Drill', async () => {
   check('the total ends at the last shot, not at the finger\'s return', Math.abs(res.total - (shots[shots.length - 1].t - lastT(r, 'drillBeep'))) < 0.01 && res.shots === undefined, res);
   const c = drill('box'); await c.onFrame(); live(c); await c.presses(2); await c.onFrame(); await c.press(); await c.onFrame(); c.pause(true); s = c.st();
   check('a pause mid-run cancels: standby, rep 0, no positions done, no result (D-107)', s.drill.phase === 'standby' && s.drill.rep === 0 && s.drill.repsDone === 0 && s.drill.curShots === 0 && s.drill.result === null && s.drillRuns === 0, s.drill);
+});
+
+// What docs/ARCHITECTURE.md promises for a new entry in DRILL_DEFS: the engine files with these entries added, in a context of their own.
+function withDrills(entries) {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), own = vm.createContext({}), head = 'const DRILL_DEFS = Object.freeze({';
+  for (const [, f] of html.matchAll(/<script src="(engine[^"?]*)/g)) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(head, () => head + entries), own, { filename: f });
+  return own.TDT;
+}
+const newDrill = async (T, id) => {
+  const r = new Rig(); r.engine = T.createEngine(r.S, { onEvent: e => r.events.push(e) });
+  r.engine.setPaused(false, r.t); r.startDrill(id, 1); await r.onFrame(); live(r); return r;
+};
+test('new entries', async () => {
+  const T = withDrills(`singleTest: { delayMs: [1000, 2000], reps: 3, shotsPerRep: 1, cueHoldMs: 750, cue: 'lowready', next: 'standby', ready: true },
+    walkTest: { delayMs: [1000, 2000], reps: 3, shotsPerRep: 1, cueHoldMs: 0, cue: 'move', next: 'live', ready: true },
+    threesTest: { delayMs: [1000, 2000], shots: 9, pairShots: 3, ready: true },`);
+  check('the entries are there', Object.keys(T.DRILL_DEFS).join() === ['singleTest', 'walkTest', 'threesTest', ...Object.keys(TDT.DRILL_DEFS)].join());
+  for (const [id, beeps] of [['singleTest', 3], ['walkTest', 1]]) {
+    const r = await newDrill(T, id);
+    for (let rep = 1; rep <= 3; rep++) { live(r, rep); await r.press(); await r.onFrame(); r.wait(900); }
+    const res = r.st().drill.result;
+    check(`${id}: one shot in each rep runs to its end`, !!res && res.reps.length === 3 && res.reps.every(x => x.shots.length === 1) && r.types(/drillBeep/).length === beeps && r.types(/drillCue/).length === 2, res);
+    if (id === 'singleTest') check('... with a reaction and no split', res.reps.every(x => x.reaction > 0 && x.split === null) && res.avgReaction > 0, res);
+  }
+  const r = await newDrill(T, 'threesTest'); await r.presses(9); await r.onFrame();
+  const res = r.st().drill.result, s = res.splits;
+  check('pairShots 3: six splits inside a group and two between the groups', JSON.stringify([res.pairSplits, res.transitions]) === JSON.stringify([[s[0], s[1], s[3], s[4], s[6], s[7]], [s[2], s[5]]]), res);
 });
 
 test('Transitions window', async () => {                  // D-111, D-112: from the first shot to the tenth, a finger on the trigger may move

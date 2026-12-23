@@ -8,7 +8,7 @@ same time. No file depends on another file.
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills; the shared run of Low Ready (replay only) |
 | `node` | `tests/differential.js` | Node | The outputs of the engine against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion; `view()` and `status()` for each command of the redesign |
-| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page and of the engine give each other every name that they use. The page and Node load the same engine files, and no engine file can reach a clock, `window` or the DOM |
+| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page and of the engine give each other every name that they use. Every drill has a text for every step. The page and Node load the same engine files, and no engine file can reach a clock, `window` or the DOM |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
 | `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works. The way from one release to the next |
@@ -80,7 +80,7 @@ To change the output of the engine:
 `tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
 comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
 minutes and is not part of `npm test`. The faults are text replacements, so adapt those that it reports as STALE after a
-renewal of the frozen engine.
+renewal of the frozen engine. Seven faults are stated in two spellings (`either`), for the engine before and after its split.
 
 ## 3. Test hooks in the page
 

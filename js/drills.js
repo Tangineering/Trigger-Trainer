@@ -62,11 +62,12 @@ function transitionsRows(r) {
   ];
 }
 // The words of the status line for each step that needs its own; d = status() of the engine, whose steps are explained in
-// engine/drills.js. A step without an entry for its drill takes the text under `other`.
+// engine/drills.js. A step without an entry for its drill takes the text under `other`, which has one for every step.
 const DRILL_LINE = {
-  other: {                                        // Bill
+  other: {                                        // Bill; `move` and `target` are for a new drill, no present one takes them
     place: (d, name) => `${name} · finger on the frame, wait for the beep`, wait: (d, name) => `${name} · finger on the frame, wait for the beep`,
-    go: () => 'Go', again: d => `Shot ${d.shots} of ${d.need}`, frame: () => 'Finger back on the frame', keep: () => 'Hold…', done: () => 'Done',
+    go: () => 'Go', move: () => 'Move to the next spot', target: () => 'Next target',
+    again: d => `Shot ${d.shots} of ${d.need}`, frame: () => 'Finger back on the frame', keep: () => 'Hold…', done: () => 'Done',
   },
   lowready: {                                     // D-96
     place: d => `Rep 1 of ${d.reps} · finger on the frame`, wait: d => `Rep ${d.rep} of ${d.reps} · wait for the beep`,

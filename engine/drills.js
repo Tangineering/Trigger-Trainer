@@ -12,8 +12,9 @@
   // the next position is live at once, no beep). In Box data a "rep" is a shooting position.
   // `shareable` (Low Ready): replay only (D-165); with a wall time at startDrill the run is a shared run (schedule.js).
   // Single-string drills (a def with `shots`, Bill and Transitions): one beep, `shots` shots, timer stopped at the last.
-  // `pairShots` (Transitions, D-112 j) adds pair splits and transitions to the result; `onTriggerFree` (Transitions,
-  // D-111, D-112 d) suspends the move alarm while the finger is on the trigger from the first shot to the last.
+  // `pairShots` (Transitions, D-112 j), the shots at each target, adds pair splits and transitions to the result;
+  // `onTriggerFree` (Transitions, D-111, D-112 d) suspends the move alarm while the finger is on the trigger from the first
+  // shot to the last.
   const DRILL_DEFS = Object.freeze({
     bill:     Object.freeze({ delayMs: Object.freeze([1000, 4000]), shots: 6, ready: true }),
     transitions: Object.freeze({ delayMs: Object.freeze([2000, 5000]), shots: 10, pairShots: 2, onTriggerFree: true,
@@ -53,8 +54,9 @@
           shots: d.shots.map(shotOf), early: d.early, alarms: 0, withAlarm: false, endT: null,
         };
         if (def.pairShots) {                              // Transitions (D-112 j): within a pair vs between pairs
-          const transitions = splits.filter((_, i) => i % 2 === 1);
-          d.result.pairSplits = splits.filter((_, i) => i % 2 === 0);
+          const between = i => (i + 1) % def.pairShots === 0;
+          const transitions = splits.filter((_, i) => between(i));
+          d.result.pairSplits = splits.filter((_, i) => !between(i));
           d.result.transitions = transitions;
           d.result.avgTransition = transitions.length ? r4(transitions.reduce((a, b) => a + b, 0) / transitions.length) : null;
         }
@@ -85,7 +87,7 @@
     function repResult(d, def) {
       const c = d.cur, s = c.shots, shots = s.map(shotOf), counts = { early: c.early, alarms: c.alarms, withAlarm: c.alarms > 0 };
       if (def.next === 'live') return { rep: c.rep, startT: c.startT, beepT: c.beepT, time: r4(s[0].t - c.startT), splits: splitsOf(s), shots, ...counts };
-      const rr = { rep: c.rep, beepT: c.beepT, reaction: r4(s[0].t - c.beepT), split: r4(s[1].t - s[0].t), shots, ...counts };
+      const rr = { rep: c.rep, beepT: c.beepT, reaction: r4(s[0].t - c.beepT), split: s.length > 1 ? r4(s[1].t - s[0].t) : null, shots, ...counts };
       if (d.shared) { rr.shared = true; rr.slot = c.slot; }
       return rr;
     }

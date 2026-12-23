@@ -215,14 +215,16 @@ recordings. Sensor and touch changes still need a real iPhone and a real Android
 
 ## Adding a drill
 
-A drill touches the engine and the page:
+A drill touches the engine, the page and the tests:
 
 1. **`engine/drills.js`.** Add an entry to `DRILL_DEFS`. The start-beep delay range is `delayMs`. An entry with `shots` is a
    single timed string (`timedString`, like Bill and Transitions). An entry with `reps`, `shotsPerRep`, `cueHoldMs`, `cue`
    and `next` is a per-rep drill (`repetitions`, like Low Ready and Box). Many drills need nothing more in the engine.
+   - `shotsPerRep: 1` is possible. The `split` of such a rep is `null`. `pairShots` is the number of shots at each target.
    - A new kind of behavior goes into the family that it belongs to, guarded by a field of the entry, so that every existing
      recording replays unchanged. A drill that fits neither family is a third family: an object with the functions `begin`,
-     `shot`, `finishing`, `free` and `step`. The comment above `timedString` describes them.
+     `shot`, `finishing`, `free` and `step`. The comment above `timedString` describes them. `family()` in `createDrills()`
+     selects the family by the field `reps`, so extend that selection too.
    - `step` returns what the student must do now. Use the existing steps where they fit, because the page has words for them.
    - A drill never changes the alarm rules in `core.js`. It can only suspend the movement alarm through `free`, while the
      finger is on the trigger.
@@ -230,9 +232,15 @@ A drill touches the engine and the page:
 2. **The page.** In `js/drills.js`, add the picker entry to `DRILL_MODES`, the status line texts to `DRILL_LINE` and a
    function for the results rows (like `lowReadyRows`, `boxRows` and `transitionsRows`), and call it in `showDrillResult()`
    (`js/screens/results.js`). Add the diagram to `DRILL_SVG` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
-   and a recorder label to `DRILLS` (`js/recorder.js`).
+   and a recorder label to `DRILLS` (`js/recorder.js`). A step without a text in `DRILL_LINE` takes the general one under
+   `other`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
    `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, its steps in `tests/engine/view.test.js`,
-   a page test in `tests/browser/`, and real phone recordings once it runs on a phone.
+   a page test in `tests/browser/`, and real phone recordings once it runs on a phone. The number of drills in
+   `tests/browser/picker.test.js` changes.
+4. **Version and stamp.** The comparison with the frozen engine includes `DRILL_DEFS`. A new entry therefore needs a new
+   `VERSION`, a changelog line and the statement `exports.DRILL_DEFS.<id>` in `tests/differential-intended.js` ("Comparison
+   with the frozen engine" in `docs/spec/tests.md`), although present recordings replay to the same events. Then run
+   `npm run stamp`.
 
 A new drill is a scope change: it needs a decision from Ricky in `docs/DECISIONS.md` first.
