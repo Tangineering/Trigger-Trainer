@@ -127,7 +127,8 @@ state to `test-results/`.
   `{ fullscreen: true }` keeps it.
 - **WebKit.** Playwright's WebKit is not Safari on an iPhone. It has no multi-touch input, its motion events are
   imitated, and on Windows it has no Web Audio. Touch, sound and sensors in Safari need the phone check
-  (`docs/PHONE_CHECK.md`).
+  (`docs/PHONE_CHECK.md`). Its offline mode fails on Linux, so in WebKit the test server cuts each connection instead.
+  Chromium uses the offline mode.
 - **Class code.** All page checks of the class code are in `tests/browser/class-code.test.js`.
 - **Screenshots.** The tests write screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.
