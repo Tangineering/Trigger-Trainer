@@ -35,6 +35,96 @@ manual checks). Say "not verified" plainly where that is the truth.
 
 ## Entries
 
+### WQ-077 Results Screens — Lead with one verdict and one tip
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 5
+- **Commits / PR:** 4435af5, c13c0ba, 1ddcc33; with 905ffaf, aa45e83 and 8536987 for the slid finger of WQ-073 (on `main`, not on `release`)
+
+**What was done.** Pure functions in `js/verdict.js` give one verdict, one tip and a mark for each shot, rep, spot or pair. An alarm comes before accuracy, and accuracy before speed. Each kind of alarm has its tip. The figures are on the new screen Details. A guard of 500 ms ignores the second tap of a double tap on a screen that has just opened. A reviewer compared 17,600 runs with an independent calculation; the faults in the tips that this showed are corrected.
+
+**Why.** Review U-21; includes WQ-057 (D-144).
+
+**Deviations.** End session of the design is left out. With an alarm the time is on Details only. Details: D-179, D-183, D-184.
+
+**Verification.** `npm test` on 8536987: 3078 checks in 38 files passed, three times in a row by the fix agent and once more before the merge. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-179 Results Details, D-183 Double Tap Guard and D-184 Alarm Tips.
+
+---
+
+### WQ-078 Next Student — Hand the phone over in 3 taps
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 5
+- **Commits / PR:** ce09b50, c13c0ba (on `main`, not on `release`)
+
+**What was done.** Next student asks for the hand, clears the last student and starts the same drill: Pause, Next student, hand. At volume 0 the page offers the sound. The last recording stays.
+
+**Why.** Review U-06, U-17.
+
+**Deviations.** Next student no longer leads to the start screen, so About and the button for a new version need a reload during a session. Details: D-180.
+
+**Verification.** `npm test` on 8536987: 3078 checks in 38 files passed, three times in a row by the fix agent and once more before the merge. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-180 (handover details).
+
+---
+
+### WQ-079 Settings Split — Show four student settings and move the rest to Advanced
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 5
+- **Commits / PR:** 1509b4e, c13c0ba (on `main`, not on `release`)
+
+**What was done.** Settings shows the hand, the volume, the sensitivity and the screen flash. The new screen Advanced holds everything else in eight panels, with the recorder. Settings stored by release 0.18.1 load unchanged.
+
+**Why.** Review U-15.
+
+**Deviations.** Restore defaults asks in a panel in place of a second tap. The version line moved to Sensors. Details: D-181.
+
+**Verification.** `npm test` on 8536987: 3078 checks in 38 files passed, three times in a row by the fix agent and once more before the merge. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-181 (settings details).
+
+---
+
+### WQ-080 Tutorial Update — Correct the hold and teach Pause
+
+- **Closed:** 2026-12-23 · **Outcome:** done-with-deviations
+- **Executed by:** implementer on Opus 5.6, three reviewers and a fix agent on Opus 5.6 · **Round:** restructure Round 5
+- **Commits / PR:** f4e0a4b, c13c0ba (on `main`, not on `release`)
+
+**What was done.** How it works has new pictures in the style of the trainer, mirrored for the left hand, with the command words of `js/command.js`. Step 1 says that the screen faces the trigger finger. Step 7 teaches Pause. Step 6 also has a text for a switched-off 180 alarm.
+
+**Why.** Review U-11, U-22; D-140, D-143, D-150.
+
+**Deviations.** The pictures carry the command words, which the design images do not. Details: D-182.
+
+**Verification.** `npm test` on 8536987: 3078 checks in 38 files passed, three times in a row by the fix agent and once more before the merge. No recording changes outcome. Not run on a phone; the steps are in `docs/PHONE_CHECK.md`.
+
+**Follow-ups.** The phone half moved to WQ-084 Final Phone Pass. Ricky to confirm D-182 (tutorial details).
+
+---
+
+### WQ-056 How It Works Tutorial — Add a "How it works" visual tutorial opened from the start screen (D-140)
+
+- **Closed:** 2026-12-23 · **Outcome:** superseded-by WQ-080
+- **Executed by:** orchestrator (closed without new work) · **Round:** restructure Round 5
+- **Commits / PR:** see WQ-080 (on `main`, not on `release`)
+
+**What was done.** The tutorial landed on 2026-11-02 with eight steps, pictures and Hold to hear buttons. WQ-080 replaced its pictures, its step 7 and its button names.
+
+**Why.** D-140 (Ricky): new students learn the rules before Start.
+
+**Deviations.** Skip is Done, Back is Previous, and step 7 teaches Pause in place of the drill list.
+
+**Verification.** See WQ-080 Tutorial Update. The phone checks of this item were never run.
+
+**Follow-ups.** The phone checks of sound and Start moved to `docs/PHONE_CHECK.md`, "How it works", which WQ-084 Final Phone Pass runs.
+
+---
+
 ### WQ-073 Trainer Screen — Show one large command and Pause on the trainer
 
 - **Closed:** 2026-12-22 · **Outcome:** done-with-deviations

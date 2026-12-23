@@ -31,7 +31,7 @@ How to use it:
 
 ```yaml
 next_id: WQ-087
-updated: 2026-12-22
+updated: 2026-12-23
 ```
 
 ## Index
@@ -45,14 +45,9 @@ updated: 2026-12-22
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:owner-machine | — | docs |
 | WQ-043 | Offline Service Worker | Offline use: cache the page with a service worker (D-121) | P2 | M | blocked:owner-machine | — | platform |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
-| WQ-056 | How It Works Tutorial | Add a "How it works" visual tutorial opened from the start screen (D-140) | P2 | M | blocked:owner-machine | — | ui |
-| WQ-077 | Results Screens | Lead with one verdict and one tip | P2 | M | queued | — | ui |
-| WQ-078 | Next Student | Hand the phone over in 3 taps | P2 | S | queued | — | ui |
-| WQ-079 | Settings Split | Show four student settings and move the rest to Advanced | P2 | M | queued | — | ui |
-| WQ-080 | Tutorial Update | Correct the hold and teach Pause | P2 | M | queued | — | ui |
 | WQ-082 | Instructor Page | Show the class setup on a projector | P2 | L | queued | — | ui |
-| WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-080, WQ-082 | docs |
-| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 | recordings |
+| WQ-083 | Class Documents | Write the student card and the instructor guide | P2 | M | queued | WQ-082 | docs |
+| WQ-084 | Final Phone Pass | Check the finished app on both phones | P1 | M | blocked:owner-machine | WQ-082, WQ-083 | recordings |
 
 Status values: `queued` · `claimed:<session or round>` · `blocked:<what>` ·
 `blocked:user` (needs a decision only the owner can make — the item says which)
@@ -415,154 +410,6 @@ records it in this item's completion entry.
 
 ---
 
-### WQ-056 How It Works Tutorial — Add a "How it works" visual tutorial opened from the start screen (D-140)
-
-- **Status:** blocked:owner-machine · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-11-02 by tutorial-mockup session (I-34 promoted by Ricky's D-140 after reviewing the mockup) · **Updated:** 2026-11-02 by the orchestration session (round-20261102-1, Opus execution agent): the agent half landed in fd548dc, 62c1870 and 2fd1d12 on `main` — `#howBtn` above the drill button, `#tutorialOv` with the eight mocked steps (inline SVG from the mockup's helpers, animations only without reduced motion, step 4 flash inside the picture and only with Shot flash on), **Hold to hear** through `bindTestSound` `data-sound` (ok / move / shot / 180), step 8 **Start** calls `start()` in the tap, `tutorialOv` in `overlayOpen()`, `__tdt().tutorialOpen` / `tutorialStep`; wording tightened to the page's terms (D-143: step 5 "Clean", picker-order drills on step 7, step 4 text adapts to Shot flash / reduced motion, step 6 reads `S.limit180Deg`); 23 smoke checks, built screenshots in `docs/screenshots/wq-056/built-*.png` (steps 2–5 mid-animation); `npm test` 325 / 581 / 88 PASS, 0 FAIL, engine 0.18.1, recordings identical. Remaining, owner half: iPhone Safari (silent switch on) and Android Chrome: open **How it works**, step through all eight, hold each **Hold to hear** button and hear it at the set volume, **Start** from step 8 starts the trainer with sound; with Reduce Motion on the pictures are still
-- **Depends on:** — · **Blocks:** —
-
-**Context.** New students currently learn the rules from four lines of text on the start screen (`index.html:255`–260)
-and then from the alarm itself. Ricky asked for a visual tutorial reachable from the start screen (I-34). A mockup was
-built and reviewed: `docs/mockups/tutorial/index.html` (open it in a browser; the top frame is clickable, the grid
-below shows every step) with screenshots `docs/screenshots/wq-056/mockup-entry.png` and `mockup-step-1.png` …
-`mockup-step-8.png`. Ricky's verdict (D-140): build it as mocked, minus the step 3 slow-drift note and the start
-screen's "New?" hint; open it only from the button; keep the **Hold to hear** buttons; eight steps is the maximum.
-The mockup already has those changes applied, so it is the visual spec.
-
-**Scope.**
-- `index.html` only (markup, CSS, wiring). The engine is untouched: no `VERSION` bump, no `CHANGELOG.md` section, nothing
-  logged in a recording, every recording replays identically.
-- **Entry.** A **How it works** button on the start screen (`#startOv`, `index.html:246`), placed above `#drillBtn`
-  (`index.html:262`) as in `mockup-entry.png`. No hint text, no badge, no first-run auto-open, nothing stored about
-  having seen the tutorial (D-140 b, c).
-- **Overlay.** A new `#tutorialOv` built on the existing `.ov` overlay pattern (`index.html:127`), `role="dialog"`
-  `aria-modal="true"` labelled by its title, like the five overlays of WQ-044. Header "How it works · n of 8" with
-  **Skip** (on the last step **Close**); body = picture + title + 2–3 lines; footer **Back** / step dots / **Next**
-  (last step: **Start**, which closes the tutorial and calls the same `start()` as `#startBtn`, `index.html:1322`, so
-  the audio unlock and motion permission still happen inside that tap). **Skip** / **Close** return to the start
-  screen. The engine is not running while it is open (it opens only from the start screen).
-- **Steps.** Exactly the eight in the mockup, in that order, with its wording: 1 hold the phone like the side of a
-  pistol; 2 finger flat on the frame = safe; 3 finger off the frame, hold still (no drift sentence, D-140 a); 4 press
-  the trigger straight back; 5 read the shot; 6 Set downrange and the 180 rule; 7 drills; 8 ready. Never more than
-  eight (D-140 e). Wording may be tightened to `docs/CLASS_USE.md`'s terms; the facts must match CLAUDE.md's behavior
-  spec.
-- **Pictures.** Inline SVG (no new files, so `sw.js` needs no change and the tutorial works offline), ported from the
-  mockup's `screen()`, `hold()` and `drillPic()` helpers. Pictures are the right-handed layout. Colours from the page's
-  `:root` tokens. Animations (sway, pull, flash, alarm blink, highlight pulse) only when `reducedMotion()` is false
-  and under `@media (prefers-reduced-motion: reduce) { animation: none }`; every picture must read correctly static.
-  The step 4 flash stays inside the picture (never full-screen) and is left out when Shot flash is off (`shotFlash`,
-  WQ-044) or reduced motion is on.
-- **Hold to hear** (D-140 d) on steps 2 (OK tone, `Snd.ok()`), 3 (move alarm, `Snd.startAlarm('move')` while held,
-  `stopAlarm()` on release), 4 (shot, `Snd.shot()`) and 6 (180 wail, `Snd.startAlarm('180')` while held). Reuse or
-  generalise `bindTestSound` (`index.html:1381`), which already does `Snd.init()` / `resume()` inside the press and
-  handles pointer capture and release; one-shot sounds play on press.
-- **Layout.** No scrolling at 844×390 landscape (picture left, text right, as mocked) and readable in portrait at
-  390×844 (picture above text; the start screen is shown in portrait too). Touch targets at least 44 px.
-- `window.__tdt()` adds `tutorialOpen` and `tutorialStep` (1-based, `null` when closed).
-- Hub files (append-only blocks): `CLAUDE.md` `## WQ-056` block (entry, overlay, steps, sounds, test hooks) and one
-  line in its `index.html` table; `docs/CLASS_USE.md` one line pointing students to **How it works**;
-  `docs/DECISIONS.md` `Claude (proposed)` rows for anything decided beyond this text (numbers from
-  `python scripts/wq.py next`). Screenshots of the built tutorial (each step at 844×390, the entry, one portrait step)
-  go in `docs/screenshots/wq-056/` beside the mockup ones.
-- Out of scope: mirroring the pictures for left-handed students (step 1's text points to Settings → Shooting hand);
-  per-drill tutorials (the picker already has diagrams); any engine or recorder change; auto-opening or "seen" flags
-  (D-140 c). Touches `index.html`: do not run in parallel with another item that edits it (WQ-050).
-
-**Acceptance.**
-- Agent-verifiable, in a new `WQ-056` section of `tests/smoke.js`: the start screen shows **How it works** and no
-  tutorial is open at load, and it never opens after a reload or after Start; clicking it opens `#tutorialOv` at step
-  1; **Next** ×7 reaches step 8 and there are exactly eight steps; **Back** goes back; **Skip** returns to the start
-  screen with the engine untouched; step 8's **Start** closes the tutorial and the trainer starts as from `#startBtn`;
-  holding the step 3 button sets `Snd.alarm.kind === 'move'` and releasing clears it (step 6: `'180'`); no step's text
-  contains "drift"; at 844×390 `#tutorialOv` does not scroll on any step; nothing new in `localStorage`. The WQ-044
-  dialog check covers `tutorialOv` too (add it to the list at `tests/smoke.js:2123`). `npm test` passes; every
-  recording replays to identical events; engine `VERSION` unchanged.
-- Owner-verifiable: on an iPhone (Safari) and an Android phone (Chrome): open **How it works**, step through all eight,
-  hold each **Hold to hear** button and hear the sound at the set volume (on the iPhone with the silent switch on);
-  **Start** from step 8 starts the trainer with sound; with Reduce Motion on, the pictures are still.
-
-**Verification.** The smoke section and `npm test` output; the screenshots in `docs/screenshots/wq-056/`; the owner's
-two phone reports in the completion entry (the item returns `blocked:owner-machine` for that half).
-
----
-
-### WQ-077 Results Screens — Lead with one verdict and one tip
-
-- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-084
-
-**Context.** Review U-21; includes WQ-057 (D-144). Design: images 35 to 37.
-
-**Scope.**
-- Drill results and Finished with a verdict line, one tip, details second, and the same action names. D-45 is stated once.
-- Out of scope: new measurements.
-
-**Acceptance.**
-- No scrolling at the four sizes for each drill. Pure result functions have Node tests.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-078 Next Student — Hand the phone over in 3 taps
-
-- **Status:** queued · **Priority:** P2 · **Size:** S · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-084
-
-**Context.** Review U-06, U-17. Design: image 38.
-
-**Scope.**
-- Choose the hand, clear shots and downrange, keep the drill, start.
-- Out of scope: storage of names.
-
-**Acceptance.**
-- A smoke check for what is cleared and kept.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-079 Settings Split — Show four student settings and move the rest to Advanced
-
-- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-084
-
-**Context.** Review U-15. Design: images 39 and 40.
-
-**Scope.**
-- Student settings and Advanced; no decision numbers in the text; question before Restore defaults; the recorder under Advanced.
-- Out of scope: default values.
-
-**Acceptance.**
-- Every setting remains reachable. Stored settings load unchanged.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
-### WQ-080 Tutorial Update — Correct the hold and teach Pause
-
-- **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** ui · **Env:** browser
-- **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** — · **Blocks:** WQ-083, WQ-084
-
-**Context.** Review U-11, U-22; D-140, D-143, D-150. Design: images 41 to 43.
-
-**Scope.**
-- New pictures in the style of the trainer, mirrored for the left hand; step 1 corrected; step 7 is Stop, restart, change drill. Eight steps.
-- Out of scope: opening by itself.
-
-**Acceptance.**
-- No clipping at 852x340.
-- *Owner-verifiable:* Both phones: pictures and Hold to hear.
-
-**Verification.** `npm test`; report counts, recordings whose outcome changes, and screenshots where the screen changes.
-
----
-
 ### WQ-082 Instructor Page — Show the class setup on a projector
 
 - **Status:** queued · **Priority:** P2 · **Size:** L · **Track:** ui · **Env:** browser
@@ -588,7 +435,7 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** queued · **Priority:** P2 · **Size:** M · **Track:** docs · **Env:** any
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-080, WQ-082 · **Blocks:** WQ-084
+- **Depends on:** WQ-082 · **Blocks:** WQ-084
 
 **Context.** Review R9. Design: image 51.
 
@@ -607,12 +454,12 @@ two phone reports in the completion entry (the item returns `blocked:owner-machi
 
 - **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** recordings · **Env:** owner-machine
 - **Added:** 2026-12-22 by the restructure plan (`docs/PLAN_2026-12-22.md`)
-- **Depends on:** WQ-077, WQ-078, WQ-079, WQ-080, WQ-082, WQ-083 · **Blocks:** —
+- **Depends on:** WQ-082, WQ-083 · **Blocks:** —
 
 **Context.** Plan section 5, Round 7. Takes over the open recordings of WQ-006 and the phone lines of the redesign items.
 
 **Scope.**
-- Follow `docs/PHONE_CHECK.md`. It holds the phone half of WQ-073 to WQ-076 (with WQ-045, WQ-050 and WQ-054). Ask the student with the Pixel 9 (GrapheneOS, Vanadium) whether the steps of the motion page work. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
+- Follow `docs/PHONE_CHECK.md`. It holds the phone half of WQ-073 to WQ-080 (with WQ-045, WQ-050, WQ-054 and WQ-056). Ask the student with the Pixel 9 (GrapheneOS, Vanadium) whether the steps of the motion page work. Record the drill set of D-76 and one recording for each timed drill. Hand the phone to a person who has never seen it.
 - Out of scope: —
 
 **Acceptance.**
