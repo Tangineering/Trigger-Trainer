@@ -111,7 +111,8 @@ everything on it that can change.
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
 The start screen, About, the drill list, the drill pages, Pause, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
-from 667 × 331 to 892 × 360 and at 390 × 700. Their letters are at least 16 px high, and their buttons at least 48 px.
+from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
+their buttons at least 48 px.
 
 **Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
 requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.

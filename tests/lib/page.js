@@ -5,7 +5,7 @@
 // Every test gets a fresh browser context with empty storage and the simulated clock of sim.js, unless it asks for { real: true }.
 // { site: () => ({ root, ... }) } gives it a server of its own (server.js).
 const fs = require('fs'), path = require('path'), playwright = require('playwright');
-const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js'), words = require('./words.js');
+const T = require('./test.js'), sim = require('./sim.js'), observer = require('./observer.js'), finger = require('./finger.js'), words = require('./words.js'), fonts = require('./fonts.js');
 const { serve, ROOT } = require('./server.js');
 const { W, H, STEP_MS } = require('./geometry.js');
 const at = require('./screens.js');
@@ -26,6 +26,7 @@ class PageBase {
       serviceWorkers: opts.serviceWorkers || 'block', ...(opts.userAgent && { userAgent: opts.userAgent }),
       storageState: { cookies: [], origins: [{ origin: srv.base.slice(0, -1), localStorage: Object.entries(storage).map(([name, value]) => ({ name, value })) }] } });
     ctx.setDefaultTimeout(15000);
+    await ctx.addInitScript(fonts.install, fonts.args(opts.font || fonts.fontFor(width), opts.engine));
     if (opts.sim !== false) await ctx.addInitScript(sim, { stepMs: STEP_MS, real: !!opts.real, seed: opts.seed || 1, wall: opts.wall || WALL,
       motion: opts.motion || 'ok', gravity: !!opts.gravity, fullscreen: !!opts.fullscreen });
     if (opts.init) await ctx.addInitScript(opts.init);
@@ -33,6 +34,7 @@ class PageBase {
     p.base = srv.base; p.server = srv; p.own = own; p.site = srv.site;
     p.page.on('pageerror', e => p.errors.push(e.message));
     await p.page.goto(srv.base);
+    const wrong = await p.page.evaluate(() => __fonts.right()); if (wrong) p.errors.push(wrong);
     return p;
   }
   get atScreen() { return at; }
@@ -56,6 +58,7 @@ class PageBase {
   // Wait with the phone still until test(state, arg) holds, at most ms. Returns the state then.
   async until(test, ms, arg) { await this.swing(0, test, arg, Math.ceil(ms / STEP_MS)); return this.st(); }
   live(rep, ms = 6000) { return this.until((s, rep) => !!s.drill && s.drill.phase === 'live' && (!rep || s.drill.rep === rep), ms, rep); }
+  useFont(name, wide = false) { return this.page.evaluate(a => __fonts.use(...a), [name, wide]); }     // fonts.js
   sensor(kind) { return this.page.evaluate(kind => __sim.set({ kind }), kind); }          // 'ok', 'null' or 'none' (sim.js)
   spin(rate) { return this.page.evaluate(alpha => __sim.set({ alpha }), rate); }          // keeps turning until spin(0)
 

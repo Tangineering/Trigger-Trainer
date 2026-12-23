@@ -7,7 +7,8 @@
 .tile button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; border-radius: 12px; }
 .tile button:active { background: var(--steel); }
 .drillOpt { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; padding: 10px 2px 10px 13px; text-align: left; }
-.drillOpt b { display: flex; align-items: center; gap: 7px; font-size: 20px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+.drillOpt b { display: flex; align-items: center; gap: 5px; font-size: 19px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+.drillOpt b .ic { width: 15px; }
 .drillOpt > span { font-size: 16px; line-height: 1.25; color: #dde2e7; }
 .tile .drillHow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; font-size: 16px; font-weight: 600;
                   border-left: 2px solid var(--bg); border-radius: 0 12px 12px 0; }
@@ -24,7 +25,7 @@
 #drillGo { min-height: 84px; line-height: 1.12; white-space: normal; }
 
 @media (max-width: 700px) and (orientation: landscape) {
-  .tile { grid-template-columns: minmax(0, 1fr) 48px; } .drillOpt { padding-left: 9px; } .drillOpt b { font-size: 17px; gap: 5px; } .drillOpt .num { font-size: 16px; }
+  .tile { grid-template-columns: minmax(0, 1fr) 48px; } .drillOpt { padding-left: 7px; } .drillOpt b { font-size: 17px; gap: 3px; } .drillOpt .num { font-size: 16px; }
   #drillPage { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; } #drillSteps { gap: 8px; }
   #drillSteps li { padding: 6px 9px 8px; } #drillSteps .pic { height: 90px; margin: 0 -7px; } #drillSteps h2 { font-size: 16px; }
 }

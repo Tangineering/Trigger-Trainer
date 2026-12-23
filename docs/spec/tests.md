@@ -107,7 +107,8 @@ state to `test-results/`.
 | `page.js` | Actions of a user (`start`, `pause`, `openSettings`, `choose`, `startRecording`) and readers of the page |
 | `finger.js` | Actions of the hand (`onFrame`, `press`, `turn`), shared by the page and the engine tests |
 | `screens.js` | The selector of each control. When the page changes, change the selector here |
-| `audit.js` | The check that a screen of the class `.page` fits, with its buttons, links and sliders: cut-outs, sizes, overlaps, scrolling; and the screen sizes for it |
+| `audit.js` | The check that a screen of the class `.page` fits, with its buttons, links and sliders: cut-outs, sizes, overlaps, scrolling; and the screen sizes for it. The option `plain` is for the other screens, which may scroll |
+| `fonts.js` | The fonts that the tests measure with, and `withFonts`, which repeats a check with each font and with larger letters |
 | `sim.js` | The simulated clock and the motion sensor, inside the page |
 | `trainer-tour.js` | The way to each picture of the trainer, for `trainer-layout.test.js` and the screenshots |
 | `words.js` | The words of the text under the muzzle |
@@ -116,6 +117,17 @@ state to `test-results/`.
 | `site.js` | The site under another release number, and the site at a git tag or commit, in temporary folders |
 | `server.js`, `test.js`, `geometry.js` | The local HTTP server; `test` and `check`; the screen size and the touch points |
 
+- **Fonts.** The page uses the font of the phone (`system-ui`), and each computer has another one. So `fonts.js` lays a font
+  from `node_modules` over the page (D-178). The bytes come with an init script, not over the network, and the served files stay
+  the same. Roboto, the font of Android, is used at 892 px. Inter is used at every other size. The upright size is checked with both.
+- **Inter is a stand-in** for San Francisco, the font of the iPhone, whose licence does not permit this use. Its width was not
+  compared with San Francisco, because no computer of the project has that font. For the sample text at weight 800, Inter is 6% wider than Roboto.
+- **Larger letters.** `audit` and `trainer-layout.test.js` repeat each check with letters 8% larger. A Samsung font, bold text or a
+  San Francisco that is up to 8% wider than Inter then still fits. This check runs in Chromium only.
+- **The font is really in use.** Each page compares the width of a sample with the known width, and the test fails when it differs.
+  `fonts.test.js` also asks the browser for the font of every text on 11 screens, and on every page of
+  **How it works**. Exceptions are the monospace sensor values, the loudspeaker of **How it works**, and the signs `⋮ → ▸ ⚙ ✓ ✋ ♪ ●`,
+  which are not in the font files.
 - **Simulated clock.** The clock stands still until a test moves it, for example with `wait` or `onFrame`. One step is
   16 ms: the due timers, one motion sample, one frame. The result does not depend on the speed of the computer. The
   clock of Playwright (`page.clock`) is not used, because it needs about 0.6 s of real time for each simulated second.
@@ -123,7 +135,9 @@ state to `test-results/`.
   sound or service workers. Web Audio always runs in real time.
 - **Releases.** `release.test.js` serves the files of the tag `v0.18.1`, then the present files from the same address. One
   test starts from a public build of 0.17.0. In a clone without them it fetches the tag and the commit from `origin`. The option `site` gives a test its own server, which can answer
-  with an error, stop answering or cut the connection.
+  with an error, stop answering or cut the connection. A test that
+  reloads the page while a set is being installed must hold one file until the reload is complete. Otherwise the end of the
+  installation can fall into the start of the reload, and Chromium then keeps the old worker (I-36).
 - **Random delays.** `Math.random` has a fixed seed, so the delay before a start beep is the same in each run.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule

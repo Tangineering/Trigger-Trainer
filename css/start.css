@@ -35,7 +35,12 @@
   .left #startOv .bar > div { flex: none; }
   .left #startLinks { right: auto; left: calc(2% + max(18px, env(safe-area-inset-left) - 2vw)); }
 }
-@media (orientation: landscape) and (max-width: 700px) { #home { grid-template-columns: minmax(0, 1fr) 262px; } }
+@media (orientation: landscape) and (max-width: 700px) {   /* room for a second line on the title bar or in the warning */
+  #home { grid-template-columns: minmax(0, 1fr) 262px; }
+  #startOv .bar > div { max-width: calc(100% - 196px); } #startOv:has(#updateNote:not([hidden])) .bar > div { max-width: calc(100% - 266px); }
+  #startLinks { gap: 12px; } #homeSetup, #homeGo { gap: 8px; }
+  .loud { gap: 4px; padding: 6px 12px; } .loud p { font-size: 16px; } .seg button, #homeMore .btn { min-height: 48px; }
+}
 @media (orientation: portrait) {
   #safetyLine span { display: block; }
   #home { display: contents; }                       /* one column: setup, links, drill, Start */

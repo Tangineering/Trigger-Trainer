@@ -52,6 +52,7 @@ button * { pointer-events: none; }
 .chk input[type=checkbox] { width: 20px; height: 20px; }
 select, input[type=text] { font: inherit; font-size: 14px; background: #262a30; color: var(--ink); border: 1px solid var(--line);
                            border-radius: 8px; padding: 6px 8px; -webkit-user-select: text; user-select: text; }
+select { min-width: 0; }                            /* a long choice that is not selected must not make the screen wider */
 input[type=text] { width: 100%; box-sizing: border-box; }
 
 /* --- a screen in the style of the trainer: .ov.page > .fit > .bar (title, buttons at the muzzle) and .body (a grid) ---
