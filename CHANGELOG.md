@@ -87,6 +87,7 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 ### Fixed
 - When the finger leaves the frame during a hard swing, the alarm now sounds also when another finger touches the screen. The
   trainer could show SAFE TO MOVE with no finger on the frame.
+- iPhone: the screen stays on during training also when you take more than 5 seconds to answer the question for motion access.
 - A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
   **Restart**, or start a drill after **Change drill**.
 - A damaged saved setting no longer stops **Start**. That setting goes back to its default, and the others stay.

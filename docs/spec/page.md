@@ -147,8 +147,11 @@ The start screen, About, the drill list, the drill pages, Pause, Next student, S
 from 667 × 331 to 892 × 360 and at 390 × 700, also with letters 8% larger (D-178). Their letters are at least 16 px high, and
 their buttons at least 48 px.
 
-**Start.** `start()` unlocks the audio and requests motion permission inside the tap. It then binds `devicemotion`,
-requests fullscreen, the landscape lock and the wake lock, and starts the selected drill.
+**Start.** `start()` unlocks the audio, requests the wake lock and requests motion permission inside the tap. It then binds
+`devicemotion`, requests fullscreen and the landscape lock, and starts the selected drill.
+
+- WebKit grants the wake lock only within 5 s of a tap, or after an earlier grant on the same page (source of WebKit, read
+  2026-12-23; not checked on a phone). For this reason the request comes before the question of the phone.
 
 - While the question of the phone is open for longer than `ASK_PAGE_MS` (250 ms), the motion page behind it says **Tap Allow**.
   **Back** there cancels the start (`cancelStart()`), and a later answer does nothing.

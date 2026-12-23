@@ -56,7 +56,7 @@ const FILES = {
   'js/screens/summary.js': '02d35fd5ae8e0a3e',
   'js/screens/tutorial-art.js': '98fa1c71003a8ba9',
   'js/screens/tutorial.js': '94151aa411e6b27a',
-  'js/session.js': 'f53fac7ea6c754a9',
+  'js/session.js': '25ad65d696a82ec3',
   'js/settings.js': '8d13cb92ef0cfdd0',
   'js/sound.js': 'cd747c228f9e2aed',
   'js/trainer-view.js': '0b99a6485a5f82e4',
