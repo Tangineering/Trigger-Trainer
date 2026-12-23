@@ -186,9 +186,8 @@ In a drill the panel shows the number of shots. The rep, the pair or the spot st
 
 `buttonFor()` selects the button:
 
-- **Set downrange** while downrange is not set. A tap sets it, and so does a hold of 0.7 s (D-177). The button is amber before the training and
-  quiet during a drill. Low
-  Ready and Transitions do not show it, because they start at low ready (`lowStart`).
+- **Set downrange** while downrange is not set. A tap sets it, and so does a hold of 0.7 s (D-177). The button is
+  amber before the training and quiet during a drill. Low Ready and Transitions do not show it, because they start at low ready (`lowStart`).
 - **Downrange set, Hold to set again** after that (D-151). A hold of 0.7 s (`HOLD_MS`) sets downrange again, and the button
   then reads "Set again". A shorter tap changes nothing and reads "Hold it longer". A press on the keyboard or by a screen
   reader sets it at once.
