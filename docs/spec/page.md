@@ -35,7 +35,7 @@ for each screen. Only `go(name)` shows or hides a screen.
 | `about` | `#aboutOv` | no | the start screen |
 | `picker` | `#drillOv` | no | the screen that opened it |
 | `drill` | `#drillPageOv` | no | the drill list |
-| `tutorial` | `#tutorialOv` | no | as **Skip**: the screen that opened it |
+| `tutorial` | `#tutorialOv` | no | as **Done**: the screen that opened it |
 | `trainer` | `#stage` | yes | opens Pause |
 | `pause` | `#pauseOv` | no | as the green button: **Resume** in Freestyle, **Restart** in a timed drill |
 | `next` | `#nextOv` | no | the screen that opened it; nothing is cleared |
@@ -445,30 +445,35 @@ agent selects words only (D-142). "Motion permission" in `platform.md` gives the
 
 ## 8. How it works
 
-The tutorial (D-140, D-143) opens only from `#howBtn` and from **How it works** on Pause. It never opens by itself, and the page stores nothing about it.
-It has eight steps, which is the maximum:
+How it works (D-140, D-182) opens only from `#howBtn` and from **How it works** on Pause. It never opens by itself, and the page
+stores nothing about it. It has eight steps, which is the maximum:
 
-1. Hold the phone like the side of a pistol.
-2. Finger flat on the frame: safe.
-3. Finger off the frame: hold still.
-4. Press the trigger straight back.
-5. Read the shot.
-6. Set downrange: the 180 rule, with the limit from `S.limit180Deg`.
-7. Drills.
-8. Ready.
+| Step | Picture | Hold to hear |
+|---|---|---|
+| 1. Hold it like a pistol | The hold from the side of the screen and from above. The screen faces the trigger finger, and the muzzle end points at the targets | |
+| 2. Finger on the frame | SAFE TO MOVE | OK tone |
+| 3. Finger off? Hold still | The movement alarm: the finger is on the trigger and the phone moves | Movement alarm |
+| 4. Press straight back | PRESS STRAIGHT BACK, with the dashed line at `S.pullPx` | Shot |
+| 5. Read the shot | The target of a Clean shot and of a Moved shot | |
+| 6. Set downrange | From above: the directions in which the 180 alarm starts, from `S.limit180Deg` | 180 alarm |
+| 7. Stop, restart, change drill | **Pause** on the trainer, and the Pause screen of a timed drill | |
+| 8. Ready | FINGER ON THE FRAME | Movement alarm |
 
-`tutSteps()` builds the steps at each display, and `tutPics()` supplies the pictures. The pictures come from
-`docs/mockups/tutorial/index.html`, show the right-handed layout and take their colors from the `:root` variables. The
-animation classes (`tu-sway`, `tu-pull`, `tu-blink`, `tu-pulse`, `tu-bang`) are present only when `reducedMotion()` is
-false. The flash in step 4 is absent when the shot flash is off.
-
-- The header shows the step number (`#tutOf`) and **Skip**, which reads **Close** on step 8.
-- The footer has **Back** (hidden on step 1), the dots and **Next**. On step 8, **Next** reads **Start**. It calls
-  `start()` in the same tap. During a session it reads **Done** and returns to Pause.
-- `#tutHear` is the **Hold to hear** button for the OK tone, the alarm, the shot and the 180 wail. `stopHearSound()`
-  ends the sound when the step changes or the tutorial closes.
-- In landscape the picture is on the left and the text on the right, with no scrolling at 844 × 390. In portrait the
-  picture is above the text.
+- **Words.** The commands in the pictures and in the text come from `COMMANDS` in `js/command.js`. Each button that the text names is a
+  button of the page. `tests/browser/tutorial.test.js` checks both.
+- **Pictures.** `js/screens/tutorial-art.js` draws them as inline SVG, with `phone()` of `js/drill-art.js` and the zones of the engine.
+  They show the colors of the trainer. The style sheet mirrors them for the left hand, and the letters stay readable. The targets of
+  step 5 are not mirrored. Nothing moves in a picture, and no picture flashes.
+- **Alarm picture.** On the trainer, a drawn red finger lies on the strip during a movement alarm. The picture of step 3 leaves it out,
+  because it could be taken for the finger of the student.
+- `steps()` in `js/screens/tutorial.js` builds the steps at each display. When the 180 alarm is off, step 6 says so.
+- The title bar shows the step number (`#tutOf`) and **Done** (`#tutDone`), which returns to the screen that opened the tutorial.
+- **Previous** (hidden on step 1) and **Next** lie at the muzzle. On step 8, **Next** reads **Start**. It calls `start()` in the same tap.
+  During a session it reads **Done** and returns to Pause. It ignores a tap in the first 500 ms after step 8 appears, so a quick
+  series of taps does not start the training.
+- `#tutHear` is the **Hold to hear** button. `stopHearSound()` ends the sound when the step changes or the tutorial closes. While the
+  volume of the page is 0, the button reads "No sound: the volume is 0".
+- Sideways, the picture lies at the grip and the text at the muzzle. Upright, the picture is above the text. Nothing scrolls.
 
 ## 9. Release number, load check and offline use
 
@@ -527,4 +532,4 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
   the motion page is a polite live region too, and `#startNote` has `role="alert"`. The icons are hidden from a screen reader.
 - The **REC** button and **Set downrange** have an `aria-label`.
 - Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
-- A `prefers-reduced-motion` rule stops the flash, the movements of the trainer and the tutorial animations.
+- A `prefers-reduced-motion` rule stops the flash and the movements of the trainer. The pictures of How it works never move.

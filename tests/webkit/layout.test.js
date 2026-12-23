@@ -23,8 +23,8 @@ for (const portrait of [false, true]) test(portrait ? 'portrait' : 'landscape', 
   await p.tap(picker.how('box')); await fits(p, 'drill page', drill.ov, [drill.steps, drill.note, drill.go, drill.back]);
   await p.tap(drill.back); await p.tap(picker.back);
   await p.tap(start.how);
-  for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.skip, tutorial.next, tutorial.title]); if (i < 8) await p.tap(tutorial.next, 32); }
-  await p.tap(tutorial.skip);
+  for (let i = 1; i <= 8; i++) { await fits(p, `tutorial step ${i}`, tutorial.ov, [tutorial.done, tutorial.next, tutorial.title, tutorial.text, tutorial.card]); if (i < 8) await p.tap(tutorial.next, 32); }
+  await p.tap(tutorial.done);
 
   await sideways(); await p.start();
   check('Start runs the trainer', (await p.st()).running);

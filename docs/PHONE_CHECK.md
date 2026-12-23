@@ -150,3 +150,18 @@ Do steps 1 to 4 for the right hand and for the left hand.
 8. Record a short drill and tap **REC**. The recorder shows where the file went. **Done** leads to the trainer. Android: the page is in
    full screen again.
 9. Ask an instructor to find the 180 limit without help. Write down the time.
+
+## How it works (WQ-080, replaces the check of WQ-056)
+
+Do steps 1 and 2 for the right hand and for the left hand.
+
+1. Tap **How it works** on the start screen and go through the eight steps at arm's length. Every picture and its letters are readable,
+   the camera cutout covers nothing, and nothing scrolls.
+2. Compare step 2 with the trainer: the finger, the frame and the trigger lie on the same side.
+3. Set the volume. Hold each **Hold to hear** button (steps 2, 3, 4, 6 and 8). Each one sounds at that volume, and the two alarms stop
+   when you lift the finger. iPhone: do this step with Silent mode on too, and write down if the sounds play.
+4. Tap **Start** on step 8. The trainer starts, and SAFE TO MOVE comes with its tone.
+5. Tap **Pause**, then **How it works**. The last step reads **Done** and returns to Pause.
+6. Hold the phone upright and open **How it works**. The picture is above the text.
+7. Give the phone to a student who has not seen it. After step 1, ask the student to hold the phone. Write down if the screen faces the
+   trigger finger.

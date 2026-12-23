@@ -235,4 +235,8 @@ Each shot flashes the whole screen white. For a student who is sensitive to flas
 Settings → **Screen flash on each shot**: the trigger is then outlined briefly instead, and the shot sound stays. The flash is
 also replaced automatically when the phone's "reduce motion" accessibility setting is on.
 
-WQ-056: new students can tap **How it works** on the start screen or on **Pause**: eight short pictures of the rules, with **Hold to hear** for the OK tone, the alarm, the shot and the 180 wail, and **Start** at the end (**Done** during training).
+## How it works
+New students can tap **How it works** on the start screen or on **Pause**. Eight pictures show the hold, the finger on the frame, the
+alarm, the press, the target, Set downrange, **Pause** and the start. They use the words of the trainer and are mirrored for the left
+hand. **Hold to hear** plays the OK tone, the alarm, the shot and the 180 alarm. The last step has **Start**, or **Done** during
+training. To correct the hold of a student, show step 1: the screen faces the trigger finger, not the eyes.

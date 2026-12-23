@@ -148,7 +148,7 @@ last 200 shots for drawing only.
 | `js/router.js` | The screen table, `go()`, `open()` and `close()`, **Back**, the focus |
 | `js/settings.js` | `S`, its storage and migration, `SLIDERS`, the sensitivity presets. No DOM |
 | `js/sound.js` | `Snd`, `buzz`, `bindTestSound` |
-| `js/drill-art.js` | The pictures of the drill pages, of the rotate page and of Next student. No DOM |
+| `js/drill-art.js` | `phone()`, the small drawing of the trainer, and the pictures of the drill pages, of the rotate page and of Next student. No DOM |
 | `js/drills.js` | The names and texts of the drills. No DOM |
 | `js/icons.js` | `icon()`: the icons as SVG. No DOM |
 | `js/command.js` | The command, the text and the button of the trainer, from `view()` and `status()`. No DOM |

@@ -1,48 +1,23 @@
-/* How it works (#tutorialOv). */
-/* --- How it works (WQ-056, D-140): eight steps over the start screen; picture left, text right in landscape
-   (no scrolling at 844x390), picture above text in portrait. Pictures are inline SVG (tutPics), right-handed. --- */
-#tutorialOv { overflow-x: hidden; }
-.tut { display: grid; grid-template-rows: auto 1fr auto; min-height: 100%; max-width: 1000px; margin: 0 auto;
-       box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.tut header { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px 0 22px; border-bottom: 1px solid var(--line); }
-.tut header h1 { font-size: 15px; margin: 0; }
-.tut header .of { color: var(--muted); font-size: 13px; }
-.tut header .sp { flex: 1; }
-.tut .btn { min-height: 44px; min-width: 44px; }
-.tut .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 8px 12px; font-size: 15px; }
-.tut main { display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: 18px; padding: 12px 22px 10px 16px; min-height: 0; }
-.tut .pic { background: #0d0f12; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; align-self: start; }
-.tut .pic svg { display: block; width: 100%; height: auto; }
-.tut .txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.tut h2 { margin: 2px 0 0; font-size: 19px; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--ink); }
-.tut .txt p, .tut .txt li { margin: 0; font-size: 14px; line-height: 1.42; color: #cfd4d9; }
-.tut .txt ul { margin: 0; padding-left: 18px; }
-.tut .txt p.note { color: var(--muted); font-size: 13px; }
-.tut .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 99px;
-             background: #20242a; border: 1px solid var(--line); align-self: flex-start; }
-.tut .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.tut .hear { font: inherit; font-size: 13px; color: #cfe0ff; background: none; border: 1px dashed #3e5c8f; border-radius: 8px;
-             padding: 6px 12px; min-height: 44px; cursor: pointer; align-self: flex-start;
-             touch-action: none; -webkit-user-select: none; user-select: none; }
-.tut .hear[hidden] { display: none; }
-.tut .hear.down { background: var(--bad); color: #fff; border: 1px solid transparent; }
-.tut footer { display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-top: 1px solid var(--line); }
-.tut .dots { flex: 1; display: flex; justify-content: center; gap: 7px; }
-.tut .dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a4048; }
-.tut .dots i.on { background: var(--ink); width: 20px; border-radius: 4px; }
-#tutBack.off { visibility: hidden; }
+/* How it works (#tutorialOv): the picture at the grip, the text and the buttons at the muzzle; upright one above the other. */
+#tutorial { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 10px 14px; }
+#tutCard { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+#tutCard .btn { font-size: 17px; }
+#tutPic { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: 4px 12px; font-size: 16px; line-height: 20px; text-align: center; color: #dde2e7; }
+#tutPic > svg { display: block; width: 100%; height: 0; min-height: 100%; }        /* it takes the height that the texts leave */
+.left #tutPic > svg:not(.plain) { transform: scaleX(-1); }                /* the letters in a picture are turned back (js/screens/tutorial-art.js) */
+#tutPic.views { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+#tutPic.dials { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; } #tutPic.dials b { font-size: 18px; }
+#tutPic.menu { grid-template-rows: minmax(0, 1.2fr) auto minmax(0, 1fr); }
+/* The Pause screen, small. It is a picture: nothing in it can be tapped. */
+#tutMenu { display: grid; grid-template-columns: 1fr 1.06fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; padding: 5px; border: 3px solid var(--line); border-radius: 14px; background: var(--bg); }
+#tutMenu b { display: flex; align-items: center; justify-content: center; min-width: 0; border-radius: 7px; background: var(--key); color: var(--ink); font-size: 16px; line-height: 1; font-weight: 700; }
+#tutMenu .tall { grid-row: 1 / 3; } #tutMenu .go { grid-area: 1 / 3 / 3 / 4; background: var(--safe); color: var(--safe-ink); }
+#tutSide { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; }
+#tutSide h2 { margin: 0; font-size: 23px; line-height: 1.15; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink); }
+#tutSide p { margin: 7px 0 0; font-size: 18px; line-height: 1.26; }
+#tutNav { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+#tutPrev.off { visibility: hidden; }
+@media (max-width: 700px) and (orientation: landscape) { #tutSide h2 { font-size: 20px; } #tutSide p { font-size: 16px; margin-top: 6px; } }
 @media (orientation: portrait) {
-  .tut main { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 12px 16px 10px; }
+  #tutorial { grid-template-columns: minmax(0, 1fr); grid-template-rows: 292px minmax(0, 1fr); }
 }
-/* Animations run only when reducedMotion() is false (tutPics adds the classes then); this rule is a second guard. */
-@keyframes tu-sway { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
-@keyframes tu-pull { 0%,15% { transform: translateX(0) } 55%,70% { transform: translateX(-34px) } 100% { transform: translateX(0) } }
-@keyframes tu-blink { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
-@keyframes tu-pulse { 0%,100% { opacity: .9 } 50% { opacity: .35 } }
-@keyframes tu-bang { 0%,48% { opacity: 0 } 55% { opacity: .9 } 75%,100% { opacity: 0 } }
-.tu-sway { animation: tu-sway 2.4s ease-in-out infinite; transform-box: view-box; transform-origin: 422px 230px; }
-.tu-pull { animation: tu-pull 2.6s ease-in-out infinite; }
-.tu-bang { animation: tu-bang 2.6s linear infinite; }
-.tu-blink { animation: tu-blink .7s steps(2) infinite; }
-.tu-pulse { animation: tu-pulse 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .tu-sway, .tu-pull, .tu-bang, .tu-blink, .tu-pulse { animation: none; } }

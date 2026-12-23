@@ -60,7 +60,7 @@ test('Back at each level', async p => {
   check('trainer to Pause; drill page to the list to Pause; How it works to Pause; Settings to Pause; Pause to the trainer', way.join() === 'pause,picker,pause,pause,pause,trainer', way);
   await p.openSettings(); await p.tap(at.settings.done); check('Done in Settings leads to Pause too', await screen(p) === 'pause');
   await p.tap(at.pause.how); for (let i = 0; i < 7; i++) await p.tap(at.tutorial.next);
-  check('the last step of How it works says Done', await p.text(at.tutorial.next) === 'Done', await p.text(at.tutorial.next));
+  await p.wait(500); check('the last step of How it works says Done', await p.text(at.tutorial.next) === 'Done', await p.text(at.tutorial.next));
   await p.tap(at.tutorial.next); check('... and leads to Pause; the session goes on', await screen(p) === 'pause' && (await p.st()).running);
 });
 

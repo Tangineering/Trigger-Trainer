@@ -85,7 +85,7 @@ test('no text or control names a class code', { drill: 'lowready' }, async p => 
   for (const id of ['freestyle', 'lowready', 'box', 'bill', 'transitions']) { await p.tap(at.picker.how(id)); hits = hits.concat(await found()); await p.tap(at.drill.back); }
   check('the drill list and the drill page have no input field', !(await p.page.$$(`${at.picker.ov} input, ${at.drill.ov} input`)).length); await p.tap(at.picker.back);
   await p.tap(at.start.how); for (let i = 0; i < 7; i++) { hits = hits.concat(await found()); await p.tap(at.tutorial.next); }
-  hits = hits.concat(await found()); await p.tap(at.tutorial.skip);
+  hits = hits.concat(await found()); await p.tap(at.tutorial.done);
   await p.openAdvanced('recording');
   const labels = await p.page.$$eval(at.advanced.label + ' option', os => os.map(o => o.value));
   for (const l of labels) { await p.page.selectOption(at.advanced.label, l); hits = hits.concat(await found()); }

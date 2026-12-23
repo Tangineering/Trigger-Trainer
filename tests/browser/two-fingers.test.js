@@ -35,7 +35,7 @@ test('start screen', { init, drill: 'bill', fullscreen: true }, async p => {
   await p.touch('touchStart', [EDGE, [x, y, 7]]); await p.touch('touchEnd', [[x, y, 7]]); await p.liftAll();
   await p.page.touchscreen.tap(x, y); await p.wait(100); s = await p.st();
   check('Next tapped beside a finger, that finger lifted, Next tapped again at once: two steps', s.tutorialStep === 4, s.tutorialStep);
-  await h.hold(EDGE); await h.tap(at.tutorial.skip);
+  await h.hold(EDGE); await h.tap(at.tutorial.done);
   await h.tap(at.start.drill); await h.tap(at.picker.how('bill'));
   check('the drill list and How work too', (await p.st()).screen === 'drill');
   await p.page.evaluate(() => { window.__perm = 'refuse'; }); await h.tap(at.drill.go); s = await p.st();

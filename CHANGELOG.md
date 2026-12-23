@@ -28,9 +28,9 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 - For contributors: CHANGELOG, CONTRIBUTING, code of conduct, security note, bug-report template, the replay suite
   in GitHub Actions on every push and pull request, `docs/ARCHITECTURE.md`, README screenshots and a browser
   support / known limitations section.
-- Start screen: a **How it works** button opens an eight-step picture guide to the rules, with
-  **Hold to hear** buttons for the OK tone, the alarm, the shot and the 180 wail; **Start** on the last step starts
-  the trainer. It never opens by itself.
+- Start screen: a **How it works** button opens a guide with eight pictures: the hold, the finger on the frame, the alarm, the
+  press, the target, **Set downrange**, **Pause** and the start. The pictures show the trainer in its own words, mirrored for the
+  left hand. **Hold to hear** plays each sound. **Start** on the last step starts the trainer. It never opens by itself.
 - The Back key or gesture of Android closes the open screen. During training it opens **Pause**. On a computer, Escape does
   the same.
 - **Pause** has its own screen: **Resume**, **Restart**, **Change drill**, **Finish**, **Next student**, **How it works** and

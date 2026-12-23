@@ -161,6 +161,6 @@ function buttonFor(key, x) {
 /** Every text that a command can have; the page chooses one letter size at which all of them fit. */
 const commandTexts = () => [...Object.values(COMMANDS).map(c => c[2]), ...DRILL_MODES.map(m => m.go || ''), 'BACK TO SPOT 1'];
 
-Object.assign(TT, { slidSince, commandFor, stepText, steady, infoFor, buttonFor, commandTexts });
+Object.assign(TT, { COMMANDS, slidSince, commandFor, stepText, steady, infoFor, buttonFor, commandTexts });
 })(globalThis.TT = globalThis.TT || {});
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/command.js'] = '1.0.0';   // written by scripts/stamp.js

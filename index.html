@@ -310,16 +310,16 @@ return { release: RELEASE, complete, ready };
   </div>
 </div>
 
-<div id="tutorialOv" class="ov ui" role="dialog" aria-modal="true" aria-labelledby="tutTitle" tabindex="-1">
-  <div class="tut">
-    <header><h1 id="tutTitle">How it works</h1><span class="of" id="tutOf">1 of 8</span><span class="sp"></span>
-      <button class="btn ghost" id="tutSkip" type="button">Skip</button></header>
-    <main><div class="pic" id="tutPic" aria-hidden="true"></div>
-      <div class="txt"><h2 id="tutStepTitle"></h2><div class="txt" id="tutBody"></div>
-        <button class="hear" id="tutHear" type="button" hidden></button></div></main>
-    <footer><button class="btn" id="tutBack" type="button">Back</button>
-      <div class="dots" id="tutDots" aria-hidden="true"></div>
-      <button class="btn primary" id="tutNext" type="button">Next</button></footer>
+<div id="tutorialOv" class="ov ui page" role="dialog" aria-modal="true" aria-labelledby="tutTitle" tabindex="-1">
+  <div class="fit">
+    <header class="bar"><div><h1 id="tutTitle">How it works</h1><p id="tutOf"></p></div>
+      <button class="btn" id="tutDone" type="button" data-icon="check">Done</button></header>
+    <main class="body mirror" id="tutorial">
+      <div id="tutCard"><div id="tutPic" aria-hidden="true"></div>
+        <button class="btn line hold" id="tutHear" type="button" data-icon="sound" hidden><span id="tutHearText"></span></button></div>
+      <div id="tutSide"><div aria-live="polite"><h2 id="tutStepTitle"></h2><div id="tutBody"></div></div>
+        <div id="tutNav" class="mirror"><button class="btn" id="tutPrev" type="button">Previous</button><button class="btn go" id="tutNext" type="button">Next</button></div></div>
+    </main>
   </div>
 </div>
 

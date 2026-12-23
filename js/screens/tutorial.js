@@ -1,75 +1,60 @@
-// How it works (#tutorialOv).
+// How it works (#tutorialOv): eight steps, which is the maximum (D-140 e). It opens only from How it works on the start screen
+// and on Pause, never by itself, and nothing is stored (D-140 b, c). The engine is paused while it is open.
 (TT => {
 'use strict';
-const { reducedMotion, $, onTap, open, close, S, Snd, bindTestSound, start, tutPics } = TT;
+const { $, onTap, now, open, close, S, Snd, bindTestSound, start, stepText, tutPics } = TT;
 
-// Opened only from How it works on the start screen and on Pause: never by itself, nothing stored (D-140 b, c). The engine
-// is paused while it is open. Eight steps at most (D-140 e). Pictures are inline SVG
-// of the right-handed trainer screen, ported from docs/mockups/tutorial/index.html (screen(), hold(), drillPic()).
-// Animation classes are added only when reducedMotion() is false; every picture reads correctly without them.
-const TUT_N = 8;
 TT.tutStep = 0;                                     // 1-based while open, 0 when closed
-// The steps, built at render time so the colours, Shot flash, reduced motion and the 180 limit are current.
-function tutSteps() {
-  const { screenPic, holdPic, drillPic, C } = tutPics();
-  const chip = (c, t) => `<span class="chip"><i style="background:${c}"></i>${t}</span>`;
-  const flashOn = TT.shotFlash && !reducedMotion();
-  return [
-    { t: 'Hold the phone like the side of a pistol', pic: holdPic(),
-      body: `<p>The screen is the side of the gun: the slide on top, the grip at the rear, the muzzle pointing away from you.</p>
-             <p>Your shooting hand holds the phone the way it would hold the grip.</p>` },
-    { t: 'Finger flat on the frame = safe', pic: screenPic({ hl: ['frame'], finger: 'frame', frameOn: true, status: 'SAFE', stc: 'safe', move: 'safe', sway: true }),
-      body: `<p>Lay your index finger flat along the frame strip. The strip turns green and you hear the OK tone.</p>
-             <p>With the finger there you can move, turn and walk as much as you like.</p>${chip(C.safe, 'OK tone')}`, sound: 'ok', label: 'OK tone' },
-    { t: 'Finger off the frame: hold still', pic: screenPic({ hl: ['frame'], ringC: C.bad, finger: 'off', status: 'ALARM — MOVED, FINGER OFF FRAME', stc: 'bad', move: 'bad', alarm: true, alarms: 1 }),
-      body: `<p>Once the finger leaves the frame, the phone must stay still. If it moves, the alarm sounds and <b>keeps going until the finger is back flat on the frame</b>.</p>${chip(C.bad, 'Alarm beeps')}`, sound: 'move', label: 'Alarm' },
-    { t: 'Press the trigger straight back', pic: screenPic({ hl: ['trigger'], finger: 'pull', trigOn: true, status: 'ON TRIGGER — HOLD STILL', stc: 'trig', bang: true }),
-      body: `<p>Put your fingertip on the trigger and pull it straight back toward the grip. When it breaks you hear the shot click and ${flashOn ? 'the screen flashes' : 'the trigger is outlined'}.</p>
-             <p>Keep the phone still while you press. Resting on the trigger without pulling counts as off the frame.</p>${chip(C.ink, flashOn ? 'Shot click + flash' : 'Shot click')}`, sound: 'shot', label: 'Shot' },
-    { t: 'Read the shot', pic: screenPic({ hl: ['radar'], finger: 'trigger', trigOn: true, trace: true, status: 'SHOT — RESET OR RETURN TO FRAME', stc: 'trig', shots: 1, clean: 1 }),
-      body: `<p>The circle under the muzzle shows how far the muzzle moved during the press. Inside the green ring is <b>Clean</b>.</p>
-             <p>Ease the trigger forward until it resets to fire again. Then finger back on the frame.</p>` },
-    { t: 'Set downrange: the 180 rule', pic: screenPic({ hl: ['down'], ringC: C.warn, finger: 'frame', frameOn: true, status: 'SAFE', stc: 'safe' }),
-      body: `<p>Point the muzzle downrange and tap <b>Set downrange</b>.</p>
-             <p>From then on, pointing more than ${S.limit180Deg}° away (left, right, up or down) sounds a wailing alarm, even with the finger on the frame. Turn back downrange to clear it.</p>${chip(C.warn, '180 wail')}`, sound: '180', label: '180 wail' },
-    { t: 'Drills', pic: drillPic(),
-      body: `<p>Freestyle has no timer. The timed drills start with a beep, time your shots and show your results at the end.</p>
-             <p>Tap <b>Change drill</b> on the start screen to pick one. <b>How</b> beside a drill shows its steps.</p>` },
-    { t: 'Ready', pic: screenPic({ hl: ['frame'], finger: 'frame', short: true, frameOn: true, status: 'SAFE', stc: 'safe', noRing: true }),
-      body: `<ul><li>Hold <b>Test sound</b> and set the volume, phone away from your ears.</li>
-             <li>Turn the phone to landscape.</li>
-             <li>Tap <b>Start</b>, finger on the frame.</li></ul>
-             <p class="note">You can open this again from the start screen at any time.</p>` },
-  ].slice(0, TUT_N);
-}
+const says = key => `<b>${stepText(null, key)}</b>`;        // the words of the trainer
+/** The steps: title, picture, its class, sentences, and the sound of Hold to hear with its name. Built at each display, because
+ *  the hand, the 180 limit and the session can change. */
+const steps = () => [
+  { t: 'Hold it like a pistol', cls: 'views', pic: `${tutPics.side()}<span>From your ${S.hand} side</span>${tutPics.above()}<span>From above</span>`,
+    p: ['The screen faces your <b>trigger finger</b>, not your eyes.', 'The muzzle end points at the targets.'] },
+  { t: 'Finger on the frame', pic: tutPics.trainer('safe', 'frame'), sound: 'ok', name: 'OK tone',
+    p: ['Lay your index finger flat along the frame.', 'The top turns green and you hear a tone. Now you may move, turn and walk.'] },
+  { t: 'Finger off? Hold still', pic: tutPics.moving(), sound: 'move', name: 'alarm',
+    p: ['If the phone moves while the finger is off the frame, the alarm sounds.', 'To stop it, put the <b>finger on the frame</b>.'] },
+  { t: 'Press straight back', pic: tutPics.trainer('trigger', 'trigger'), sound: 'shot', name: 'shot',
+    p: ['Put your fingertip on the trigger. Slide it straight back to the dashed line.', 'The phone clicks: that is a shot.'] },
+  { t: 'Read the shot', cls: 'dials', pic: `${tutPics.clean()}${tutPics.moved()}<b>Clean</b><b>Moved low left</b>`,
+    p: ['The line shows how the muzzle moved while you pressed.', 'Inside the green ring is <b>Clean</b>.', 'Then finger on the frame, or press again.'] },
+  { t: 'Set downrange', pic: tutPics.rule180(), sound: '180', name: '180 alarm',
+    p: ['Point at the targets. Tap <b>Set downrange</b>.', S.rule180 ? `More than ${S.limit180Deg}° away sounds an alarm. Then ${says('turn')}.` : 'The 180 alarm is off now. Your instructor can turn it on in Settings.',
+      'To set it again, <b>hold</b> the button.'] },
+  { t: 'Stop, restart, change drill', cls: 'menu', pic: `${tutPics.menu()}<span>Tap Pause, then:</span><div id="tutMenu" class="mirror"><b class="tall">Change drill</b><b>Finish</b><b class="go">Restart</b><b>Next student</b></div>`,
+    p: ['Everything is behind <b>Pause</b>.', '<b>Restart</b> runs the drill again. <b>Change drill</b> keeps your shots.', 'In Freestyle, <b>Resume</b> goes on.'] },
+  { t: 'Ready', pic: tutPics.trainer('place', 'frame'), sound: 'move', name: 'alarm',
+    p: ['Test the sound. Keep the phone away from your ears.', `Tap <b>${TT.running ? 'Done' : 'Start'}</b>. Then do what the top bar says.`] },
+];
+const TUT_N = 8, TAP_GUARD_MS = 500;                // a quick tap on Next must not also start the training
+let shownT = -Infinity;
+
 function stopHearSound() { if (Snd.want && !TT.engine.view().alarmActive) Snd.stopAlarm(); $('tutHear').classList.remove('down'); }
 function renderTutorial() {
-  const steps = tutSteps(), i = TT.tutStep - 1, s = steps[i], last = TT.tutStep === steps.length;
-  $('tutOf').textContent = `${TT.tutStep} of ${steps.length}`;
-  $('tutSkip').textContent = last ? 'Close' : 'Skip';
-  $('tutPic').innerHTML = s.pic;
+  const n = TT.tutStep, s = steps()[n - 1], last = n === TUT_N;
+  $('tutOf').textContent = `${n} of ${TUT_N}`;
+  $('tutPic').className = s.cls || ''; $('tutPic').innerHTML = s.pic;
   $('tutStepTitle').textContent = s.t;
-  $('tutBody').innerHTML = s.body;
-  const h = $('tutHear');
-  h.hidden = !s.sound; h.dataset.sound = s.sound || '';
-  h.textContent = s.sound ? `🔊 Hold to hear: ${s.label}` : '';
-  $('tutBack').classList.toggle('off', i === 0);
-  $('tutBack').disabled = i === 0;
+  $('tutBody').innerHTML = s.p.map(x => `<p>${x}</p>`).join('');
+  $('tutHear').hidden = !s.sound; $('tutHear').dataset.sound = s.sound || '';
+  $('tutHearText').textContent = !s.sound ? '' : S.volume > 0 ? `Hold to hear: ${s.name}` : 'No sound: the volume is 0';
+  $('tutPrev').classList.toggle('off', n === 1); $('tutPrev').disabled = n === 1;
   $('tutNext').textContent = !last ? 'Next' : TT.running ? 'Done' : 'Start';
-  $('tutDots').innerHTML = steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
-  $('tutorialOv').scrollTop = 0;
+  shownT = now(); $('tutorialOv').scrollTop = 0;
 }
-function openTutorial() { TT.tutStep = 1; open('tutorial'); renderTutorial(); }
+function openTutorial() { TT.tutStep = 1; renderTutorial(); open('tutorial'); }
 function closeTutorial() { stopHearSound(); TT.tutStep = 0; close(); }
 function tutGo(d) { stopHearSound(); TT.tutStep = Math.max(1, Math.min(TUT_N, TT.tutStep + d)); renderTutorial(); }
 
 function bindTutorial() {
-  onTap($('tutSkip'), closeTutorial);
-  onTap($('tutBack'), () => tutGo(-1));
+  onTap($('tutDone'), closeTutorial);
+  onTap($('tutPrev'), () => tutGo(-1));
   onTap($('tutNext'), tap => {
     if (TT.tutStep < TUT_N) return tutGo(1);
+    if (now() - shownT < TAP_GUARD_MS) return;
     closeTutorial();                                  // first: a refused start shows its note on the start screen
-    if (!TT.running) start(tap);                                       // same as #startBtn: audio unlock and motion permission in this tap
+    if (!TT.running) start(tap);                      // as the Start button: sound and motion permission in this tap
   });
   bindTestSound($('tutHear'));
 }

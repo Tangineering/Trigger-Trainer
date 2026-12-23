@@ -24,7 +24,7 @@ module.exports = {
   details: { ov: '#detailsOv', of: '#detailsOf', rows: '#detailsRows > div', note: '#detailsNote', back: '#detailsBack' },
   summary: { ov: '#summaryOv', verdict: '#sumVerdict .v', alarms: '#sumVerdict .v2', tip: '#sumVerdict p', length: '#sumVerdict .soft', target: '#sumTarget', details: '#sumDetails', change: '#sumChange', next: '#sumNext',
     restart: '#sumRestart', resume: '#sumResume' },
-  tutorial: { ov: '#tutorialOv', of: '#tutOf', skip: '#tutSkip', back: '#tutBack', next: '#tutNext', dots: '#tutDots', picture: '#tutPic', title: '#tutStepTitle', hear: '#tutHear' },
+  tutorial: { ov: '#tutorialOv', of: '#tutOf', done: '#tutDone', previous: '#tutPrev', next: '#tutNext', picture: '#tutPic', card: '#tutCard', title: '#tutStepTitle', text: '#tutBody', hear: '#tutHear' },
   load: { ov: '#loadOv', title: '#loadOv h1', reload: '#loadOv button' },
   rotate: { ov: '#rotateOv', back: '#rotateBack', art: '#rotateArt', lock: '#rotateLock' },
   motion: { ov: '#motionOv', title: '#motionTitle', sub: '#motionSub', steps: '#motionSteps', step: '#motionSteps li', message: '#motionAsk', back: '#motionBack', demo: '#motionDemo', reload: '#motionReload', train: '#motionTrain' },
