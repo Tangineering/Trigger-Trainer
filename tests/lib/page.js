@@ -35,9 +35,22 @@ class PageBase {
     p.page.on('pageerror', e => p.errors.push(e.message));
     // Not an error by itself: some tests drop requests on purpose. saveFailure() shows them, because a file that does not arrive leaves Start off.
     p.page.on('requestfailed', r => p.lost.push(`${r.url()} ${(r.failure() || {}).errorText}`));
-    await p.page.goto(srv.base);
+    await p.load();
     const wrong = await p.page.evaluate(() => __fonts.right()); if (wrong) p.errors.push(wrong);
     return p;
+  }
+  // Windows answers ERR_NO_BUFFER_SPACE when the computer has no free port or buffer for a connection. The page never saw the request, so
+  // it is opened again, before the test begins, and the output says so. Every other error stays an error, and so does this one later.
+  async load() {
+    const NO_ROOM = 'net::ERR_NO_BUFFER_SPACE';
+    for (let left = 5; ; left--) {
+      let error = null; this.lost.length = 0;
+      try { await this.page.goto(this.base); } catch (e) { error = e; }
+      const noRoom = error ? error.message.includes(NO_ROOM) : !this.opts.site && this.lost.some(l => l.endsWith(NO_ROOM));
+      if (noRoom && left) { console.log(`      the computer had no room for a connection (${NO_ROOM}): opened again`); await new Promise(ok => setTimeout(ok, 2000)); continue; }
+      if (error) throw error;
+      return;
+    }
   }
   get atScreen() { return at; }
 

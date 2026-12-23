@@ -146,7 +146,9 @@ state to `test-results/`.
 - **First moment of a screen.** Some buttons and every link take no tap in the first 500 ms (D-183, D-190). `p.start()` waits for it. Call
   `p.ready()` before another tap on them.
 - **A failed test.** The runner names the requests of the page that failed. A file that does not arrive leaves **Start** disabled, and the
-  test then reports "element is not enabled". The picture and the JSON file in `test-results/` hold the rest.
+  test then reports "element is not enabled". The error `net::ERR_NO_BUFFER_SPACE` comes from Windows: the computer has no free port or
+  buffer for a connection (events 4231 and 4266 of `Tcpip` in the system log). `load()` in `page.js` opens the page again for this
+  error only, before the test begins, and prints it. The picture and the JSON file in `test-results/` hold the rest.
 - **Command.** `p.sign()` returns the command and the text of the present moment. `p.text(at.trainer.command)` returns
   what the screen shows, which can be up to 300 ms older. Each command has a row in `tests/engine/command.test.js`.
 - **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
