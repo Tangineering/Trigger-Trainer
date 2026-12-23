@@ -98,7 +98,9 @@ values (D-46). The recorder keeps them as `rx` and `ry` (D-18).
 `navigator.vibrate` does not exist in iOS Safari. Do not build workarounds for it; iPhone vibration is not required.
 
 The function exists on Android. However, nobody has felt the shot vibration on a phone observed so far (Pixel 11, S20+;
-Ricky, 2026-10-24). WQ-023 Android Shot Vibration covers the cause. Until it is closed, no text on the page promises a
+Ricky, 2026-10-24). WQ-023 Android Shot Vibration covers the cause. A probable cause comes from the source of Chromium and is not
+confirmed on a phone: from Android 13 on, Chrome before version 162 loses each vibration of up to 1 s when touch feedback is off, which covers the
+shots and the alarms (commit d66ea4aaa561). There is also no vibration while the ringer is silent. Until it is closed, no text on the page promises a
 vibration.
 
 To check it, set **Values on the trainer** to **On** (Settings → **Advanced** → **Sensors**). The readout then has the line
