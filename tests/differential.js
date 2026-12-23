@@ -140,7 +140,11 @@ if (has('--faults')) {
   let caught = 0, stale = 0;
   for (const { name, edits } of faults) {
     let src = frozenSrc, bad = false;
-    for (const [from, to] of edits) { if (src.split(from).length !== 2) bad = true; src = src.replace(from, () => to); }
+    for (const e of edits) {
+      const fit = (e.either || [e]).filter(([from]) => src.split(from).length === 2);
+      if (fit.length !== 1) { bad = true; break; }
+      src = src.replace(fit[0][0], () => fit[0][1]);
+    }
     if (bad) { console.log(`  STALE   ${name}: its text is not in the frozen engine exactly once`); stale++; continue; }
     const T = compile(src, 'fault'), hits = [];
     for (const k in sets) {
