@@ -1,0 +1,83 @@
+/* The page for the instructor (instructor.html, D-185). The letters are a share of the screen, so a projector of any size shows the same
+   picture: --u is 1% of the height. The colors and the buttons come from base.css. */
+body.page {
+  --u: 1vh; --gap: max(6px, calc(1.5 * var(--u))); --title: min(calc(8 * var(--u)), 5.4vw); --command: min(calc(8 * var(--u)), 4.5vw); --note: max(16px, calc(4 * var(--u)));
+  height: auto; overflow: visible; -webkit-user-select: auto; user-select: auto;
+}
+@supports (height: 1dvh) { body.page { --u: 1dvh; } }
+html:has(body.page) { overflow: visible; background: #0e1013; }
+.page #app { box-sizing: border-box; min-height: calc(100 * var(--u)); display: grid; grid-template: "head nav" auto "view view" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto; gap: var(--gap);
+             padding: max(var(--padT), calc(2 * var(--u))) max(var(--padR), 2.6vw) max(var(--padB), calc(2 * var(--u))) max(var(--padL), 2.6vw); }
+.page #app p { margin: 0; line-height: 1.15; }
+header { grid-area: head; display: flex; align-items: center; flex-wrap: wrap; gap: 0 max(12px, 2vw); }
+h1 { margin: 0; display: flex; align-items: center; gap: .3em; font-size: var(--title); line-height: 1.12; font-weight: 800; }
+h1:focus { outline: none; }
+.num { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 1.38em; height: 1.38em; border-radius: .22em; box-shadow: inset 0 0 0 max(2px, .07em) currentColor; font-weight: 800; }
+h1 .num { font-size: .78em; }
+.page #tag { font-size: max(16px, min(calc(4 * var(--u)), 2.7vw)); font-weight: 650; } #tag:empty { display: none; }
+nav { grid-area: nav; display: flex; gap: 8px; }
+.page #app a.btn { box-sizing: border-box; min-width: 52px; text-decoration: none; }
+a[aria-disabled] { opacity: .35; } [data-view=overview] #toOverview { visibility: hidden; }
+a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#view { grid-area: view; display: grid; min-width: 0; min-height: 0; }
+#foot { grid-area: foot; font-size: var(--note); line-height: 1.15; padding: var(--gap) 0 .12em; border-top: 2px solid var(--line); }
+ol, ul { list-style: none; margin: 0; padding: 0; }
+#load { align-self: center; font-size: 22px; }
+
+/* a drill: five commands with the color and the icon of the trainer */
+#sign { display: grid; grid-auto-rows: 1fr; gap: var(--gap); }
+#sign li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 0 1.6vw; padding: 2px 2vw; border-radius: 12px 20px 8px 8px; }
+#sign .ic { width: calc(1.05 * var(--command)); height: calc(1.05 * var(--command)); }
+#sign b { font-size: var(--command); line-height: 1.05; font-weight: 800; white-space: nowrap; }
+#sign span { font-size: var(--note); line-height: 1.1; font-weight: 550; text-align: right; }
+.steel { background: var(--steel); } .safe { background: #2fbf71; color: var(--safe-ink); } .hold { background: var(--hold); color: var(--hold-ink); } .trig { background: var(--trig); } .bad { background: var(--bad); }
+
+/* the QR code and the first steps */
+#join { display: grid; grid-template-columns: minmax(0, 1fr) var(--w); gap: max(14px, 2.6vw); --w: min(calc(66 * var(--u)), 38vw); }
+#join ol { display: grid; grid-auto-rows: 1fr; }
+#join li { display: flex; align-items: center; gap: max(10px, 1.4vw); }
+#join li i { flex: none; display: flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--steel); font-size: min(calc(5 * var(--u)), 3.6vw); font-style: normal; font-weight: 800; }
+#join b { display: block; font-size: min(calc(6 * var(--u)), 4vw); line-height: 1.1; font-weight: 750; }
+#join li span, #problem span { display: block; font-size: max(16px, min(calc(3.8 * var(--u)), 2.6vw)); line-height: 1.15; color: #dde2e7; }
+#scan { display: flex; flex-direction: column; justify-content: center; gap: var(--gap); min-height: 0; }
+#qr { flex: 0 1 var(--w); min-height: 0; display: grid; } #qr svg { display: block; width: 100%; height: 100%; min-height: 0; }
+#problem { display: flex; gap: 1vw; align-items: center; padding: calc(1.5 * var(--u)) 1.4vw; border-radius: 12px; background: var(--hold); color: var(--hold-ink); }
+#problem .ic { flex: none; width: calc(6 * var(--u)); height: calc(6 * var(--u)); } #problem b { font-size: max(18px, calc(4.4 * var(--u))); } #problem span { color: inherit; font-weight: 550; }
+.page #address { font-size: max(16px, min(calc(4.6 * var(--u)), var(--w) / var(--n) / .6)); font-weight: 700; text-align: center; } #address span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+
+/* back to Freestyle: three screens of the phone, small */
+#change { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6vw; align-content: center; }
+#change li { display: grid; gap: calc(3 * var(--u)); align-content: start; }
+#change span { display: block; font-size: max(16px, min(calc(4.4 * var(--u)), 2.9vw)); line-height: 1.15; color: #dde2e7; } #change b { display: block; font-size: min(calc(7 * var(--u)), 4.3vw); line-height: 1.15; font-weight: 800; }
+.mini { display: grid; gap: 3%; aspect-ratio: 1.6; max-height: calc(38 * var(--u)); padding: 4%; box-sizing: border-box; border: max(3px, .4vw) solid #7a838e; border-radius: 1.4vw; background: #050607; }
+.mini i { display: flex; align-items: center; justify-content: center; min-width: 0; border-radius: .6vw; background: var(--steel); font-size: min(calc(4 * var(--u)), 2vw); line-height: 1.1; font-style: normal; font-weight: 750; text-align: center; }
+.mini u { text-decoration: none; }
+.mini .on { background: #2fbf71; color: var(--safe-ink); }
+.mini.trainer { grid-template: 28% 1fr / 1.6fr 1fr; } .mini.trainer > :last-child { grid-column: 1 / 3; background: #1d2126; }
+.mini.pause { grid-template: 1fr 1fr / 1.15fr 1fr 1.25fr; } .mini.pause .on { grid-row: 1 / 3; } .mini.pause > :last-child { grid-area: 1 / 3 / 3 / 4; }
+.mini.drills { grid-template: 1fr 1fr / repeat(3, 1fr); }
+
+/* the overview, for the instructor */
+[data-view=overview] #view { grid-template-rows: minmax(0, 1fr) auto; gap: var(--gap); }
+#tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--gap); }
+#tiles li { display: grid; } #tiles a { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: calc(1.4 * var(--u)); padding: 6px 1.3vw; border-radius: 12px; background: var(--key); color: var(--ink); text-decoration: none; }
+#tiles .line { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+#tiles a b { display: flex; align-items: center; gap: .35em; font-size: max(18px, min(calc(4.2 * var(--u)), 2.3vw)); line-height: 1.1; } #tiles a > span { font-size: max(16px, min(calc(3 * var(--u)), 1.7vw)); line-height: 1.2; color: #dde2e7; }
+.page #lead { font-size: max(16px, min(calc(3.4 * var(--u)), 2.3vw)); font-weight: 650; }
+[data-view=overview] #foot { font-size: max(16px, min(calc(2.8 * var(--u)), 1.9vw)); color: var(--soft); }
+
+@media (max-aspect-ratio: 3/2) {                      /* a projector of 4:3: the note goes below the command */
+  body.page { --command: min(calc(6.6 * var(--u)), 5.6vw); --note: max(16px, min(calc(3.8 * var(--u)), 3vw)); }
+  #sign li { grid-template-columns: auto minmax(0, 1fr); padding: 2px 3vw; column-gap: 2.6vw; } #sign .ic { grid-row: 1 / 3; } #sign b { align-self: end; line-height: 1.2; } #sign span { grid-column: 2; align-self: start; text-align: left; line-height: 1.25; }
+  #join b { font-size: min(calc(6 * var(--u)), 3.35vw); }
+}
+@media (max-height: 420px) { .page #app .btn { min-height: 48px; } body.page { --gap: 5px; } #join { --w: min(calc(68 * var(--u)), 38vw); } #qr { flex: none; height: calc(48 * var(--u)); } }
+@media (max-height: 420px), (orientation: portrait) { #keys, .mini u { display: none; } .mini i { font-size: 16px; } }      /* a phone has no keys */
+@media (orientation: portrait) {                       /* a phone: one column, the buttons at the thumb */
+  .page #app { grid-template: "head" auto "view" 1fr "foot" auto "nav" auto / minmax(0, 1fr); } nav .btn { flex: 1; }
+  body.page { --title: 32px; --note: 16px; }
+  #join { grid-template-columns: minmax(0, 1fr); --w: min(100%, 250px); } #scan { order: -1; align-items: center; } #qr { flex: none; width: 250px; height: 250px; } #join li { padding: 5px 0; }
+  .page #address { font-size: 18px; } #join b { font-size: 21px; } #join li i { font-size: 18px; }
+  #change { grid-template-columns: minmax(0, 1fr); gap: 18px; } #change li { grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; } #change b { font-size: 23px; }
+  #tiles { grid-template-columns: 1fr 1fr; } #tiles a { min-height: 64px; padding: 8px 10px; gap: 5px; }
+}

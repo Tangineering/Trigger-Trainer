@@ -39,6 +39,8 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   results and downrange of the last student are cleared; the drill and the settings stay. The page says when the volume is 0, with a
   button for sound, and when a recording is not saved.
 - Each drill has a page with three steps, in the words of the trainer. Tap **How** in the drill list.
+- **Instructor page** for a projector in class: a QR code to the trainer, and one large sign for each drill in the words of the trainer. Open it
+  from **About**. A presenter remote changes the signs.
 
 ### Changed
 - Settings has four settings for the student: **Shooting hand**, **Volume**, **Movement alarm sensitivity** and **Screen flash on each

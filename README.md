@@ -17,6 +17,7 @@ pistol: keep the index finger flat on the frame while moving; go to the trigger 
 - **180 rule:** point downrange and tap **Set downrange**; pointing the muzzle more than 90° from it then sounds a
   separate alarm, finger on the frame or not.
 - **Pause** restarts a drill in two taps and changes it in three.
+- **For the class:** **About → Instructor page** shows a QR code and large signs for a projector.
 - **Drills:** **Change drill** on the start screen lists timed drills next to the free trainer (**Freestyle**). The
   **Bill Drill** times six shots from a random start beep and shows first shot, splits and total; **Low Ready** runs
   five reps of two shots from low ready, with a three-beep cue between reps, and shows each rep's reaction and split;
@@ -70,7 +71,7 @@ not yet on the phones.
 
 1. Push this repo to GitHub.
 2. Repo **Settings → Pages → Build and deployment → Deploy from a branch**, branch `release`, folder `/ (root)`.
-3. The site appears at `https://<user>.github.io/<repo>/`. Make a QR code of that URL for class.
+3. The site appears at `https://<user>.github.io/<repo>/`. `instructor.html` in the same folder shows a QR code of that URL for class.
 4. To release, or to return to an earlier release: [`docs/RELEASE.md`](docs/RELEASE.md). The workflow **release** runs all
    tests before it changes the public page.
 
@@ -79,7 +80,7 @@ LAN won't get motion data on iPhone.
 
 ## Develop
 
-No build step. `index.html`, `css/` and `js/` are the UI; `engine/` and `engine.js` are the logic (how they fit together:
+No build step. `index.html`, `css/` and `js/` are the UI, `instructor.html` is the page for the projector; `engine/` and `engine.js` are the logic (how they fit together:
 `docs/ARCHITECTURE.md`). Tests:
 
 ```

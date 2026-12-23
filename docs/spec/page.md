@@ -1,7 +1,7 @@
 # Page: screens, sound, settings and storage
 
 This document describes the page (`index.html`, `css/`, `js/`) and `sw.js`. The page holds no decision about the training;
-those are in the engine. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
+those are in the engine. Section 11 describes the page for instructors. "The page's files" in `docs/ARCHITECTURE.md` names the file of each part.
 
 ## 1. Screens
 
@@ -139,7 +139,8 @@ everything on it that can change.
 - **Notes.** `#startNote` stands above **Start** and takes the place of the short text of the drill. `#updateNote` takes the place
   of **Ko-fi** and **Source**.
 
-**About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, and the Ko-fi and source
+**About** holds the full disclaimer, the sound and flash warnings, the privacy line, the release number, the link **Instructor page**
+(`#instructorLink`), and the Ko-fi and source
 links (D-63, D-122, D-125). All links are plain anchors with `rel="noopener noreferrer"`.
 
 The start screen, About, the drill list, the drill pages, Pause, Next student, Settings, Advanced, the drill results, Finished, Details, the motion page and the rotate page use the class `.page`, with the colors of the trainer. They fit without scrolling
@@ -498,7 +499,8 @@ stores nothing about it. It has eight steps, which is the maximum:
 and `Version 1.0.0 · engine 0.21.0` under **Sensors** on Advanced, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
-**File list.** The links in `index.html`, in the style sheets and in the manifest decide which files belong to the site.
+**File list.** The links in `index.html`, in the style sheets and in the manifest decide which files the phone keeps offline.
+The files of the page for instructors get the release number too, but they are not in the list (D-185).
 Run `npm run stamp` after each change to a served file. It writes the list and a checksum of each file into `sw.js`.
 `tests/site/files.test.js` fails when the list, a link, a checksum or the number does not agree.
 
@@ -548,3 +550,44 @@ that page. `tests/browser/release.test.js` runs this way from the real 0.18.1 re
 - The **REC** button and **Set downrange** have an `aria-label`.
 - Each text of the trainer has a contrast of at least 4.5:1 in every tone. `tests/browser/trainer-layout.test.js` checks it.
 - A `prefers-reduced-motion` rule stops the flash and the movements of the trainer. The pictures of How it works never move.
+
+## 11. Page for instructors
+
+`instructor.html` (D-185) shows signs for a projector in class. A laptop opens it from **About** → **Instructor page**, and it also works on
+a phone. It makes no sound, stores nothing, starts nothing on a phone and sends nothing.
+
+| View (after `#` in the address) | Content |
+|---|---|
+| `overview` | A tile for each sign, the link to the trainer, and the keys |
+| `join` | Start the trainer: the QR code, the address and five steps |
+| `freestyle`, `lowready`, `bill` | The drill as five commands, marked **Whole room** |
+| `box`, `transitions` | The same, marked **One student at a time**, with the way to start the drill on the phone of that student |
+| `change` | Back to Freestyle: **Pause**, **Change drill**, 1 Freestyle |
+
+- **Class** (D-154, D-165). The signs of Low Ready and Bill Drill say that the phones of the students stay in Freestyle and that the instructor
+  gives the beep. No sign promises beeps of several phones at the same time.
+- **Words.** A row holds the key of a command and a note. The text, the icon and the color come from `js/command.js`.
+- **Address.** `trainerAddress()` takes the folder of the page itself, without the query and the part after `#`. A custom domain or a copy of
+  the site therefore needs no change. The text under the code leaves out `https://`.
+- **Address that students cannot use.** From the disk or from localhost no code shows. The page says "Students cannot use this address" and
+  what to do. An address without https shows the code with the warning that the alarms cannot work.
+- **QR code.** Byte mode, error correction level M, versions 1 to 10 (up to 213 bytes), the mask with the lowest penalty, 4 light modules on
+  every side, black on white. The public address needs version 4 (33 x 33 modules). Sideways on a projector the code with its margin is
+  up to 66% of the screen height.
+- **Keys.** Page Down, right and down show the next sign; Page Up, left and up the one before. Escape shows the overview. The keys add
+  nothing to the history. A reload keeps the sign. **Overview**, **Previous sign** and **Next sign** do the same by mouse or finger.
+- **Letters.** The sizes are shares of the screen height, so that they do not depend on the projector. A capital letter is about 72% of
+  the letter size. The buttons and the overview are for the instructor and are smaller.
+
+| Letter size, share of the screen height | 16:9 (1920x1080, 1366x768) | 4:3 (1024x768) |
+|---|---|---|
+| Command | 8% | 6.6% |
+| Step of `join` | 6% | 4.5% |
+| Note beside a command, sentence at the bottom | 4% | 3.8% |
+| Note below a step | 3.8% | 3.5% |
+| Address, in two lines | 4.6% | 3.7% |
+
+- **Fit.** Nothing scrolls at these sizes and on a phone held sideways. Upright, the steps under the code can need a scroll.
+- **Load.** The page shows its signs only when every script is there and of the same release; else it says that it did not load completely.
+- **Offline.** The worker does not keep this page. It comes from the network, also on a computer that has the worker. Once open, it
+  needs no connection. A phone that has the trainer loads nothing more because of it.

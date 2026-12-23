@@ -2,7 +2,8 @@
 
 ## Before class
 - Tell students what it is: A dry, phone-only teaching aid for trigger-finger discipline. Not firearms training; use it with a qualified instructor and never with a real firearm. Provided as is, no warranty (MIT).
-- Scan-to-open QR code for the site URL on a slide or handout.
+- Open the **Instructor page** on the laptop for the projector: on the start screen of the trainer tap **About**, then **Instructor page**. See
+  "Signs for the projector" below.
 - Check volume on a demo phone: hold **Test sound** on the start screen (also in Settings). iPhones: Silent mode off.
 - Have students hold **Test sound** and turn their volume down before starting; the alarms are loud. Do not go down to 0: the
   trainer then shows DEMO: NO ALARMS.
@@ -17,6 +18,23 @@
   **Restore defaults** removes all changes on that phone, also the hand and the volume; the shots and downrange stay.
 - WQ-046: the public page follows the `release` branch; `main` is the development branch. Work merged to `main` reaches
   students only after the owner's phone check and the workflow **release** (`docs/RELEASE.md`).
+
+## Signs for the projector
+The Instructor page shows a QR code and one large sign for each drill. It uses the words of the trainer and makes no sound.
+
+1. Open the page before class, while the laptop has a connection. After that it needs none. Set the browser to full screen (F11 on Windows).
+2. Show **Start the trainer**. Students scan the QR code and follow the five steps. Scan it yourself from the back of the room first.
+3. Go to the next sign with Page Down, an arrow key or a presenter remote. Esc shows the overview.
+
+| Sign | Use |
+|---|---|
+| **Start the trainer** | QR code, address and the first five steps |
+| **Freestyle** | The five commands that every student needs first |
+| **Low Ready**, **Bill Drill** | The whole room. The students stay in Freestyle, and your phone gives the beep |
+| **Box Drill**, **Transitions** | One student at a time, with the drill on the phone of that student |
+| **Back to Freestyle** | For a phone that is in another drill |
+
+If the page says "Students cannot use this address", it was opened from a file on the laptop. Open it from the public address.
 
 ## Student setup (about 1 minute)
 1. Open the link, tap **Left hand** or **Right hand**, then **Start**. iPhone: tap **Allow** for motion access. Android shows no prompt. If the page
@@ -183,6 +201,12 @@ rep 1 when your finger is on the frame.
 
 Each student phone still sounds its alarms and shows the grade of each shot. It does not measure the reaction time. For that,
 students tap **Low Ready** in the drill list and practice alone at home.
+
+### Bill Drill with the whole class
+1. The students stay in **Freestyle**, as above.
+2. Tap **Change drill → Bill Drill** on your phone. Put your finger flat on the frame when the room is quiet. The start beep sounds 1–4 s later.
+3. On the beep, everybody fires six and puts the finger back on the frame. Do the same on your phone, because it waits for your six shots.
+4. Your phone shows your results. Tap **Restart** for the next beep.
 
 ## Reading the target
 After a Freestyle shot the target shows under the muzzle for 4 s, in place of the button.

@@ -14,6 +14,8 @@ test('this repository', () => {
   check('every link of the page carries the release number', page.length >= 4 && page.every(u => u.endsWith(`?v=${r.release}`)), page);
   check('package.json has the same number', JSON.parse(read('package.json')).version === r.release);
   check('the worker file is not in its own list', !r.files.includes('sw.js'));
+  const only = r.files.filter(f => !r.offline.includes(f)).join();
+  check('the phone keeps every file offline except those of the page for instructors (D-185)', only === 'css/instructor.css,instructor.html,js/instructor.js,js/qr.js' && !/instructor|qr\.js/.test(read('sw.js').split('const FILES')[1].split('};')[0]), only);
 });
 
 test('the check finds', () => {
@@ -24,6 +26,8 @@ test('the check finds', () => {
   root = at(); fs.rmSync(path.join(root, 'icon-512.png')); check('a missing file', /icon-512\.png, which does not exist/.test(found(root)), found(root));
   root = at(); put(root, 'js/new.js', '1;\n'); check('a script that no page links', /js\/new\.js is not linked/.test(found(root)), found(root));
   root = at(); put(root, 'index.html', read('index.html', root).replace('engine.js?v=1.0.0', 'engine.js?v=0.9.0')); check('a link with another number', /index\.html/.test(found(root)), found(root));
+  root = at(); fs.rmSync(path.join(root, 'js/qr.js')); check('a missing file of the page for instructors', /js\/qr\.js.*, which does not exist/.test(found(root)), found(root));
+  root = at(); put(root, 'instructor.html', read('instructor.html', root).replace('js/qr.js?v=1.0.0', 'js/qr.js?v=0.9.0')); check('a link of that page with another number', /instructor\.html/.test(found(root)), found(root));
   root = at(); put(root, 'sw.js', read('sw.js', root).replace("RELEASE = '1.0.0'", "RELEASE = '0.9.0'")); check('a worker with another number', /sw\.js/.test(found(root)), found(root));
   root = at(); put(root, 'index.html', read('index.html', root).replace(/data-release="[^"]*"/, 'data-release="soon"')); check('a number that is not a number', /not a release number/.test(found(root)), found(root));
 });
@@ -34,6 +38,7 @@ test('new files', () => {                                  // the page will be s
   const sw = read('sw.js', root);
   check('a new script, style sheet and its picture join the list by their links alone', ['js/a.js', 'css/a.css', 'img/a.svg'].every(f => sw.includes(`'${f}': '`)), sw.slice(0, 1500));
   check('the links get the number, in the style sheet too', read('index.html', root).includes('js/a.js?v=2.3.4') && read('css/a.css', root).includes('url("../img/a.svg?v=2.3.4")'));
+  check('the page for instructors gets the number too', read('instructor.html', root).includes('data-release="2.3.4"') && read('instructor.html', root).includes('js/qr.js?v=2.3.4') && read('js/qr.js', root).includes("['js/qr.js'] = '2.3.4'"));
   check('the script gets its last line', read('js/a.js', root).trimEnd().split('\n').pop().includes("['js/a.js'] = '2.3.4'"));
 });
 

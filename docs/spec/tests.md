@@ -8,7 +8,7 @@ same time. No file depends on another file.
 | `node` | `tests/replay.js` | Node | Every recording against `tests/expectations.js`; live equals replay for recordings of the current `VERSION`; the axis order of each phone; engine rules of the drills; the shared run of Low Ready (replay only) |
 | `node` | `tests/differential.js` | Node | The outputs of the engine against a frozen engine, over every recording, random sessions and targeted logs |
 | `node` | `tests/engine/` | Node | The rules of the trainer and of the drills, with made-up touches and motion; `view()` and `status()` for each command of the redesign; every command, verdict and tip of the page |
-| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page and of the engine give each other every name that they use. Every drill has a text for every step. The page and Node load the same engine files, and no engine file can reach a clock, `window` or the DOM |
+| `node` | `tests/site/` | Node | The release number, the links, the file list and the checksums agree; the check finds each kind of fault. The scripts of the page and of the engine give each other every name that they use. Every drill has a text for every step. The page and Node load the same engine files, and no engine file can reach a clock, `window` or the DOM. `qr.test.js` reads the QR codes of `js/qr.js` with another decoder |
 | `browser` | `tests/browser/` | Headless Chromium, simulated clock | The page: one file for each subject. `recorder.test.js` records in the page and replays in Node to identical events |
 | `realtime` | `tests/realtime/` | Headless Chromium, real clock | Sound after an interruption; the 3 s hold of an upright phone |
 | `webkit` | `tests/webkit/` | Headless WebKit, simulated clock | Every screen in both orientations: it loads, it fits, storage works. The way from one release to the next |
@@ -151,5 +151,8 @@ state to `test-results/`.
   imitated, and on Windows it has no Web Audio. Touch, sound and sensors in Safari need the phone check
   (`docs/PHONE_CHECK.md`). Its offline mode fails on Linux, so in WebKit the test server cuts each connection instead.
   Chromium uses the offline mode.
+- **Page for instructors.** `instructor.test.js` opens `instructor.html` at the public address; the answers come from the folder of the site,
+  and nothing leaves the computer. It decodes the QR code from the pixels of the screen: also small, turned, blurred, seen from the side and pale.
+  The decoder is `jsqr` (exact version in `devDependencies`), which is used in the tests only. It does not replace a scan with a real phone.
 - **Screenshots.** The tests write screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.

@@ -22,17 +22,24 @@ change alters the events for the same inputs, bump `VERSION` in `engine.js` and 
 
 The engine and the page are several plain static files (D-148), and the page and Node load the same engine files.
 
+**The page for instructors** is `instructor.html` (D-185), a second page with signs for a projector. It has no engine, no sound and no
+sensors. See "The page for instructors" below.
+
 ## Files served
 
 Besides `index.html`, `css/`, `js/`, `engine/` and `engine.js`, the site serves `manifest.webmanifest` (home-screen
 install, landscape, fullscreen), `icon.svg` (the source icon) and the PNG icons rendered from it by `scripts/render-icons.js`:
-`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). Nothing else is fetched; no data
+`icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (D-127). The page for instructors adds `instructor.html`,
+`css/instructor.css`, `js/instructor.js` and `js/qr.js`. Nothing else is fetched; no data
 leaves the phone.
 
 `sw.js` keeps an offline copy of the site (D-121). `scripts/stamp.js` writes its file list from the links in `index.html`
 and puts the release number of the page into every link. Run `npm run stamp` after each change to a served file. It is not
 a build step: the files in the repository are the files that are served. "Release number, load check and offline use" in
 `docs/spec/page.md` describes the behavior, and `docs/RELEASE.md` describes a release.
+
+`PAGES` in `scripts/stamp.js` names the pages besides `index.html`. Their files get the release number, but the file list of `sw.js`
+holds only the files that `index.html` needs. The phone of a student therefore never loads the page for instructors.
 
 ## The engine's files
 
@@ -198,6 +205,23 @@ a local variable becomes stale. `S` is a constant: it is changed in place and ne
 5. Run `npm run stamp`.
 6. Add its selectors to `tests/lib/screens.js` and the way to it to `tests/browser/screens.test.js`.
 
+## The page for instructors
+
+`instructor.html` loads `css/base.css` and `css/instructor.css`, and these scripts in this order. The first three belong to the trainer, so
+a sign has the words, the icon and the color of the same command on the phone. They need no engine and no DOM; keep them so.
+
+| File | Contents |
+|---|---|
+| `js/drills.js`, `js/icons.js`, `js/command.js` | The drills, the icons and the command table of the trainer |
+| `js/qr.js` | `qr(text)`, the QR code as rows of modules, and `qrSvg()`. No DOM |
+| `js/instructor.js` | The signs (`SIGNS`, `VIEWS`), `trainerAddress()`, the keys, `showInstructorPage()` |
+
+- The rules for the scripts of the page (closures, `TT`, nothing at load) apply here too. The last script of `instructor.html` checks
+  `TDT_LOADED` and calls `TT.showInstructorPage()`.
+- To add a sign for a drill, add an entry to `SIGNS`: who trains at one time, five rows of a command key and a note, and the sentence at
+  the bottom. `tests/browser/instructor.test.js` checks the words and the sizes.
+- "Page for instructors" in `docs/spec/page.md` describes the behavior.
+
 ## Behavior
 
 The states, the alarm rules, the one-finger rule, the zones and the settings are in `docs/spec/behavior.md`. The
@@ -241,7 +265,7 @@ A drill touches the engine, the page and the tests:
    characters), with three `steps` and a `note` for the drill page, and with `lowStart: true` when the drill starts at low
    ready. Add the tip after a clean run in `next`. `partsOf()` and `runRows()` in `js/verdict.js` make the marks and the rows of
    Details; extend them when the result has new keys, with a check in `tests/engine/verdict.test.js`. Add a missing picture to `stepPics()` (`js/drill-art.js`), the sounds to `onEvent` (`js/session.js`)
-   and a recorder label to `DRILLS` (`js/recorder.js`). `js/command.js` has a command for each existing step. Give a new
+   and a recorder label to `DRILLS` (`js/recorder.js`). Add its sign to `SIGNS` (`js/instructor.js`). `js/command.js` has a command for each existing step. Give a new
    step a command there and a row in `tests/engine/command.test.js`.
 3. **Tests.** An expectation for the new label in `tests/expectations.js`, a synthetic recording in
    `tests/make-synthetic.js`, its rules in `tests/engine/drills.test.js`, its steps in `tests/engine/view.test.js`,

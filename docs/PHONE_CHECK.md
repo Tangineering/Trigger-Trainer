@@ -159,6 +159,16 @@ Do steps 1 to 4 for the right hand and for the left hand.
    full screen again.
 9. Ask an instructor to find the 180 limit without help. Write down the time.
 
+## Instructor page (WQ-082)
+
+1. Open the public page on the laptop for the class, then **About**, **Instructor page**, **Start the trainer**. Show it on the projector.
+2. Scan the QR code from the back of the room, with the iPhone and with the Android phone. The trainer opens. Write down the distance and the
+   width of the picture on the wall.
+3. Stand at the back of the room. Read the notes at the right side of **Low Ready** and the address under the QR code.
+4. Go through all signs with the presenter remote. If a key does nothing, write down which remote it is.
+5. On the phone, tap **About** and then **Instructor page**. Every sign can be read, and **Trainer** leads back.
+6. On a phone from the home-screen icon, do step 5 again.
+
 ## How it works (WQ-080, replaces the check of WQ-056)
 
 Select **Freestyle** first. Do steps 1 and 2 for the right hand and for the left hand.
