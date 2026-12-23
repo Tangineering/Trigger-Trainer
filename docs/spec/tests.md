@@ -143,6 +143,12 @@ state to `test-results/`.
 - **Touch.** `Input.dispatchTouchEvent` of the Chrome DevTools Protocol keeps a point down until a `touchEnd` names
   it. `touchEnd []` lifts all points. The actions of `finger.js` lift every point first; otherwise the one-finger rule
   ignores the new touch.
+- **First moment of a screen.** Some buttons and every link take no tap in the first 500 ms (D-183, D-190). `p.start()` waits for it. Call
+  `p.ready()` before another tap on them.
+- **A failed test.** The runner names the requests of the page that failed. A file that does not arrive leaves **Start** disabled, and the
+  test then reports "element is not enabled". The error `net::ERR_NO_BUFFER_SPACE` comes from Windows: the computer has no free port or
+  buffer for a connection (events 4231 and 4266 of `Tcpip` in the system log). `load()` in `page.js` opens the page again for this
+  error only, before the test begins, and prints it. The picture and the JSON file in `test-results/` hold the rest.
 - **Command.** `p.sign()` returns the command and the text of the present moment. `p.text(at.trainer.command)` returns
   what the screen shows, which can be up to 300 ms older. Each command has a row in `tests/engine/command.test.js`.
 - **Hidden trainer.** The page does not draw the trainer behind another screen. Read its texts while it shows.
@@ -163,6 +169,7 @@ state to `test-results/`.
   letters 8% larger, and counts the pages. `WQ_SCREENSHOTS` also writes pictures of the paper layout.
 - **Names in the documents.** `names.test.js` goes through the screens and collects their words. Every bold text and every name in capitals
   in `docs/CLASS_USE.md`, `docs/PHONE_CHECK.md` and `card.html` must be among them. In the two documents, use bold only for one name or one
-  text of the page; the column Phone of the phone check is the exception.
+  text of the page; the column Phone of the phone check is the exception. The test also checks the numbers of the steps in the phone check,
+  and that its section "Release check" has at most 20 steps for each phone.
 - **Screenshots.** The tests write screenshots to `docs/screenshots/` only when the environment variable
   `WQ_SCREENSHOTS` is set, for example to 1. A normal run leaves the working tree clean.

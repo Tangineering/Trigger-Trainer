@@ -111,8 +111,7 @@ Settings → **Advanced** → **Recording** records one labeled drill (motion, t
 file through the share sheet. Put it in `tests/recordings/<phone>/` and the replay tests check it
 automatically. Format and drills: `docs/RECORDINGS.md`.
 
-For on-phone testing before deploying, push to a branch Pages serves, or use any HTTPS tunnel to a local
-static server.
+For a test on a phone before a release, see "Test address" in `docs/RELEASE.md`.
 
 After a change to a served file, run `npm run stamp` and commit the result. It keeps the links, the offline file list and
 the checksums in step. Versions and tags: `docs/RELEASE.md`.

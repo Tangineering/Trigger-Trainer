@@ -18,7 +18,7 @@ const DRILL_MODES = [
   { id: 'box', name: 'Box Drill', sub: 'Shoot, walk, shoot', go: 'FIRE TWO OR MORE', next: 'Do it again just like that.', note: 'Mark four spots on the floor before you start. Always face the targets.', steps: [
     ['fire2', 'go', 'Start at spot 1, after the beep.'],
     ['frameBeeps', 'back', 'Three beeps tell you to walk.'],
-    ['box', 'move', 'Finger on the frame. Then 3, 4 and back to 1.']] },
+    ['box', 'move', 'Walk, then fire two. Then 3, 4 and back to 1.']] },
   { id: 'bill', name: 'Bill Drill', sub: 'Six fast shots', go: 'FIRE SIX', next: 'Now press a little faster.', note: 'The timer stops at shot six.', steps: [
     ['wait', 'wait', 'Finger on the frame.'],
     ['fire6', 'go', 'As fast as you can hold still.'],

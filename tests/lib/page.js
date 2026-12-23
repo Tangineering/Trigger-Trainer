@@ -14,7 +14,7 @@ const WALL = Date.UTC(2026, 0, 5, 10, 0, 0);
 let browser = null, server = null;
 
 class PageBase {
-  constructor(page, ctx, opts) { Object.assign(this, { page, ctx, opts, errors: [], fingers: new Set() }); }
+  constructor(page, ctx, opts) { Object.assign(this, { page, ctx, opts, errors: [], lost: [], fingers: new Set() }); }
 
   static async open(opts = {}) {
     const own = opts.site ? await serve(0, opts.site()) : null, srv = own || (server = server || await serve());
@@ -33,9 +33,24 @@ class PageBase {
     const p = new Page(await ctx.newPage(), ctx, opts);
     p.base = srv.base; p.server = srv; p.own = own; p.site = srv.site;
     p.page.on('pageerror', e => p.errors.push(e.message));
-    await p.page.goto(srv.base);
+    // Not an error by itself: some tests drop requests on purpose. saveFailure() shows them, because a file that does not arrive leaves Start off.
+    p.page.on('requestfailed', r => p.lost.push(`${r.url()} ${(r.failure() || {}).errorText}`));
+    await p.load();
     const wrong = await p.page.evaluate(() => __fonts.right()); if (wrong) p.errors.push(wrong);
     return p;
+  }
+  // Windows answers ERR_NO_BUFFER_SPACE when the computer has no free port or buffer for a connection. The page never saw the request, so
+  // it is opened again, before the test begins, and the output says so. Every other error stays an error, and so does this one later.
+  async load() {
+    const NO_ROOM = 'net::ERR_NO_BUFFER_SPACE';
+    for (let left = 5; ; left--) {
+      let error = null; this.lost.length = 0;
+      try { await this.page.goto(this.base); } catch (e) { error = e; }
+      const noRoom = error ? error.message.includes(NO_ROOM) : !this.opts.site && this.lost.some(l => l.endsWith(NO_ROOM));
+      if (noRoom && left) { console.log(`      the computer had no room for a connection (${NO_ROOM}): opened again`); await new Promise(ok => setTimeout(ok, 2000)); continue; }
+      if (error) throw error;
+      return;
+    }
   }
   get atScreen() { return at; }
 
@@ -60,7 +75,6 @@ class PageBase {
   live(rep, ms = 6000) { return this.until((s, rep) => !!s.drill && s.drill.phase === 'live' && (!rep || s.drill.rep === rep), ms, rep); }
   useFont(name, wide = false) { return this.page.evaluate(a => __fonts.use(...a), [name, wide]); }     // fonts.js
   sensor(kind) { return this.page.evaluate(kind => __sim.set({ kind }), kind); }          // 'ok', 'null' or 'none' (sim.js)
-  spin(rate) { return this.page.evaluate(alpha => __sim.set({ alpha }), rate); }          // keeps turning until spin(0)
 
   /* ---- fingers ---- */
   async touch(type, pts) {
@@ -121,8 +135,8 @@ class PageBase {
     await this.page.mouse.click(...at);
   }
   async tap(sel, settleMs = 100) { await this.click(sel); await this.wait(settleMs); }
-  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js).
-  ready() { return this.page.evaluate(() => TT.tapGuarded() && __sim.until(() => !TT.tapGuarded(), null, 60)); }
+  // Past the first 500 ms of a screen, in which some buttons take no tap (settled() in js/router.js). Release 0.18.1 has no such rule (release.test.js).
+  ready() { return this.page.evaluate(() => !!(window.TT && TT.tapGuarded && TT.tapGuarded()) && __sim.until(() => !TT.tapGuarded(), null, 60)); }
   async press1(sel) { await this.page.$eval(sel, e => e.click()); await this.wait(32); }  // for a control that is not on screen
   async set(sel, v) {
     await this.page.$eval(sel, (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, v);
@@ -135,7 +149,7 @@ class PageBase {
       await this.page.waitForTimeout(10);
     }
   }
-  async start(settleMs = 150) { await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
+  async start(settleMs = 150) { await this.ready(); await this.click(at.start.go); await this.started(); await this.wait(settleMs); }
   pause() { return this.tap(at.trainer.pause); }
   async openSettings() { await this.pause(); await this.tap(at.pause.settings); }
   // A panel of Advanced: from the start screen, the trainer, Pause, Settings, or another panel.
@@ -193,12 +207,14 @@ class PageBase {
 }
 const Page = finger(PageBase);
 
-// What the page looked like when a check failed: test-results/<file>-<test>.png and .json (CI keeps them).
+// What the page looked like when a check failed: test-results/<file>-<test>.png and .json (CI keeps them). There is no state on a page
+// that did not start, on instructor.html and on card.html.
 async function saveFailure(p, title) {
   const dir = path.join(ROOT, 'test-results'), name = (path.basename(process.argv[1], '.test.js') + '-' + title).replace(/[^\w-]+/g, '_').slice(0, 80);
+  if (p.lost.length) console.log('      requests that failed:', p.lost.join(', '));
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ state: await p.st(), errors: p.errors }, null, 1));
+    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ state: await p.st().catch(() => null), errors: p.errors, lost: p.lost }, null, 1));
     await p.page.screenshot({ path: path.join(dir, name + '.png'), timeout: 5000 });
   } catch (e) { console.log('      no picture of the failure:', e.message.split('\n')[0]); }
 }

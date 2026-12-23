@@ -34,7 +34,7 @@ function go(name) {
   const from = TT.screen;
   if (name === from) return;
   if (from && SCREENS[from].keep) focused[from] = $(SCREENS[from].el).contains(document.activeElement) ? document.activeElement : null;
-  TT.screen = name; guardTaps();
+  TT.screen = name; if (from) guardTaps();             // at load no tap has opened the start screen
   for (const [n, s] of Object.entries(SCREENS)) {
     $(s.el).classList.toggle('show', n === name);
     $(s.el).inert = n !== name;
@@ -50,8 +50,8 @@ function close() { go(opener[TT.screen]); }
 const engineRuns = () => !!SCREENS[TT.screen].engine && document.visibilityState === 'visible';
 
 /* ======================= the second tap of a double tap ======================= */
-// A new screen comes under the finger that has tapped. In its first moment a button bound with settled() takes no tap, so that the
-// second tap of a double tap starts, clears or sets nothing (D-183). A keyboard and a screen reader never tap twice by accident.
+// A new screen comes under the finger that has tapped. In its first moment a button bound with settled() and a link take no tap, so
+// that the second tap of a double tap starts, clears, sets or opens nothing (D-183, D-190). A keyboard and a screen reader never tap twice by accident.
 const TAP_GUARD_MS = 500;
 let guardT = -Infinity;
 /** Starts that moment. go() does it; a screen calls it when its buttons have moved. */
@@ -74,6 +74,8 @@ function watchBack() {
 // The Back that leaves full screen has opened Pause already (js/session.js); it must not close it again.
 function goBack() { const b = SCREENS[TT.screen].back; if (b && now() - TT.fullLeftT > 400) b(); }
 function bindRouter() {
+  // A link of the new screen can lie there too: the second tap must not open another site (D-190).
+  document.addEventListener('click', e => { if (e.detail && tapGuarded() && e.target.closest('a[href]')) e.preventDefault(); }, true);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !SCREENS[TT.screen].back) return;
     e.preventDefault();                                // Chrome would also close the watcher

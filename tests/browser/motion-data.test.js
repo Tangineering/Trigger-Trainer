@@ -206,8 +206,24 @@ test('no https', { motion: 'none', userAgent: ANDROID, init: 'Object.definePrope
 
 // The question of the iPhone stays open until the student answers.
 const question = 'DeviceMotionEvent.requestPermission = () => new Promise(ok => { window.answer = ok; });';
+// The rule of WebKit for the wake lock: only within 5 s of a tap, or after an earlier grant on the same page.
+const wakeRule = () => {
+  let tapT = -Infinity, granted = false; const asked = window.asked = []; window.locks = [];
+  addEventListener('click', () => { tapT = performance.now(); }, true);
+  Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => {
+    if (!granted && performance.now() - tapT > 5000) { asked.push('refused'); throw new DOMException('', 'NotAllowedError'); }
+    granted = true; asked.push('granted'); const lock = { released: false }; window.locks.push(lock); return lock;
+  } } });
+};
+test('the screen stays on after a slow answer to the question', { init: `${question} (${wakeRule})();` }, async p => {
+  const asked = () => p.page.evaluate(() => window.asked.join()), answer = () => p.page.evaluate(() => window.answer('granted'));
+  await p.tap(at.start.go, 6000); check('the wake lock is requested in the tap on Start, before the answer', await asked() === 'granted', await asked());
+  await answer(); await p.started(); await p.wait(100); check('a lock that is held is not requested again', (await p.st()).running && await asked() === 'granted', await asked());
+  await p.page.evaluate(() => { window.locks[0].released = true; document.dispatchEvent(new Event('visibilitychange')); }); await p.wait(50);
+  check('the phone has released it: the page asks again when it returns', await asked() === 'granted,granted', await asked());
+});
 test('while the phone asks', { motion: 'none', userAgent: IPHONE, init: question }, async p => {
-  const open = async () => { await p.click(at.start.go); await p.wait(400); return look(p); }, answer = async a => { await p.page.evaluate(a => window.answer(a), a); await p.page.waitForTimeout(50); await p.wait(100); return look(p); };
+  const open = async () => { await p.ready(); await p.click(at.start.go); await p.wait(400); return look(p); }, answer = async a => { await p.page.evaluate(a => window.answer(a), a); await p.page.waitForTimeout(50); await p.wait(100); return look(p); };
   let l = await open(); check('the page behind the question says Tap Allow', l.help && !l.s.running && l.title === 'Tap Allow' && /Tap Allow/.test(l.steps) && l.buttons === '' && await p.shown(at.motion.message), l);
   await p.tap(at.motion.back); l = await answer('granted'); check('Back: the answer that comes later starts nothing', l.s.screen === 'start' && !l.s.running, l);
   await open(); l = await answer('denied'); check('refused: the steps', l.title === 'Motion access is off', l); await p.tap(at.motion.back);

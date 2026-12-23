@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       phone_check:
-        description: 'The phone check of docs/PHONE_CHECK.md is done for this commit, on an iPhone and an Android phone'
+        description: 'The section Release check of docs/PHONE_CHECK.md is done for this commit, on an iPhone and an Android phone'
         required: true
         default: false
         type: boolean
@@ -77,7 +77,10 @@ jobs:
       - name: Start the Pages build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        # A refused request does not end the job: release and the tag are set, and the next step decides.
+        run: >
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          || echo "::warning::GitHub refused the request for the Pages build. The owner can start it now: gh api --method POST repos/$GITHUB_REPOSITORY/pages/builds"
       - name: Wait until the public page is the new release
         env:
           GH_TOKEN: ${{ github.token }}

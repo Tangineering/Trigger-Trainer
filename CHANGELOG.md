@@ -2,10 +2,13 @@
 
 All notable changes to the Trigger Discipline Trainer, newest first. Each section is one release of the page. Its number is
 the `Version x.y.z` line on About, and the tag `vX.Y.Z`. Sections up to 0.20.0 carry the version
-of the engine instead, which Settings → Advanced → Sensors shows beside the release number. Format follows
+of the engine instead, which Settings → Advanced → Sensors shows beside the release number. 0.19.0 and 0.20.0 were versions of the engine
+only and were not public. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+This release also contains the changes of 0.19.0 and 0.20.0 below, which were not public before.
 
 ### Added
 - About and Settings show one version number for the whole page. A recording holds it too.
@@ -62,6 +65,10 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   screen is red. Two fingers, missing sound and missing motion data have a command of their own.
 - **Set downrange**: when downrange is set, hold the button to set it again. A short tap no longer changes it. Low Ready and
   Transitions do not show the button until downrange is set.
+- **Set downrange** keeps its instruction, "Point at the targets, then tap", until you have done it, also while SAFE TO MOVE shows.
+- The Box Drill says "Then fire two" under MOVE TO SPOT, because no beep comes there. The spots are now numbered 1 to 4 as on the floor.
+  Low Ready and Transitions say "Muzzle low" before the first beep.
+- The start screen says when the volume in the page is 0.
 - When the finger slides from the trigger to the frame, the trainer says to lift it first, because it counts only after a lift.
 - With the volume in the page at 0 the trainer shows **DEMO: NO ALARMS** and says why, because no alarm can be heard.
 - **Pause** replaces the gear on the trainer. While you record, **REC** with the time takes its place.
@@ -79,14 +86,17 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
 - The page that asks to turn the phone has a picture and the new look.
 - New results for the drills and for the session. One large line says how the run went, and one tip says what to work on next. An
   alarm comes before accuracy, and accuracy before speed. The tip for an alarm fits its cause: the finger off the frame, movement during
-  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction of the
-  miss or the alarm. **Details** has the other figures.
+  the press, the muzzle, the swing of Transitions, or the trigger before the frame. Each shot, rep, spot or pair shows a check mark, the direction in
+  which the muzzle moved, or the alarm. **Details** has the other figures.
 - The buttons on the results have the names of **Pause**: **Restart**, **Change drill**, **Finish**, **Resume** and **Next
   student**. **Again**, **Keep training** and **New session** are gone. The session results also open from the drill results.
 
 ### Fixed
+- When the finger leaves the frame during a hard swing, the alarm now sounds also when another finger touches the screen. The
+  trainer could show SAFE TO MOVE with no finger on the frame.
+- iPhone: the screen stays on during training also when you take more than 5 seconds to answer the question for motion access.
 - A quick second tap no longer does something on the screen that has just opened: it cannot set downrange after **Start**, **Resume** or
-  **Restart**, or start a drill after **Change drill**.
+  **Restart**, start a drill after **Change drill**, or open a link after **Back** or **Done**.
 - A damaged saved setting no longer stops **Start**. That setting goes back to its default, and the others stay.
 - Settings shows how far the muzzle is from downrange while you turn the phone. The number stood still before.
 - **Next student** also clears downrange, so the next student does not start with the direction of the last one.
@@ -100,9 +110,9 @@ of the engine instead, which Settings → Advanced → Sensors shows beside the 
   once when **Start** is tapped with the phone upright, and it no longer covers the results, the summary or Settings.
 - A finger that stays on the frame while the phone is held upright for more than 3 s is no longer read as a finger on the
   trigger when the phone turns back.
-- After **New session** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
+- After **Next student** or **Start recording**, a finger that is already on the frame or the trigger counts at once.
 - Every button works while another finger touches the screen, for example **Set downrange** with the index finger on the
-  frame, or **Again** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
+  frame, or **Restart** right after a drill. A finger that rests on a button for longer than 0.7 s beside another finger
   does not press it.
 - Sound comes back after a call, Siri or the lock screen. While the phone has the sound stopped, the trainer shows
   **TAP FOR SOUND**; any tap brings it back, and an alarm that is still active sounds again.

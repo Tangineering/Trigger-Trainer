@@ -1,5 +1,5 @@
 // The second tap of a double tap (docs/spec/page.md, D-183): it lands on the screen that the first tap has opened. It must not set
-// downrange, start a drill or leave Finished. The two taps are real touches at the same point, 120 ms apart.
+// downrange, start a drill, leave Finished, or open a link of the start screen (D-190). The two taps are real touches at the same point, 120 ms apart.
 const { test, check, at } = require('../lib/page.js');
 const { SIZES } = require('../lib/audit.js');
 const { run, shotsOf } = require('../lib/runs.js');
@@ -9,7 +9,7 @@ const middle = async (p, sel) => { const b = await (await p.page.$(sel)).boundin
 async function twice(p, sel) {
   await p.ready(); const [x, y] = await middle(p, sel);
   await p.page.touchscreen.tap(x, y); await p.started(); await p.wait(GAP);
-  const under = await p.page.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); return b ? b.id || b.className : ''; }, [x, y]);
+  const under = await p.page.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button, a'); return b ? b.id || b.className || b.textContent : ''; }, [x, y]);
   await p.page.touchscreen.tap(x, y); await p.wait(100); return under;
 }
 // The results of a run; the real way to them is in results.test.js.
@@ -35,6 +35,26 @@ for (const size of SIZES) for (const hand of ['right', 'left']) test(`${size.nam
   if (wide) { await see('Restart on Finished', at.summary.restart, 'trainer', 'bill'); await results(p); await see('Restart on the results', at.results.restart, 'trainer', 'bill'); }
   check(`the second tap changes nothing (under the finger: ${[...new Set(under.filter(Boolean))].join(', ')})`, bad.length === 0, bad);
   check('it does lie on buttons, so this test means something', under.filter(Boolean).length >= 3, under);
+});
+
+// Back of the drill list and Done of Settings lie over About, Source or the button of a new version.
+for (const size of SIZES) for (const hand of ['right', 'left']) test(`back to the start screen, ${size.name}, ${hand} hand`, { size: size.size, settings: { hand } }, async p => {
+  await size.insets(p); await p.ctx.route(/ko-fi|github/, r => r.abort());
+  let opened = 0, loads = 0; p.ctx.on('page', () => opened++); p.page.on('framenavigated', () => loads++);
+  const under = [];
+  for (const [open, back] of [[at.start.drill, at.picker.back], [at.start.settings, at.settings.done], [at.start.about, at.about.back]]) for (const update of [false, true]) {
+    await p.page.evaluate(on => { document.getElementById('updateNote').hidden = !on; }, update);
+    await p.ready(); await p.tap(open); under.push(await twice(p, back)); const s = await p.st();
+    check(`${back}${update ? ', with a new version' : ''}: the start screen stays, and no link opens`, s.screen === 'start' && !s.running && !opened && !loads, [s.screen, opened, loads, under]);
+  }
+  // At 852 x 340, left hand, the point lies just beside About, which Chromium still gives the tap.
+  if (size.size[0] > size.size[1] && !(size.name === '852x340' && hand === 'left')) check('the second tap does lie on something, so this test means something', under.filter(Boolean).length >= 3, under);
+});
+test('a link after the first moment, and with the keyboard', async p => {
+  await p.ctx.route(/ko-fi|github/, r => r.abort()); await p.tap(at.start.settings); await p.ready(); await p.tap(at.settings.done, 50);
+  const opens = async act => { const page = p.ctx.waitForEvent('page', { timeout: 3000 }).then(w => w.close().then(() => true), () => false); await act(); return page; };
+  const link = 'a[href*="github.com"]'; check('Enter opens it at once', await opens(async () => { await p.page.focus(link); await p.page.keyboard.press('Enter'); }));
+  await p.ready(); check('a tap after 0.5 s opens it', await opens(() => p.page.click(link)));
 });
 
 test('later taps and the keyboard', { size: [852, 340], drill: 'bill' }, async p => {

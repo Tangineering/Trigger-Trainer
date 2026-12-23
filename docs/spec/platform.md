@@ -68,12 +68,13 @@ A web page cannot lock the orientation on iOS. **Start** and every return to the
 
 During a hard swing, iPhone Safari reports portrait for 1.5–4 s. The Pixel 11 did this once. The page therefore pauses
 only after portrait has persisted for `PORTRAIT_HOLD_MS` (3 s, D-60). Until then, `onMotion` and `feedTouches` give the
-engine the last landscape screen angle and touch list (D-68). The touch ids do not change, so the one-finger rule is not
-affected. A finger that lifts during this time is still reported as lifted when no other touch remains. A touch that
-starts during this time is not seen until the next touch event in landscape.
+engine the last landscape screen angle (D-68) and the last landscape touches whose fingers are still on the glass (D-189).
+The touch ids do not change, so the one-finger rule is not affected. A finger that lifts during this time is reported as
+lifted at once, also when another finger stays on the glass or touches it. A touch that starts during this time is not seen
+until the next touch event in landscape. A finger that returns to the frame while the phone still reports portrait therefore
+stops an alarm only after that event.
 
-After the 3 s, the engine keeps the last touch positions of the landscape layout, and only lifted fingers are taken away
-(D-155 b). A position on the upright screen has no meaning for the zones. A finger that is put down upright does not
+After the 3 s, the same rule for the touches applies (D-155 b). A position on the upright screen has no meaning for the zones. A finger that is put down upright does not
 count until it is lifted.
 
 `devicemotion` stops for 98–123 ms at each change of orientation on the iPhone. Without the gap bridge of section 1, a
@@ -97,7 +98,9 @@ values (D-46). The recorder keeps them as `rx` and `ry` (D-18).
 `navigator.vibrate` does not exist in iOS Safari. Do not build workarounds for it; iPhone vibration is not required.
 
 The function exists on Android. However, nobody has felt the shot vibration on a phone observed so far (Pixel 11, S20+;
-Ricky, 2026-10-24). WQ-023 Android Shot Vibration covers the cause. Until it is closed, no text on the page promises a
+Ricky, 2026-10-24). WQ-023 Android Shot Vibration covers the cause. A probable cause comes from the source of Chromium and is not
+confirmed on a phone: from Android 13 on, Chrome before version 162 loses each vibration of up to 1 s when touch feedback is off, which covers the
+shots and the alarms (commit d66ea4aaa561). There is also no vibration while the ringer is silent. Until it is closed, no text on the page promises a
 vibration.
 
 To check it, set **Values on the trainer** to **On** (Settings → **Advanced** → **Sensors**). The readout then has the line

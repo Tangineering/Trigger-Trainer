@@ -10,12 +10,12 @@ function screenAngle() {
 }
 const isPortrait = () => innerHeight > innerWidth;
 // D-60: a phone swung hard can report portrait for 1.5-4 s. Pause only once portrait has lasted this long;
-// until then the engine keeps running on the last landscape screen angle and touch list (D-68).
+// until then the engine keeps running on the last landscape screen angle (D-68) and on the last landscape touches that are still down (D-189).
 const PORTRAIT_HOLD_MS = 3000;
 // The hold is for a phone that was sideways: with no landscape frame since Start, portrait counts at once (WQ-063).
 TT.portraitT0 = null; TT.portraitHeld = false;          // first portrait frame time; true once the hold expired
 TT.landSeen = false;                                 // a landscape frame has been seen since Start
-let landAngle = null, landTouches = { list: [], vw: 0, vh: 0 };   // last landscape inputs
+let landAngle = null;                                // last landscape screen angle
 const portraitPending = () => isPortrait() && !TT.portraitHeld;
 
 /* ======================= inputs ======================= */
@@ -36,11 +36,11 @@ let curTouches = [], mousePt = null, mouseDown = false;
 TT.fed = { list: [], vw: innerWidth, vh: innerHeight };   // what the engine was given last: never portrait coordinates
 function feedTouches() {
   const list = mousePt ? curTouches.concat([mousePt]) : curTouches;
-  if (!isPortrait()) TT.fed = landTouches = { list, vw: innerWidth, vh: innerHeight };
-  else if (portraitPending() && list.length) TT.fed = landTouches;   // hold while a finger stays down (D-68)
-  // Upright for longer (paused): only lifts count. A place on the upright screen means nothing for the zones, and the
-  // engine resumes on this list when the phone turns back, before any new touch event (the frame strip would read as the
-  // trigger). A finger put down upright lands on the rotate page and never counts (isUiTouch).
+  if (!isPortrait()) TT.fed = { list, vw: innerWidth, vh: innerHeight };
+  // Upright, for a moment or for longer: only lifts count, and each finger for itself. A finger that touches the grip must not
+  // stand in for the one that has left the frame (D-189). A place on the upright screen means nothing for the zones, and the
+  // engine goes on with this list when the phone turns back, before any new touch event (the frame strip would read as the
+  // trigger). A finger put down upright counts from the first touch event in landscape.
   else TT.fed = { ...TT.fed, list: TT.fed.list.filter(p => list.some(q => q.id === p.id)) };
   applyTouches(TT.fed);
 }

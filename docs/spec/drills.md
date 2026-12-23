@@ -231,7 +231,9 @@ finger come first; see "Trainer" in `page.md`.
 | `done` | The commands of Freestyle | |
 
 Before the beep, the panel under the muzzle shows the number and the name of the drill, with the rep or the number of shots.
-During the run it shows the number of shots, with the rep, the pair or the spot. After a cancel by the
+In Low Ready and Transitions it says "Muzzle low" before the first beep instead (D-191), because a tap on the tile starts the
+drill without its page. During the run it shows the number of shots, with the rep, the pair or the spot. The spots read "Spot 1" to
+"Spot 4", then "Spot 1, last". Under MOVE TO SPOT 2 the panel says "Then fire two", because no beep comes there. After a cancel by the
 rotate page or by a hidden page it says "Cancelled. Start again." until the finger is on the frame, then "Cancelled. New
 run." until the beep. A run that starts with **Restart** does not show this text.
 

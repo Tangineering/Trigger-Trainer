@@ -17,7 +17,7 @@ const SIGNS = {
   bill: { who: ROOM, last: () => 'Your phone stays in Freestyle. The instructor gives the beep.', rows: [
     ['place', 'Muzzle at the target'], ['wait', 'From the instructor'], ['go', 'Fast, but hold still'], ['again', 'Until shot six'], ['back', 'After shot six']] },
   box: { who: ONE, last: m => `Always face the targets. ${ownPhone(m)}`, rows: [
-    ['place', 'At spot 1'], ['wait', 'One beep'], ['go', 'Hold still for each shot'], ['back', 'Then three beeps'], ['move', 'Walk. Then 3, 4, back to 1']] },
+    ['place', 'At spot 1'], ['wait', 'One beep'], ['go', 'Hold still for each shot'], ['back', 'Then three beeps'], ['move', 'Walk, fire two. Then 3, 4, 1']] },
   transitions: { who: ONE, last: m => `Two or three targets. ${ownPhone(m)}`, rows: [
     ['place', 'Muzzle low'], ['wait', 'One beep'], ['go', 'At the first target'], ['target', 'Finger may stay on the trigger'], ['back', 'After five pairs']] },
 };

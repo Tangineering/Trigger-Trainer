@@ -7,8 +7,8 @@
     moveDps: 25,         // rotation-rate alarm threshold, deg/s
     moveAcc: 1.5,        // linear-acceleration alarm threshold, m/s^2
     graceMs: 300,        // ignore motion this long after the finger leaves the frame
-    offFrameDeg: 5,      // off the frame, muzzle drift (deg, roll ignored) past this from where it pointed
-                         // when the finger left alarms, however slow; D-56, 5° (D-81)
+    offFrameDeg: 5,      // off the frame, muzzle drift (deg, roll ignored) past this from where it pointed when the loss of
+                         // the frame was confirmed (REST_LOSS_DEBOUNCE_MS after the lift) alarms, however slow; D-56, 5° (D-81)
     jerkMs: 300,         // during a press, total movement longer than this alarms (one short jerk doesn't); D-47
     rule180: true,       // alarm when the muzzle points more than limit180Deg from downrange
     limit180Deg: 90,

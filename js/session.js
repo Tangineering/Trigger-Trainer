@@ -128,8 +128,12 @@ function tick() {
 }
 
 /* ======================= lifecycle ======================= */
+// Keeps the screen on. WebKit grants it only within 5 s of a tap, or after an earlier grant on the same page, so start() asks before
+// the question for motion access. The phone releases the lock when the page is hidden.
+let wakeLock = null;
 async function requestWakeLock() {
-  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {}
+  if (wakeLock && !wakeLock.released) return;
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 /** Full screen and the landscape lock, where the browser has them. It needs a tap; without one the browser refuses. */
 async function fullScreen() {
@@ -160,7 +164,7 @@ async function askMotion() {
   try { return await DeviceMotionEvent.requestPermission(); } catch (e) { return e && e.name; } finally { clearTimeout(page); }
 }
 async function start(tap) {
-  Snd.init(); Snd.resume();                         // must happen inside the tap
+  Snd.init(); Snd.resume(); requestWakeLock();      // must happen inside the tap
   $('startNote').hidden = true;
   const mine = ++starts, answer = await askMotion();
   if (mine !== starts) return;                         // Back on the page behind the question, or a second tap on Start
@@ -170,7 +174,7 @@ async function start(tap) {
   TT.motionDenied = answer === 'denied';
   bindMotion();
   if (!TT.motionDenied) await fullScreen();            // the steps for Android need the menu of the browser
-  requestWakeLock();
+  requestWakeLock();                                   // again, if the first request was refused
   TT.running = true; TT.startedAt = now(); TT.landSeen = !isPortrait();
   beginDrillRun(TT.startedAt);
   if (!TT.sessionT0) TT.sessionT0 = TT.startedAt;

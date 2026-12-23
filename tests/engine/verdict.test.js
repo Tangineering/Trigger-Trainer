@@ -28,10 +28,10 @@ test('one miss', () => {
 });
 
 test('several misses: one tip', () => {
-  says('most of them in one direction', result('bill', 'Mlow-left Jlow-left Mright Mlow-left C C'), '2 of 6 clean', '2.60 s', 'Most misses went low left. Press straight back.');
+  says('most of them in one direction', result('bill', 'Mlow-left Jlow-left Mright Mlow-left C C'), '2 of 6 clean', '2.60 s', 'Most shots that moved went low left. Press straight back.');
   says('no direction has more than half', result('bill', 'Mlow Jhigh Mright Mlow C C'), '2 of 6 clean', '2.60 s', '4 shots were not clean. Press straight back.');
-  says('no clean shot', result('bill', 'Jlow Jlow Jlow Jlow Jlow Jlow'), '0 of 6 clean', '2.60 s', 'Most misses went low. Press straight back.');
-  says('Transitions, mostly after swings', result('transitions', 'C C Mleft C Mleft C C Mlow C C'), '7 of 10 clean', '5.80 s', 'Most misses went left. Stop the swing, then press.');
+  says('no clean shot', result('bill', 'Jlow Jlow Jlow Jlow Jlow Jlow'), '0 of 6 clean', '2.60 s', 'Most shots that moved went low. Press straight back.');
+  says('Transitions, mostly after swings', result('transitions', 'C C Mleft C Mleft C C Mlow C C'), '7 of 10 clean', '5.80 s', 'Most shots that moved went left. Stop the swing, then press.');
 });
 
 test('alarm comes first', () => {
@@ -109,7 +109,7 @@ const sum = o => ({ shots: 0, graded: 0, clean: 0, moved: 0, jerked: 0, unsafeSh
 const session = (o, more) => TT.sessionResult(sum(o), more), hears = (why, x, verdict, alarms, tip) => says(why, { ...x, second: x.alarms }, verdict, alarms, tip);
 test('Finished', () => {
   const list = n => Array.from({ length: n }, () => MOVE), miss = (dir, n) => ({ commonMiss: { dir, n } });
-  hears('as designed', session({ shots: 38, graded: 38, clean: 34, moved: 3, jerked: 1, ...miss('low-left', 3) }), '34 of 38 clean', '', 'Most misses went low left. Press straight back.');
+  hears('as designed', session({ shots: 38, graded: 38, clean: 34, moved: 3, jerked: 1, ...miss('low-left', 3) }), '34 of 38 clean', '', 'Most shots that moved went low left. Press straight back.');
   hears('an alarm comes first', session({ shots: 40, graded: 38, clean: 34, moved: 4, unsafeShots: 2, ...miss('low', 6) }, { alarms: list(2) }), '34 of 38 clean', '2 alarms', FRAME);
   hears('all clean with an alarm: no praise', session({ shots: 9, graded: 9, clean: 9 }, { alarms: [TURN] }), '9 of 9 clean', '1 alarm', TURNED);
   hears('the trigger before the frame', session({ shots: 6, graded: 6, clean: 6 }, { alarms: [FIRST] }), '6 of 6 clean', '1 alarm', ORDER);
@@ -126,7 +126,7 @@ test('Finished', () => {
   check('the length in words', [0, 1000, 59000, 60000, 660000, 5340000, 7500000, 90000000].map(len).join() === '0 seconds,1 second,59 seconds,1 minute,11 minutes,89 minutes,2 h 5 min,25 h 0 min', [0, 1000, 59000, 60000, 660000, 5340000, 7500000, 90000000].map(len));
   check('and in Details', [3000, 660000, 7500000].map(time).join() === '0:03,11:00,2:05:00', [3000, 660000, 7500000].map(time));
   const rows = (o, more) => session(o, { rule180: false, alarms: [PRESS], ...more }).rows.map(r => r.join(': ')).join(', ');
-  check('the details', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }) === 'Time: 0:00, Shots: 4, Clean: 2 (67%), Moved: 1 (33%), Jerked: 0 (0%), Shots in an alarm: 1, Most common miss: low left (1), Average movement: 0.50°, Steadiest shot: 0.10°, Movement alarms: 1', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }));
+  check('the details', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }) === 'Time: 0:00, Shots: 4, Clean: 2 (67%), Moved: 1 (33%), Jerked: 0 (0%), Shots in an alarm: 1, Most common direction: low left (1), Average movement: 0.50°, Steadiest shot: 0.10°, Movement alarms: 1', rows({ shots: 4, graded: 3, clean: 2, moved: 1, unsafeShots: 1, avgDev: .5, bestDev: .1, moveAlarms: 1, ...miss('low-left', 1) }));
   const counts = more => rows({}, more).split('0.00°, ').pop().replace(/^.*Steadiest shot: —, /, '');
   check('the alarms add up to the number beside the verdict, whatever the engine has counted', session({ moveAlarms: 9, breaks180: 9 }, { alarms: [MOVE, TURN, PRESS, SWING, FIRST] }).alarms === '5 alarms' && counts({ alarms: [MOVE, TURN, PRESS, SWING, FIRST] }) === 'Movement alarms: 3, Trigger before the frame: 1, 180 alarms: 1', counts({ alarms: [MOVE, TURN, PRESS, SWING, FIRST] }));
   check('180 alarms has a row when the rule is on, or when there was one', counts({ alarms: [] }) === 'Movement alarms: 0' && counts({ alarms: [], rule180: true }) === 'Movement alarms: 0, 180 alarms: 0', counts({ alarms: [] }));

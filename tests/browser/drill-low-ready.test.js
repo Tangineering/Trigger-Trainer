@@ -15,9 +15,9 @@ test('a run with every variation', { drill: 'lowready' }, async p => {
   const line = async (name, want, more = true) => { const l = await p.sign(); check(`${name}: "${want}"`, l === want && more, [l, (await p.st()).drill]); };
   await p.start(); await p.observe(); let d = await p.st();
   check('after Start the run is in standby: rep 0, nothing done, no shots, no cue pending', d.drill.id === 'lowready' && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drill.curShots === 0 && !d.drill.cuePending && d.drillRuns === 0, d);
-  await line('before any touch', 'FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5', !d.drill.dueSet);
+  await line('before any touch', 'FINGER ON THE FRAME | 2 Low Ready, Muzzle low', !d.drill.dueSet);
   await p.onFrame(4); d = await p.st();
-  await line('finger on the frame starts the delay', 'WAIT FOR THE BEEP | 2 Low Ready, Rep 1 of 5', d.drill.dueSet && d.drill.phase === 'standby');
+  await line('finger on the frame starts the delay', 'WAIT FOR THE BEEP | 2 Low Ready, Muzzle low', d.drill.dueSet && d.drill.phase === 'standby');
   d = await p.live(1); let o = await p.seen();
   await line('at the beep', 'RAISE, FIRE TWO | 0 of 2 shots, Rep 1 of 5', d.drill.rep === 1);
   let g = o.at('beep', { rep: 1 }) - o.at('rest');
@@ -97,7 +97,7 @@ test('cancel, early shots, a clean run', { drill: 'lowready' }, async p => {
   check("its Average reaction matches the observed frames and is the session's best average", near(rows.of(/^Average reaction/), avg) && rows.of(BEST) === rows.of(/^Average reaction/), [rows, avg]);
 
   await p.restart(); d = await p.st();
-  check('Restart: results closed, new run in standby at rep 0, run count stays 1, rep 1 of 5', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drillRuns === 1 && d.running && await p.sign() === 'FINGER ON THE FRAME | 2 Low Ready, Rep 1 of 5', d);
+  check('Restart: results closed, new run in standby at rep 0, run count stays 1, rep 1 of 5', !d.drillResOpen && d.drill.phase === 'standby' && d.drill.rep === 0 && d.drill.repsDone === 0 && d.drillRuns === 1 && d.running && await p.sign() === 'FINGER ON THE FRAME | 2 Low Ready, Muzzle low', d);
   await p.press1(at.results.change); d = await p.st();
   check('Change drill opens the drill list with this drill marked; the session goes on', await p.shown(at.picker.ov) && await p.highlighted() === 'lowready' && d.running && d.paused && !d.drillResOpen, d);
 });

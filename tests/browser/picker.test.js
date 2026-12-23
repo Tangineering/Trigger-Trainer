@@ -46,7 +46,7 @@ test('a tap starts the drill', async p => {
   await p.openPicker(); await p.tap(at.picker.back); let s = await p.st();
   check('Back closes the list, stores nothing and keeps Freestyle', s.screen === 'start' && await drill() === null && /Freestyle/.test(await button()) && s.drillSel === 'freestyle', s);
   await p.start(); await p.onFrame(5); s = await p.st();
-  check('Freestyle run: drill is null, the trainer names Freestyle and still arms', s.drill === null && s.armed && / \| 1 Freestyle$/.test(await p.sign()), s);
+  check('Freestyle run: drill is null, the trainer still arms and asks for downrange, then names Freestyle', s.drill === null && s.armed && / \| Point at the targets, then tap:$/.test(await p.sign()) && (await p.setDownrange(), / \| 1 Freestyle$/.test(await p.sign())), s);
   for (const [i, id] of IDS.entries()) {
     await p.reload(); await p.choose(id); s = await p.st();
     check(`a tap on ${id} stores it and starts it`, await drill() === id && s.screen === 'trainer' && s.running && !s.paused && (s.drill ? s.drill.id : 'freestyle') === id, s);
