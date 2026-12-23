@@ -10,14 +10,6 @@
 // When the change is accepted, `node tests/differential.js --renew` makes the working copy the frozen engine and
 // empties this list. It refuses while the comparison fails.
 module.exports = {
-  frozen: '0.20.0',
-  changes: [
-    {
-      why: 'WQ-073, D-153, D-171: a run ends only after a 180 alarm has cleared; the logs that differ go on differently from there',
-      paths: ['events.sequence', 'frames.drillPhase', 'packed.length', 'packed.drillEnd*', 'packed.trigOn*', 'packed.trigOff*', 'packed.shot*', 'packed.reset*',
-        'packed.alarmStart*', 'packed.alarmStop[]', 'packed.ok*', 'packed.drillBeep*', 'packed.downrange[]', 'packed.downrangeLost[]',
-        'state.drill.phase', 'state.drill.cueDueAt', 'state.drill.result.alarms', 'state.drill.result.withAlarm', 'state.drill.result.endT', 'state.drillRuns*'],
-      shots: {},
-    },
-  ],
+  frozen: '0.21.0',
+  changes: [],
 };

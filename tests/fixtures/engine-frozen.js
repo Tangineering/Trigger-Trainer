@@ -1,18 +1,8 @@
-/*
- * Trigger Discipline Trainer — core engine.
- * No DOM access. Shared by index.html (browser global `TDT`) and the Node tests (require).
- * Every input carries its own timestamp, so a recorded session replays deterministically.
- */
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.TDT = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+(function (globalThis, require) {
+// ===== engine/settings.js
+// The settings with their defaults, and the timing constants.
+(E => {
   'use strict';
-
-  // Bump when a change alters engine outputs for the same inputs. Recordings store this;
-  // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.20.0';
 
   const DEFAULTS = Object.freeze({
     hand: 'right',       // 'right' => muzzle at screen right, rear at left
@@ -33,21 +23,7 @@
     flipV: false,
     beepHz: 1650,        // drill start beep pitch, Hz (page only, D-110)
     beepMs: 350,         // drill start beep length, ms (page only, D-110)
-    classCycleMs: 8000, // shared Low Ready (class code): the beeps of every phone fall on this wall-clock cycle (D-135, D-136, D-138)
-  });
-
-  // Fractions of the viewport for a RIGHT-handed layout (muzzle at x=1). Left-handed mirrors x.
-  // Only 'rest' and 'trigger' are touch-sensitive; the rest are drawing only.
-  // 'trigger' and 'guard' also take a fixed pixel offset toward the muzzle: use zoneFor(name, vw) (D-71, D-72).
-  const ZONES = Object.freeze({
-    slide:   { x: .02, y: .03, w: .96, h: .21 },
-    frame:   { x: .23, y: .26, w: .75, h: .304 },
-    grip:    { x: .00, y: .26, w: .24, h: .74 },
-    guard:   { x: .24, y: .554, w: .32, h: .38 },   // rear end joins the grip's front edge; front edge + TRIGGER_FWD_PX
-    rest:    { x: .31, y: .28, w: .65, h: .264 },
-    trigger: { x: .28, y: .574, w: .28, h: .30 },  // + TRIGGER_FWD_PX; front edge = guard's front edge (D-87)
-    target:  { x: .60, y: .55, w: .38, h: .43 },   // shot movement indicator, under the muzzle; clear of the guard (D-74)
-    debug:   { x: .01, y: .30, w: .22, h: .66 },   // drawn over the grip (grip ignores touches)
+    classCycleMs: 8000,  // replay only (D-165): cycle of the shared Low Ready run; the page neither shows nor stores it
   });
 
   const K = Object.freeze({
@@ -71,14 +47,38 @@
                                  // after); longer gaps are credited 300 ms, and gaps over ORIENT_GAP_MS clear downrange
     DRILL_BEEP_HOLD_MS: 350,     // a drill start beep waits until the finger has been on the frame this long, so it
                                  // never overlaps the OK tone (D-98 g, D-104)
-    CLASS_JITTER_MS: 3000,       // shared Low Ready: each slot's beep is up to this much after its cycle start (D-135)
-    CLASS_JOIN_MS: 1500,         // shared Low Ready: a phone joins the first slot at least this far ahead (D-135)
+    CLASS_JITTER_MS: 3000,       // replay only (D-165), shared run: a slot's beep is up to this much after its cycle start
+    CLASS_JOIN_MS: 1500,         // replay only (D-165), shared run: a phone joins the first slot at least this far ahead
+  });
+
+  Object.assign(E, { DEFAULTS, K });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/settings.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/geometry.js
+// Zones and small mathematics: the hit test, rounding, freshness of the rotation data, orientation.
+(E => {
+  'use strict';
+  const { K } = E;
+
+  // Fractions of the viewport for a RIGHT-handed layout (muzzle at x=1). Left-handed mirrors x.
+  // Only 'rest' and 'trigger' are touch-sensitive; the rest are drawing only.
+  // 'trigger' and 'guard' also take a fixed pixel offset toward the muzzle: use zoneFor(name, vw) (D-71, D-72).
+  const ZONES = Object.freeze({
+    slide:   { x: .02, y: .03, w: .96, h: .21 },
+    frame:   { x: .23, y: .26, w: .75, h: .304 },
+    grip:    { x: .00, y: .26, w: .24, h: .74 },
+    guard:   { x: .24, y: .554, w: .32, h: .38 },   // rear end joins the grip's front edge; front edge + TRIGGER_FWD_PX
+    rest:    { x: .31, y: .28, w: .65, h: .264 },
+    trigger: { x: .28, y: .574, w: .28, h: .30 },  // + TRIGGER_FWD_PX; front edge = guard's front edge (D-87)
+    target:  { x: .60, y: .55, w: .38, h: .43 },   // shot movement indicator, under the muzzle; clear of the guard (D-74)
+    debug:   { x: .01, y: .30, w: .22, h: .66 },   // drawn over the grip (grip ignores touches)
   });
 
   /** Zone `name` in right-handed viewport fractions for a viewport `vw` CSS px wide, with the fixed
    *  pixel offsets applied: the trigger moves TRIGGER_FWD_PX toward the muzzle, and the guard's
    *  front edge moves with it (its rear end stays at the grip). Used by the engine's hit test and
-   *  by index.html's drawing, so touch and pixels match. */
+   *  by the drawing of the page, so touch and pixels match. */
   function zoneFor(name, vw) {
     const z = ZONES[name], d = vw > 1 ? K.TRIGGER_FWD_PX / vw : 0;
     if (name === 'trigger') return { x: z.x + d, y: z.y, w: z.w, h: z.h };
@@ -97,109 +97,41 @@
   const hasRotation = m => m.a != null && m.b != null && m.g != null;
   /** Is the last sample with rotation rates (time lastRotT, null = none yet) recent enough at time t? */
   const rotationFresh = (lastRotT, t) => lastRotT != null && t - lastRotT <= K.STALE_MOTION_MS;
-  const NOT_MEASURED = 'Not measured';   // grade of a shot pressed without fresh rotation data
 
-  function gradeShot(h, v, tol) {
-    const dev = Math.hypot(h, v);
-    const grade = dev <= tol ? 'Clean' : dev <= 2.5 * tol ? 'Moved' : 'Jerked';
-    let dir = '';
-    if (dev > tol) {
-      const vv = v < -0.4 * dev ? 'low' : v > 0.4 * dev ? 'high' : '';
-      const hh = h < -0.4 * dev ? 'left' : h > 0.4 * dev ? 'right' : '';
-      dir = [vv, hh].filter(Boolean).join('-');
-    }
-    return { dev, grade, dir };
+  /* ---------- orientation: unit quaternions [w, x, y, z], device frame -> reference frame ---------- */
+  /** Turn q in place by the body-frame rotation vector (ox, oy, oz), rad. The order of the terms decides the last digits
+   *  of every recorded angle, so do not change it. */
+  function turn(q, ox, oy, oz) {
+    const th = Math.hypot(ox, oy, oz);
+    if (!(th > 0)) return;
+    const sn = Math.sin(th / 2) / th, c = Math.cos(th / 2), dx = ox * sn, dy = oy * sn, dz = oz * sn;
+    const w = q[0], x = q[1], y = q[2], z = q[3];
+    const nw = w * c - x * dx - y * dy - z * dz, nx = w * dx + x * c + y * dz - z * dy,
+          ny = w * dy - x * dz + y * c + z * dx, nz = w * dz + x * dy - y * dx + z * c;
+    const n = Math.hypot(nw, nx, ny, nz);
+    q[0] = nw / n; q[1] = nx / n; q[2] = ny / n; q[3] = nz / n;
   }
-
-  /* ---------- drills (D-93, D-97, D-98) ---------- */
-  // Deterministic generator for drill delays (D-98 h): the page passes a seed when a run starts (row 'r'),
-  // so a recording replays to the same beep times. mulberry32: 32-bit state, returns [0, 1).
-  function mulberry32(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6D2B79F5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+  // Angle (deg) between R·ŷ and ŷ for a unit quaternion (roll about the muzzle axis ŷ leaves it unchanged).
+  function muzzleAngle(q) {
+    const x = q[1], z = q[3];
+    return Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (x * x + z * z)))) * 180 / Math.PI;
   }
-  // delayMs: random start-beep delay [lo, hi] once the finger is on the frame (D-98 a). A def with ready: false
-  // would be rejected by startDrill().
-  // Per-rep drills (a def with `reps`): `reps` reps of at least `shotsPerRep` shots; the cue (or, after the last rep,
-  // the end) comes `cueHoldMs` after the finger is back on the frame. `cue` names the drillCue; `next` says what
-  // follows it: 'standby' (Low Ready, D-96: the next rep's beep is delayMs after the cue) or 'live' (Box Drill, D-95:
-  // the next position is live at once, no beep). In Box data a "rep" is a shooting position.
-  // `shareable` (Low Ready, D-136): with a wall time at startDrill the run takes its beeps from the shared schedule.
-  // Single-string drills (a def with `shots`, Bill and Transitions): one beep, `shots` shots, timer stopped at the last.
-  // `pairShots` (Transitions, D-112 j) adds pair splits and transitions to the result; `onTriggerFree` (Transitions,
-  // D-111, D-112 d) suspends the move alarm while the finger is on the trigger from the first shot to the last.
-  const DRILL_DEFS = Object.freeze({
-    bill:     Object.freeze({ delayMs: Object.freeze([1000, 4000]), shots: 6, ready: true }),
-    transitions: Object.freeze({ delayMs: Object.freeze([2000, 5000]), shots: 10, pairShots: 2, onTriggerFree: true,
-                                 ready: true }),
-    lowready: Object.freeze({ delayMs: Object.freeze([2000, 5000]), reps: 5, shotsPerRep: 2, cueHoldMs: 750,
-                              cue: 'lowready', next: 'standby', shareable: true, ready: true }),
-    box:      Object.freeze({ delayMs: Object.freeze([1000, 4000]), reps: 5, shotsPerRep: 2, cueHoldMs: 0,
-                              cue: 'move', next: 'live', ready: true }),
-  });
-  // Shared Low Ready (D-135, D-136): a run started with a wall time (a class code) takes its start beeps from a
-  // schedule that is a pure function of the wall clock (ms) and the seed, so every phone with the same code beeps at
-  // the same instant. Slot k beeps at k * cycleMs + jitter(k), jitter(k) in [0, CLASS_JITTER_MS).
-  // Floored at CLASS_JITTER_MS, so slot times rise with k (nextSlotAfter relies on it).
-  const classCycle = S => Math.max(K.CLASS_JITTER_MS, (S && S.classCycleMs) || DEFAULTS.classCycleMs);
-  function slotAt(seed, cycleMs, k) {
-    return k * cycleMs + mulberry32((seed + Math.imul(k, 0x9E3779B9)) >>> 0)() * K.CLASS_JITTER_MS;
-  }
-  /** The slot with the earliest beep at or after wall time `w` (strictly after it when `strict`). Every k above
-   *  w / cycleMs qualifies and none below (w - CLASS_JITTER_MS) / cycleMs does, so the search is bounded.
-   *  Precondition: cycleMs >= CLASS_JITTER_MS (classCycle guarantees it), so slot times are monotonic in k. */
-  function nextSlotAfter(seed, cycleMs, w, strict) {
-    const lo = Math.max(0, Math.floor((w - K.CLASS_JITTER_MS) / cycleMs));
-    const hi = Math.max(0, Math.floor(w / cycleMs) + 1);
-    let best = null, bestW = Infinity;
-    for (let k = lo; k <= hi; k++) {
-      const sw = slotAt(seed, cycleMs, k);
-      if ((strict ? sw > w : sw >= w) && sw < bestW) { best = k; bestW = sw; }
-    }
-    return best;
-  }
-  // A run a pause or cancel interrupts: live, finishing, or standby once the delay has started (D-102).
-  const drillActive = d => !!d && (d.phase === 'live' || d.phase === 'finishing' || (d.phase === 'standby' && d.dueAt != null));
-
-  /* ---------- session totals (never trimmed, unlike st.shots) ---------- */
-  // D-45: shots fired during an alarm count in `shots`, `unsafe` and `dirs` only; the grade counts
-  // and the movement stats (devSum, devN, best) cover shots fired with no alarm. Of those, shots without rotation
-  // data (WQ-062) count in `unmeasured` only.
-  const newTally = () => ({ shots: 0, Clean: 0, Moved: 0, Jerked: 0, unsafe: 0, unmeasured: 0, devSum: 0, devN: 0, best: null, dirs: {} });
-  function addToTally(ty, shot) {
-    ty.shots++;
-    if (shot.dir) ty.dirs[shot.dir] = (ty.dirs[shot.dir] || 0) + 1;
-    if (shot.unsafe) { ty.unsafe++; return; }
-    if (!shot.motion) { ty.unmeasured++; return; }
-    ty[shot.grade]++;
-    ty.devSum += shot.dev; ty.devN++;
-    if (ty.best === null || shot.dev < ty.best) ty.best = shot.dev;
+  /** Muzzle angle (deg, roll ignored) between two orientations: that of conj(qRef) · q. */
+  function muzzleAngleFrom(qRef, q) {
+    const [aw, ax, ay, az] = qRef, [bw, bx, by, bz] = q;
+    return muzzleAngle([aw * bw + ax * bx + ay * by + az * bz, aw * bx - ax * bw - ay * bz + az * by,
+                        aw * by + ax * bz - ay * bw - az * bx, aw * bz - ax * by + ay * bx - az * bw]);
   }
 
-  /**
-   * Session summary from engine state. Pure; reads only st.tally / counters.
-   * `shots` and `unsafeShots` count every shot; `graded` (shots with no alarm, D-45, and with rotation data,
-   * WQ-062) is the base for clean/moved/jerked, cleanPct, avgDev and bestDev; `unmeasured` counts the shots without data. cleanPct is null when `graded` is 0.
-   */
-  function summarize(st) {
-    const ty = st.tally;
-    const graded = ty.shots - ty.unsafe - ty.unmeasured;
-    const dirs = Object.entries(ty.dirs).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    return {
-      shots: ty.shots, graded, clean: ty.Clean, moved: ty.Moved, jerked: ty.Jerked,
-      cleanPct: graded ? Math.round(100 * ty.Clean / graded) : null,
-      unsafeShots: ty.unsafe, unmeasured: ty.unmeasured,
-      avgDev: ty.devN ? ty.devSum / ty.devN : null, bestDev: ty.best,
-      commonMiss: dirs.length ? { dir: dirs[0][0], n: dirs[0][1] } : null,
-      moveAlarms: st.violations, breaks180: st.breaks180,
-    };
-  }
+  Object.assign(E, { turn, muzzleAngle, muzzleAngleFrom, ZONES, zoneFor, inZone, norm360, rt, r2, r4, hasRotation, rotationFresh });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/geometry.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/axis-estimate.js
+// The advisory estimate of the gyro axis order. It changes no engine output.
+(E => {
+  'use strict';
+  const { K, turn } = E;
 
   /* ---------- run-time gyro-axis estimate (advisory, D-57) ---------- */
   // Port of estimator E-2 with fused gravity from tests/axis-estimate.js (docs/PROPOSAL_2026-10-20.md
@@ -241,21 +173,15 @@
 
     // One window [0, j] of buf: integrate each candidate's rates, rotate g0, compare with g1.
     function score(j) {
-      const g0 = buf[0].g, g1 = buf[j].g;
+      const g0 = buf[0].g, g1 = buf[j].g, q = [1, 0, 0, 0];
       for (let c = 0; c < AXIS_CANDS.length; c++) {
         const { perm, sign } = AXIS_CANDS[c];
-        let w = 1, x = 0, y = 0, z = 0;
+        q[0] = 1; q[1] = q[2] = q[3] = 0;
         for (let k = 0; k < j; k++) {
           const r = buf[k].raw, dt = Math.min(buf[k + 1].t - buf[k].t, K.MAX_DT_S);
-          const ox = sign[0] * r[perm[0]] * D2R * dt, oy = sign[1] * r[perm[1]] * D2R * dt, oz = sign[2] * r[perm[2]] * D2R * dt;
-          const th = Math.hypot(ox, oy, oz);
-          if (!(th > 0)) continue;
-          const sn = Math.sin(th / 2) / th, cs = Math.cos(th / 2), dx = ox * sn, dy = oy * sn, dz = oz * sn;
-          const nw = w * cs - x * dx - y * dy - z * dz, nx = w * dx + x * cs + y * dz - z * dy,
-                ny = w * dy - x * dz + y * cs + z * dx, nz = w * dz + x * dy - y * dx + z * cs;
-          const n = Math.hypot(nw, nx, ny, nz);
-          w = nw / n; x = nx / n; y = ny / n; z = nz / n;
+          turn(q, sign[0] * r[perm[0]] * D2R * dt, sign[1] * r[perm[1]] * D2R * dt, sign[2] * r[perm[2]] * D2R * dt);
         }
+        const [w, x, y, z] = q;
         // g0 (reference frame) expressed in the device frame at the window end: R(q)^T g0.
         const R = [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
@@ -309,6 +235,502 @@
     return { add, reset, get result() { return result; } };
   }
 
+  Object.assign(E, { axisMismatch, createAxisEstimator });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/axis-estimate.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/grading.js
+// The grade of one shot and the totals of a session.
+(E => {
+  'use strict';
+
+  const NOT_MEASURED = 'Not measured';   // grade of a shot pressed without fresh rotation data
+
+  function gradeShot(h, v, tol) {
+    const dev = Math.hypot(h, v);
+    const grade = dev <= tol ? 'Clean' : dev <= 2.5 * tol ? 'Moved' : 'Jerked';
+    let dir = '';
+    if (dev > tol) {
+      const vv = v < -0.4 * dev ? 'low' : v > 0.4 * dev ? 'high' : '';
+      const hh = h < -0.4 * dev ? 'left' : h > 0.4 * dev ? 'right' : '';
+      dir = [vv, hh].filter(Boolean).join('-');
+    }
+    return { dev, grade, dir };
+  }
+
+  /* ---------- session totals (never trimmed, unlike st.shots) ---------- */
+  // D-45: shots fired during an alarm count in `shots`, `unsafe` and `dirs` only; the grade counts
+  // and the movement stats (devSum, devN, best) cover shots fired with no alarm. Of those, shots without rotation
+  // data (WQ-062) count in `unmeasured` only.
+  const newTally = () => ({ shots: 0, Clean: 0, Moved: 0, Jerked: 0, unsafe: 0, unmeasured: 0, devSum: 0, devN: 0, best: null, dirs: {} });
+  function addToTally(ty, shot) {
+    ty.shots++;
+    if (shot.dir) ty.dirs[shot.dir] = (ty.dirs[shot.dir] || 0) + 1;
+    if (shot.unsafe) { ty.unsafe++; return; }
+    if (!shot.motion) { ty.unmeasured++; return; }
+    ty[shot.grade]++;
+    ty.devSum += shot.dev; ty.devN++;
+    if (ty.best === null || shot.dev < ty.best) ty.best = shot.dev;
+  }
+
+  /**
+   * Session summary from engine state. Pure; reads only st.tally / counters.
+   * `shots` and `unsafeShots` count every shot; `graded` (shots with no alarm, D-45, and with rotation data,
+   * WQ-062) is the base for clean/moved/jerked, cleanPct, avgDev and bestDev; `unmeasured` counts the shots without data. cleanPct is null when `graded` is 0.
+   */
+  function summarize(st) {
+    const ty = st.tally;
+    const graded = ty.shots - ty.unsafe - ty.unmeasured;
+    const dirs = Object.entries(ty.dirs).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    return {
+      shots: ty.shots, graded, clean: ty.Clean, moved: ty.Moved, jerked: ty.Jerked,
+      cleanPct: graded ? Math.round(100 * ty.Clean / graded) : null,
+      unsafeShots: ty.unsafe, unmeasured: ty.unmeasured,
+      avgDev: ty.devN ? ty.devSum / ty.devN : null, bestDev: ty.best,
+      commonMiss: dirs.length ? { dir: dirs[0][0], n: dirs[0][1] } : null,
+      moveAlarms: st.violations, breaks180: st.breaks180,
+    };
+  }
+
+  Object.assign(E, { NOT_MEASURED, gradeShot, newTally, addToTally, summarize });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/grading.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/schedule.js
+// The random generator of the drill delays, and the schedule of a shared run (replay only).
+(E => {
+  'use strict';
+  const { DEFAULTS, K } = E;
+
+  // Deterministic generator for drill delays (D-98 h): the page passes a seed when a run starts (row 'r'),
+  // so a recording replays to the same beep times. mulberry32: 32-bit state, returns [0, 1).
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // REPLAY ONLY (D-165). The page has no class code any more and never starts a shared run. This schedule, setSlot,
+  // syncWall, an 'r' row with a fifth value and the 'w' row stay so that recordings of such a run replay exactly.
+  // Shared Low Ready (D-135, D-136): a run started with a wall time (a class code) takes its start beeps from a
+  // schedule that is a pure function of the wall clock (ms) and the seed, so every phone with the same code beeps at
+  // the same instant. Slot k beeps at k * cycleMs + jitter(k), jitter(k) in [0, CLASS_JITTER_MS).
+  // Floored at CLASS_JITTER_MS, so slot times rise with k (nextSlotAfter relies on it).
+  const classCycle = S => Math.max(K.CLASS_JITTER_MS, (S && S.classCycleMs) || DEFAULTS.classCycleMs);
+  function slotAt(seed, cycleMs, k) {
+    return k * cycleMs + mulberry32((seed + Math.imul(k, 0x9E3779B9)) >>> 0)() * K.CLASS_JITTER_MS;
+  }
+  /** The slot with the earliest beep at or after wall time `w` (strictly after it when `strict`). Every k above
+   *  w / cycleMs qualifies and none below (w - CLASS_JITTER_MS) / cycleMs does, so the search is bounded.
+   *  Precondition: cycleMs >= CLASS_JITTER_MS (classCycle guarantees it), so slot times are monotonic in k. */
+  function nextSlotAfter(seed, cycleMs, w, strict) {
+    const lo = Math.max(0, Math.floor((w - K.CLASS_JITTER_MS) / cycleMs));
+    const hi = Math.max(0, Math.floor(w / cycleMs) + 1);
+    let best = null, bestW = Infinity;
+    for (let k = lo; k <= hi; k++) {
+      const sw = slotAt(seed, cycleMs, k);
+      if ((strict ? sw > w : sw >= w) && sw < bestW) { best = k; bestW = sw; }
+    }
+    return best;
+  }
+
+  Object.assign(E, { mulberry32, classCycle, slotAt, nextSlotAfter });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/schedule.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/drills.js
+// The timed drills (D-93, D-97, D-98): definitions, the two drill families, and the run in progress. docs/spec/drills.md
+// describes the rules. core.js knows no drill: it calls the functions that createDrills() returns.
+(E => {
+  'use strict';
+  const { K, r4, mulberry32, classCycle, slotAt, nextSlotAfter } = E;
+
+  // delayMs: random start-beep delay [lo, hi] once the finger is on the frame (D-98 a). A def with ready: false
+  // would be rejected by startDrill().
+  // Per-rep drills (a def with `reps`): `reps` reps of at least `shotsPerRep` shots; the cue (or, after the last rep,
+  // the end) comes `cueHoldMs` after the finger is back on the frame. `cue` names the drillCue; `next` says what
+  // follows it: 'standby' (Low Ready, D-96: the next rep's beep is delayMs after the cue) or 'live' (Box Drill, D-95:
+  // the next position is live at once, no beep). In Box data a "rep" is a shooting position.
+  // `shareable` (Low Ready): replay only (D-165); with a wall time at startDrill the run is a shared run (schedule.js).
+  // Single-string drills (a def with `shots`, Bill and Transitions): one beep, `shots` shots, timer stopped at the last.
+  // `pairShots` (Transitions, D-112 j), the shots at each target, adds pair splits and transitions to the result;
+  // `onTriggerFree` (Transitions, D-111, D-112 d) suspends the move alarm while the finger is on the trigger from the first
+  // shot to the last.
+  const DRILL_DEFS = Object.freeze({
+    bill:     Object.freeze({ delayMs: Object.freeze([1000, 4000]), shots: 6, ready: true }),
+    transitions: Object.freeze({ delayMs: Object.freeze([2000, 5000]), shots: 10, pairShots: 2, onTriggerFree: true,
+                                 ready: true }),
+    lowready: Object.freeze({ delayMs: Object.freeze([2000, 5000]), reps: 5, shotsPerRep: 2, cueHoldMs: 750,
+                              cue: 'lowready', next: 'standby', shareable: true, ready: true }),
+    box:      Object.freeze({ delayMs: Object.freeze([1000, 4000]), reps: 5, shotsPerRep: 2, cueHoldMs: 0,
+                              cue: 'move', next: 'live', ready: true }),
+  });
+
+  const shotOf = x => ({ grade: x.grade, dev: x.dev, unsafe: x.unsafe });
+  const splitsOf = shots => { const out = []; for (let i = 1; i < shots.length; i++) out.push(r4(shots[i].t - shots[i - 1].t)); return out; };
+
+  /* A drill family is an object with these functions. d = the run (st.drill), def = its entry in DRILL_DEFS.
+       begin(d, t)          the start beep is due: before its event
+       shot(d, def, t, s)   shot `s` was fired while the run is live or finishing
+       finishing(d, def, t) one tick in phase finishing
+       free(d, def)         is the move alarm suspended while the finger is on the trigger?
+       step(d, def)         what the student must do now; see status()
+     `run` offers what both need: st, emit, setNextBeep(d, def, t), finish(d, t, result), cue(d, def, t), endWindow().
+     Phases: standby (waiting for the frame, then the random delay) -> live (beep given, counting shots) -> finishing (enough
+     shots, waiting for the finger on the frame) -> ended. */
+
+  /** Bill and Transitions: one beep and def.shots shots. The timer stops at the last shot, and the finger on the frame ends
+   *  the run, but never while a 180 alarm sounds (D-153). In Transitions (D-111, D-112) the finger on the trigger suspends the move alarm from the first shot to the last. */
+  function timedString(run) {
+    const { st } = run;
+    return {
+      begin() {},
+      shot(d, def, t, shot) {
+        if (d.phase !== 'live') return;                   // finishing: an ordinary Freestyle shot
+        d.shots.push(Object.assign({ t }, shotOf(shot)));
+        if (d.shots.length < def.shots) return;
+        const first = d.shots[0].t, splits = splitsOf(d.shots);
+        d.result = {
+          drill: d.id, seed: d.seed, beepT: d.beepT, first: r4(first - d.beepT), splits, total: r4(t - d.beepT),
+          shots: d.shots.map(shotOf), early: d.early, alarms: 0, withAlarm: false, endT: null,
+        };
+        if (def.pairShots) {                              // Transitions (D-112 j): within a pair vs between pairs
+          const between = i => (i + 1) % def.pairShots === 0;
+          const transitions = splits.filter((_, i) => between(i));
+          d.result.pairSplits = splits.filter((_, i) => !between(i));
+          d.result.transitions = transitions;
+          d.result.avgTransition = transitions.length ? r4(transitions.reduce((a, b) => a + b, 0) / transitions.length) : null;
+        }
+        d.phase = 'finishing';
+        if (def.onTriggerFree) run.endWindow();           // the window ends at the last shot's break (D-112 g)
+      },
+      finishing(d, def, t) {
+        if (!st.onRest || st.alarmActive) return;         // on the frame only a 180 alarm still sounds: the muzzle must turn back
+        d.result.alarms = d.alarms; d.result.withAlarm = d.alarms > 0; d.result.endT = t;
+        run.finish(d, t, d.result);
+      },
+      free: (d, def) => !!def.onTriggerFree && d.phase === 'live' && d.shots.length > 0,
+      step(d, def) {
+        if (d.phase === 'finishing') return 'frame';
+        if (!d.shots.length) return 'go';
+        return def.pairShots && d.shots.length % def.pairShots === 0 ? 'target' : 'again';
+      },
+    };
+  }
+
+  /** Low Ready and Box Drill: def.reps times at least def.shotsPerRep shots. When the finger has been on the frame for
+   *  cueHoldMs after them (D-98 b), the cue follows, or the end after the last rep. The finger leaving the frame before
+   *  that restarts the time (D-98 c). Box has cueHoldMs 0: its cue comes at the first tick with the finger on the frame,
+   *  after the OK event of that tick (same t, D-95). A 180 alarm holds back the end of the run, and the time of the last rep
+   *  then starts when the alarm has ended (D-153). It does not hold back a cue (D-171). */
+  function repetitions(run) {
+    const { st, emit } = run;
+    /** Box: from the previous cue (or the beep) to the first shot here. Low Ready: the reaction to the beep. */
+    function repResult(d, def) {
+      const c = d.cur, s = c.shots, shots = s.map(shotOf), counts = { early: c.early, alarms: c.alarms, withAlarm: c.alarms > 0 };
+      if (def.next === 'live') return { rep: c.rep, startT: c.startT, beepT: c.beepT, time: r4(s[0].t - c.startT), splits: splitsOf(s), shots, ...counts };
+      const rr = { rep: c.rep, beepT: c.beepT, reaction: r4(s[0].t - c.beepT), split: s.length > 1 ? r4(s[1].t - s[0].t) : null, shots, ...counts };
+      if (d.shared) { rr.shared = true; rr.slot = c.slot; }
+      return rr;
+    }
+    /** Box: the total ends at the last shot of the last position. Low Ready: at the end of the run. */
+    function runResult(d, def, t, lastShotT) {
+      const base = { drill: d.id, seed: d.seed, beepT: d.beepT, reps: d.reps }, counts = { early: d.early, alarms: d.alarms, withAlarm: d.alarms > 0, endT: t };
+      if (def.next === 'live') return { ...base, total: r4(lastShotT - d.beepT), ...counts };
+      const clean = d.reps.filter(x => !x.withAlarm).map(x => x.reaction);
+      const res = { ...base, total: r4(t - d.beepT),
+        avgReaction: clean.length ? r4(clean.reduce((a, b) => a + b, 0) / clean.length) : null,
+        bestReaction: clean.length ? Math.min.apply(null, clean) : null, ...counts };
+      if (d.shared) res.shared = true;
+      return res;
+    }
+    return {
+      begin(d, t) {
+        d.cur = { rep: d.rep, startT: t, beepT: t, shots: [], early: d.earlyPending, alarms: d.alarmsPending };
+        if (d.shared) d.cur.slot = d.slot;
+        d.earlyPending = 0; d.alarmsPending = 0;
+      },
+      shot(d, def, t, shot) {                             // more shots before the cue belong to the same rep
+        if (!d.cur) return;
+        d.cur.shots.push(Object.assign({ t }, shotOf(shot)));
+        if (d.cur.shots.length >= def.shotsPerRep) d.phase = 'finishing';
+      },
+      finishing(d, def, t) {
+        if (!st.onRest || (st.alarmActive && d.rep >= def.reps)) { d.cueDueAt = null; return; }
+        if (d.cueDueAt == null) d.cueDueAt = t + def.cueHoldMs;
+        if (t < d.cueDueAt) return;
+        const s = d.cur.shots, lastShotT = s[s.length - 1].t;
+        d.reps.push(repResult(d, def));
+        d.cur = null; d.cueDueAt = null;
+        if (d.rep >= def.reps) return run.finish(d, t, runResult(d, def, t, lastShotT));
+        run.cue(d, def, t);
+        if (def.next === 'live') {                        // Box: the next position is live now, no beep (D-95)
+          d.rep++;
+          // A (180) alarm still sounding at the cue marks the next position too; the run counted it already.
+          d.cur = { rep: d.rep, startT: t, beepT: null, shots: [], early: 0, alarms: st.alarmActive ? 1 : 0 };
+          d.phase = 'live';
+        } else {                                          // Low Ready: the next beep follows the cue (D-96)
+          run.setNextBeep(d, def, t);
+          d.phase = 'standby';
+        }
+      },
+      free: () => false,
+      step(d, def) {
+        if (d.phase === 'finishing') return d.cueDueAt != null ? 'keep' : 'frame';
+        if (d.cur && d.cur.shots.length) return 'again';
+        return d.rep > 1 && def.next === 'live' && st.onRest ? 'move' : 'go';
+      },
+    };
+  }
+
+  // A run a pause or cancel interrupts: live, finishing, or standby once the delay has started (D-102).
+  const drillActive = d => !!d && (d.phase === 'live' || d.phase === 'finishing' || (d.phase === 'standby' && d.dueAt != null));
+
+  /**
+   * The run in progress (st.drill, null = Freestyle) and the results (st.drillRuns) of one engine.
+   * @param host  { emit, rebaseDrift(): restart the drift reference, resetPress(): restart the movement time of the press }
+   */
+  function createDrills(S, st, { emit, rebaseDrift, resetPress }) {
+    let cueT = null;                                      // time of the last cue of this run; for status() only
+    const run = {
+      st, emit, setNextBeep,
+      endWindow() { rebaseDrift(); resetPress(); },
+      cue(d, def, t) { cueT = t; emit({ type: 'drillCue', t, drill: d.id, cue: def.cue, rep: d.rep }); },
+      finish(d, t, result) {
+        d.result = result; d.phase = 'ended';
+        st.drillRuns.push(result);
+        emit({ type: 'drillEnd', t, drill: d.id, result });
+      },
+    };
+    const strings = timedString(run), reps = repetitions(run);
+    const family = d => (DRILL_DEFS[d.id].reps ? reps : strings);
+
+    /** The next start beep: a random delay from t, or the next slot of a shared run (replay only, D-165). */
+    function setNextBeep(d, def, t) {
+      if (d.shared) return setSlot(d, t + d.wallOff + K.CLASS_JOIN_MS, false);   // no generator call
+      const [lo, hi] = def.delayMs;
+      d.dueAt = t + lo + d.rng() * (hi - lo);
+    }
+    // Replay only (D-165), shared run: the first slot at or after (`strict`: after) wall time w.
+    function setSlot(d, w, strict) {
+      d.slot = nextSlotAfter(d.seed, classCycle(S), w, strict);
+      d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
+    }
+
+    function standby(d, def, t) {
+      // Rep 1: the delay starts at the first armed tick on the frame. Later Low Ready reps: the cue set it.
+      if (d.dueAt == null && st.armed && st.onRest) setNextBeep(d, def, t);
+      if (d.dueAt == null || t < d.dueAt) return;
+      // The beep only plays with the finger on the frame: if it is off when due, at the first tick back on.
+      // It also waits until the finger has been on the frame DRILL_BEEP_HOLD_MS, clear of the OK tone (D-104).
+      if (!st.onRest || t - st.restSinceT < K.DRILL_BEEP_HOLD_MS) {
+        if (d.shared) setSlot(d, t + d.wallOff, true);    // a slot the finger is not ready for passes silently (D-136 c)
+        return;
+      }
+      d.rep++; d.phase = 'live';
+      if (d.rep === 1) d.beepT = t;
+      family(d).begin(d, t);
+      // An alarm (180) still sounding at the beep marks the run and the rep; it counts into the run only once per episode,
+      // and into this rep only if it is not already there from between the reps.
+      if (st.alarmActive) {
+        if (!d.alarmCounted) d.alarms++;
+        if (d.cur && !d.alarmInPending) d.cur.alarms++;
+        d.alarmCounted = true;
+      }
+      d.alarmInPending = false;
+      emit({ type: 'drillBeep', t, drill: d.id, rep: d.rep });
+    }
+
+    /** One tick, at the end of the engine's tick. */
+    function tick(t) {
+      const d = st.drill;
+      if (!d) return;
+      const def = DRILL_DEFS[d.id];
+      if (!st.alarmActive) { d.alarmCounted = false; d.alarmInPending = false; }   // the episode is over
+      if (d.phase === 'standby') standby(d, def, t);
+      else if (d.phase === 'finishing') family(d).finishing(d, def, t);
+    }
+
+    function shot(t, s) {
+      const d = st.drill;
+      if (!d) return;
+      const def = DRILL_DEFS[d.id];
+      if (d.phase === 'standby') {                        // before the beep: counted, not timed (D-98 d)
+        d.early++;
+        if (def.reps) d.earlyPending++;                   // per-rep: carried into the next rep's result
+      } else if (d.phase !== 'ended') family(d).shot(d, def, t, s);
+    }
+
+    // Counts alarm episodes from the beep to the end (a move alarm escalating to 180 is one episode).
+    // Per-rep drills also count into the rep in progress, and (Low Ready) an episode that starts between reps (standby
+    // after rep 1's beep) into the run and the next rep (carried in alarmsPending to its beep). The other drills have no
+    // standby after the beep.
+    function alarm() {
+      const d = st.drill;
+      if (!d) return;
+      if (d.phase === 'live' || d.phase === 'finishing') { d.alarms++; if (d.cur) d.cur.alarms++; d.alarmCounted = true; }
+      else if (d.phase === 'standby' && d.rep > 0) { d.alarms++; d.alarmsPending++; d.alarmCounted = true; d.alarmInPending = true; }
+    }
+
+    function freshRun(d) {
+      cueT = null;
+      if (d.shared) d.slot = null;                  // shared / wallOff / seed belong to the run and stay
+      d.phase = 'standby'; d.dueAt = null; d.beepT = null; d.rep = 0; d.shots = []; d.early = 0; d.alarms = 0; d.result = null;
+      d.reps = []; d.cur = null; d.cueDueAt = null; d.earlyPending = 0;   // per-rep (a cancel loses the reps, D-98 e, D-107)
+      d.alarmsPending = 0; d.alarmCounted = false; d.alarmInPending = false;
+      return d;
+    }
+
+    /** Does the drill suspend the move alarm now? Only while the finger is on the trigger (D-112 d). */
+    const free = () => !!st.drill && !!st.trig && family(st.drill).free(st.drill, DRILL_DEFS[st.drill.id]);
+
+    // A run replaced or dropped inside the Transitions window: re-take the drift reference (as at a lift, D-112 f) so
+    // the swing already made does not alarm at the next tick, and clear the window flag.
+    function closeWindow() {
+      if (free()) rebaseDrift();
+      st.drillFree = false;
+    }
+
+    /** Start a run of drill `id` (a ready DRILL_DEFS key) with generator seed `seed`. Returns false and changes
+     *  nothing for an unknown or not-yet-built drill. A run already in progress is cancelled first. `wall` (optional,
+     *  ms, the wall clock at t) makes a shareable drill a shared run: replay only (D-165), the page never passes it. */
+    function start(t, id, seed, wall) {
+      const def = Object.prototype.hasOwnProperty.call(DRILL_DEFS, id) ? DRILL_DEFS[id] : null;
+      if (!def || !def.ready) return false;
+      closeWindow();
+      if (drillActive(st.drill)) emit({ type: 'drillCancel', t, drill: st.drill.id });
+      const shared = !!def.shareable && Number.isFinite(wall);
+      st.drill = freshRun({ id, seed: seed >>> 0, rng: mulberry32(seed), shared, wallOff: shared ? wall - t : null });
+      return true;
+    }
+
+    /** Back to Freestyle: cancel any run in progress (event) and drop the drill. */
+    function cancel(t) {
+      if (!st.drill) return;
+      closeWindow();
+      if (drillActive(st.drill)) emit({ type: 'drillCancel', t, drill: st.drill.id });
+      st.drill = null;
+    }
+
+    /** A pause cancels a run without the completion tone; the drill waits in a fresh standby (D-98 e).
+     *  The generator carries on, so the next run's delay is still decided by the seed. */
+    function pause(t) {
+      if (!drillActive(st.drill)) return;
+      emit({ type: 'drillCancel', t, drill: st.drill.id });
+      freshRun(st.drill);
+    }
+
+    /** Replay only (D-165). The wall clock at engine time t (after a resume): re-anchor a shared run, keeping the pending slot. */
+    function syncWall(t, wall) {
+      const d = st.drill;
+      if (!d || !d.shared || !Number.isFinite(wall)) return;
+      d.wallOff = wall - t;
+      if (d.phase === 'standby' && d.dueAt != null && d.slot != null) d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
+    }
+
+    /**
+     * What the student must do now, for the texts of the page; null in Freestyle. A new object at each call.
+     *   drill, phase, result (of a finished run), early (shots before a beep)
+     *   step    'place'  put the finger on the frame, the delay has not started
+     *           'wait'   wait for the start beep (the finger may have left the frame: view().onRest)
+     *           'go'     fire the first shot of the rep
+     *           'move'   Box Drill: walk to spot `rep`; it becomes 'go' when the finger leaves the frame
+     *           'again'  fire again
+     *           'target' Transitions: go on to target number `target`
+     *           'frame'  enough shots: finger back on the frame
+     *           'keep'   Low Ready: keep the finger on the frame until the cue
+     *           'done'   the run has ended
+     *   rep, reps, repsDone   the rep in progress, or the next one before its beep (from 1); 1 of 1 in a single string
+     *   shots, need           shots of this rep (of the run in a single string), and how many it needs
+     *   target                Transitions: number of the present or next target, else null
+     *   cueT, beepAt          time of the last three-beep cue; time at which the start beep is due; else null
+     */
+    function status() {
+      const d = st.drill;
+      if (!d) return null;
+      const def = DRILL_DEFS[d.id], waiting = d.phase === 'standby', shots = d.cur ? d.cur.shots.length : d.shots.length;
+      return {
+        drill: d.id, phase: d.phase, result: d.result, early: d.early,
+        step: waiting ? (d.dueAt == null ? 'place' : 'wait') : d.phase === 'ended' ? 'done' : family(d).step(d, def),
+        rep: waiting ? d.rep + 1 : d.rep, reps: def.reps || 1, repsDone: d.reps.length,
+        shots, need: def.shotsPerRep || def.shots, target: def.pairShots ? Math.floor(shots / def.pairShots) + 1 : null,
+        cueT, beepAt: waiting ? d.dueAt : null,
+      };
+    }
+
+    return { start, cancel, pause, syncWall, tick, shot, alarm, free, status };
+  }
+
+  Object.assign(E, { DRILL_DEFS, createDrills });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/drills.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/view.js
+// What the page may read of an engine between two calls.
+(E => {
+  'use strict';
+
+  /** One read-only object for the life of the engine: each field reads the present state, so a frame allocates nothing. The
+   *  lists (shots, trace, drillRuns), tally, touches and axisEst are those of the engine: read them, never change or keep them.
+   *  The names are those of the state where the value is the same. docs/ARCHITECTURE.md lists the fields. */
+  function createView(st, { muzzleBack, extraFinger }) {
+    const traced = () => (st.trig && st.trig.trace.length ? st.trig : st.lastTrace);
+    return Object.freeze({
+      // finger
+      get armed() { return st.armed; },
+      get onRest() { return st.onRest; },
+      get restContact() { return st.restContact; },
+      get onTrigger() { return !!st.trig; },
+      get pull() { return st.trig ? st.trig.pull : 0; },
+      get fired() { return !!st.trig && st.trig.fired; },
+      get inPress() { return st.inPress; },
+      get ignored() { return st.ignored.size; },
+      get extraFinger() { return extraFinger(); },
+      get touches() { return st.touches; },
+      // alarms
+      get alarmActive() { return st.alarmActive; },
+      get alarmReason() { return st.alarmReason; },
+      get muzzleBack() { return muzzleBack(); },
+      get violations() { return st.violations; },
+      get breaks180() { return st.breaks180; },
+      get drillFree() { return st.drillFree; },
+      // motion
+      get refSet() { return st.refSet; },
+      get dev180() { return st.dev180; },
+      get devOff() { return st.devOff; },
+      get aimH() { return st.aimH; },
+      get aimV() { return st.aimV; },
+      get rotEMA() { return st.rotEMA; },
+      get linEMA() { return st.linEMA; },
+      get motionEvents() { return st.motionEvents; },
+      get axisEst() { return st.axisEst; },
+      // shots
+      get shots() { return st.shots; },
+      get tally() { return st.tally; },
+      get trace() { const tr = traced(); return tr ? tr.trace : null; },
+      get traceBreak() { const tr = traced(); return tr ? tr.breakIdx : -1; },
+      get drillRuns() { return st.drillRuns; },
+      get tickT() { return st.lastTickT; },
+    });
+  }
+
+  Object.assign(E, { createView });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/view.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/core.js
+// The trainer: the finger, the trigger and the alarms. These parts share their state and their order inside a tick matters,
+// so they stay in one file.
+(E => {
+  'use strict';
+  const { K, ZONES, zoneFor, inZone, norm360, hasRotation, rotationFresh, turn, muzzleAngle, muzzleAngleFrom, NOT_MEASURED,
+    gradeShot, newTally, addToTally, createDrills, createAxisEstimator, createView } = E;
+
   /**
    * @param S     settings object (read live; the page may mutate it between sessions)
    * @param opts  { onEvent: fn({type, t, ...}) }
@@ -339,12 +761,16 @@
       ctrl: null,                                  // id of the one touch that controls the engine (D-113, D-115)
       ignored: new Set(),                          // ids of touches ignored until lifted (D-115); see touches()
       axisEst: null,                               // advisory gyro-axis estimate {cand, margin, motionS, windows} (D-57)
-      drill: null,                                 // current drill run (null = Freestyle); see startDrill()
+      drill: null,                                 // current drill run (null = Freestyle); see drills.js
       drillRuns: [],                               // results of the runs finished this session (resetStats clears)
       drillFree: false,                            // Transitions window this tick: no move alarm on the trigger (D-112 d)
     };
     let grav = null, vw = 1, vh = 1;
     const axisEstimator = createAxisEstimator();
+    /** Off the frame: count the drift from where the muzzle points now (D-56). */
+    const rebaseDrift = () => { if (st.qOff) st.qOff = st.q.slice(); };
+    const drills = createDrills(S, st, { emit, rebaseDrift, resetPress: () => { st.trig.moveMs = 0; } });
+    const view = createView(st, { muzzleBack, extraFinger });
 
     // 'auto' = x/y/z rotationRate order on every platform (the only order real recordings fit; D-52).
     const axisMode = () => (S.axisMode === 'auto' ? 'ios' : S.axisMode);
@@ -423,32 +849,9 @@
       const pw = st.prevW, dtQ = pw ? Math.min(gapS, K.ORIENT_BRIDGE_MS / 1000) : 0;
       const mx = pw ? (pw[0] + wx) / 2 : wx, my = pw ? (pw[1] + wy) / 2 : wy, mz = pw ? (pw[2] + wz) / 2 : wz;
       st.prevW = [wx, wy, wz];
-      const D2R = Math.PI / 180, ox = mx * D2R * dtQ, oy = my * D2R * dtQ, oz = mz * D2R * dtQ;
-      const th = Math.hypot(ox, oy, oz);
-      if (th > 0) {
-        const sn = Math.sin(th / 2) / th, c = Math.cos(th / 2);
-        const [w, x, y, z] = st.q, dx = ox * sn, dy = oy * sn, dz = oz * sn;
-        const nq = [w * c - x * dx - y * dy - z * dz, w * dx + x * c + y * dz - z * dy,
-                    w * dy - x * dz + y * c + z * dx, w * dz + x * dy - y * dx + z * c];
-        const n = Math.hypot(nq[0], nq[1], nq[2], nq[3]);
-        st.q = nq.map(v => v / n);
-      }
-      if (reOff) st.qOff = st.q.slice();
-    }
-
-    // Angle between R·ŷ and ŷ for a unit quaternion (roll about the muzzle axis ŷ leaves it unchanged).
-    function muzzleAngle(q) {
-      const x = q[1], z = q[3];
-      return Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (x * x + z * z)))) * 180 / Math.PI;
-    }
-
-    function deviation180() { return muzzleAngle(st.q); }
-
-    /** Muzzle angle (deg, roll ignored) between orientation qRef and now: qRel = conj(qRef) · st.q. */
-    function deviationFrom(qRef) {
-      const [aw, ax, ay, az] = qRef, [bw, bx, by, bz] = st.q;
-      return muzzleAngle([aw * bw + ax * bx + ay * by + az * bz, aw * bx - ax * bw - ay * bz + az * by,
-                          aw * by + ax * bz - ay * bw - az * bx, aw * bz - ax * by + ay * bx - az * bw]);
+      const D2R = Math.PI / 180;
+      turn(st.q, mx * D2R * dtQ, my * D2R * dtQ, mz * D2R * dtQ);
+      if (reOff) rebaseDrift();
     }
 
     /** list = [{id, cx, cy, rx, ry}] in CSS px; w/h = viewport */
@@ -543,7 +946,7 @@
 
     function startMoveAlarm(t) {
       st.alarmActive = true; st.alarmReason = 'move'; st.violations++;
-      drillAlarm();
+      drills.alarm();
       emit({ type: 'alarmStart', t, reason: 'move', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180, devOff: st.devOff });
     }
 
@@ -570,11 +973,11 @@
 
     function endTrigger(t) {
       if (st.trig && st.trig.trace.length) st.lastTrace = st.trig;
-      const wasFree = freeOnTrigger();
+      const wasFree = drills.free();
       st.trig = null;
       // Transitions (D-112 f): a finger lifted off the trigger inside the window, not onto the frame, is judged by the
       // normal off-frame rules from here, so the swing already made is not counted as drift.
-      if (wasFree && st.qOff) st.qOff = st.q.slice();
+      if (wasFree) rebaseDrift();
       st.trigOffAt = t;
       emit({ type: 'trigOff', t });
     }
@@ -598,248 +1001,40 @@
       addToTally(st.tally, shot);
       tr.fired = true; tr.breakT = t; tr.breakIdx = tr.trace.length;
       emit({ type: 'shot', t, shot });
-      if (st.drill) drillShot(t, shot);
+      drills.shot(t, shot);
     }
 
-    /* Drill run (D-97, D-98). Phases: standby (waiting for the frame, then the random delay) → live (beep given,
-       counting shots) → finishing (the last shot, def.shots, fired, timer stopped, waiting for the finger on the frame)
-       → ended. Transitions (D-111, D-112) is single-string with shots: 10; from its first shot until the tenth (phase
-       live, at least one shot) the finger on the trigger suspends the move alarm (freeOnTrigger, gated in tick()).
-       Per-rep drills loop live → finishing once per rep: finishing waits cueHoldMs with the finger on the frame,
-       then emits drillCue (reps 1–4) or drillEnd (last rep). After the cue Low Ready (D-96, next: 'standby') goes
-       back to standby with the next beep due delayMs after it; Box Drill (D-95, next: 'live', cue 'move') makes the
-       next position live at once. */
-    function drillShot(t, shot) {
-      const d = st.drill;
-      const def = DRILL_DEFS[d.id];
-      if (d.phase === 'standby') {                        // before the beep: counted, not timed (D-98 d)
-        d.early++;
-        if (def.reps) d.earlyPending++;                   // per-rep: carried into the next rep's result
-        return;
+    /** Is the muzzle back inside the limit, so that a 180 alarm may end? True without the rule or without downrange. */
+    function muzzleBack() { return !S.rule180 || !st.refSet || st.dev180 < S.limit180Deg - K.HYST_180_DEG; }
+
+    /** Does an ignored finger (D-115) lie on the frame strip or on the trigger, where it does nothing? */
+    function extraFinger() {
+      for (const id of st.ignored) {
+        const tc = st.touches.get(id);
+        if (tc && (inZone(tc, ZONES.rest) || inZone(tc, zoneFor('trigger', vw)))) return true;
       }
-      if (def.reps) {                                     // per-rep (Low Ready, Box): shots of the rep in progress
-        if (d.phase !== 'live' && d.phase !== 'finishing') return;
-        d.cur.shots.push({ t, grade: shot.grade, dev: shot.dev, unsafe: shot.unsafe });
-        if (d.phase === 'live' && d.cur.shots.length >= def.shotsPerRep) d.phase = 'finishing';
-        return;
-      }
-      if (d.phase !== 'live') return;                     // finishing / ended: an ordinary Freestyle shot
-      d.shots.push({ t, grade: shot.grade, dev: shot.dev, unsafe: shot.unsafe });
-      if (d.shots.length < def.shots) return;
-      const ts = d.shots.map(x => x.t), splits = [];
-      for (let i = 1; i < ts.length; i++) splits.push(r4(ts[i] - ts[i - 1]));
-      d.result = {
-        drill: d.id, seed: d.seed, beepT: d.beepT, first: r4(ts[0] - d.beepT), splits, total: r4(ts[ts.length - 1] - d.beepT),
-        shots: d.shots.map(x => ({ grade: x.grade, dev: x.dev, unsafe: x.unsafe })),
-        early: d.early, alarms: 0, withAlarm: false, endT: null,
-      };
-      if (def.pairShots) {                                // Transitions (D-112 j): within a pair vs between pairs
-        const transitions = splits.filter((_, i) => i % 2 === 1);
-        d.result.pairSplits = splits.filter((_, i) => i % 2 === 0);
-        d.result.transitions = transitions;
-        d.result.avgTransition = transitions.length ? r4(transitions.reduce((a, b) => a + b, 0) / transitions.length) : null;
-      }
-      d.phase = 'finishing';
-      if (def.onTriggerFree) {                            // the window ends at the last shot's break (D-112 g)
-        if (st.qOff) st.qOff = st.q.slice();
-        st.trig.moveMs = 0;
-      }
+      return false;
     }
-
-    function tickDrill(t) {
-      const d = st.drill;
-      const def = DRILL_DEFS[d.id];
-      if (!st.alarmActive) { d.alarmCounted = false; d.alarmInPending = false; }   // the episode is over
-      if (d.phase === 'standby') {
-        // Rep 1 (and Bill): the delay starts at the first armed tick on the frame. Later Low Ready reps: the cue set it.
-        if (d.dueAt == null && st.armed && st.onRest) {
-          if (d.shared) joinSlot(d, t);
-          else {
-            const [lo, hi] = def.delayMs;
-            d.dueAt = t + lo + d.rng() * (hi - lo);
-          }
-        }
-        // Shared run: a slot the finger is not ready for passes silently; wait for the next one (D-136 c).
-        if (d.shared && d.dueAt != null && t >= d.dueAt
-            && !(st.onRest && t - st.restSinceT >= K.DRILL_BEEP_HOLD_MS)) {
-          d.slot = nextSlotAfter(d.seed, classCycle(S), t + d.wallOff, true);
-          d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
-          return;
-        }
-        // The beep only plays with the finger on the frame: if it is off when due, at the first tick back on.
-        // It also waits until the finger has been on the frame DRILL_BEEP_HOLD_MS, clear of the OK tone (D-104).
-        if (d.dueAt != null && t >= d.dueAt && st.onRest && t - st.restSinceT >= K.DRILL_BEEP_HOLD_MS) {
-          if (def.reps) {
-            d.rep++; d.phase = 'live';
-            if (d.rep === 1) d.beepT = t;
-            d.cur = { rep: d.rep, startT: t, beepT: t, shots: [], early: d.earlyPending, alarms: d.alarmsPending };
-            if (d.shared) d.cur.slot = d.slot;
-            d.earlyPending = 0; d.alarmsPending = 0;
-            // An alarm still sounding at the beep marks the rep; it counts into the run only once per episode, and
-            // into this rep only if it is not already there from between the reps.
-            if (st.alarmActive) {
-              if (!d.alarmCounted) d.alarms++;
-              if (!d.alarmInPending) d.cur.alarms++;
-              d.alarmCounted = true;
-            }
-            d.alarmInPending = false;
-            emit({ type: 'drillBeep', t, drill: d.id, rep: d.rep });
-            return;
-          }
-          d.beepT = t; d.rep = 1; d.phase = 'live';
-          // an alarm (180) still sounding at the beep marks the run (once per episode)
-          if (st.alarmActive) { if (!d.alarmCounted) d.alarms++; d.alarmCounted = true; }
-          emit({ type: 'drillBeep', t, drill: d.id, rep: 1 });
-        }
-      } else if (d.phase === 'finishing' && def.reps) {
-        // Per-rep: cueHoldMs with the finger on the frame after at least shotsPerRep shots (D-98 b); the finger
-        // leaving the frame before it ends restarts it (D-98 c). Box's cueHoldMs is 0: cueDueAt = t, so the cue
-        // comes at the FIRST tick with the finger on the frame, after that tick's OK event (same t, D-95).
-        if (!st.onRest) { d.cueDueAt = null; return; }
-        if (d.cueDueAt == null) d.cueDueAt = t + def.cueHoldMs;
-        if (t < d.cueDueAt) return;
-        const c = d.cur, s = c.shots;
-        const shots = s.map(x => ({ grade: x.grade, dev: x.dev, unsafe: x.unsafe }));
-        if (def.next === 'live') {                        // Box: time = previous cue (or the beep) → first shot here
-          const splits = [];
-          for (let i = 1; i < s.length; i++) splits.push(r4(s[i].t - s[i - 1].t));
-          d.reps.push({
-            rep: c.rep, startT: c.startT, beepT: c.beepT, time: r4(s[0].t - c.startT), splits, shots,
-            early: c.early, alarms: c.alarms, withAlarm: c.alarms > 0,
-          });
-        } else {
-          const rr = {
-            rep: c.rep, beepT: c.beepT, reaction: r4(s[0].t - c.beepT), split: r4(s[1].t - s[0].t), shots,
-            early: c.early, alarms: c.alarms, withAlarm: c.alarms > 0,
-          };
-          if (d.shared) { rr.shared = true; rr.slot = c.slot; }
-          d.reps.push(rr);
-        }
-        const lastShotT = s[s.length - 1].t;
-        d.cur = null; d.cueDueAt = null;
-        if (d.rep < def.reps) {
-          emit({ type: 'drillCue', t, drill: d.id, cue: def.cue, rep: d.rep });
-          if (def.next === 'live') {                      // Box: the next position is live now, no beep (D-95)
-            d.rep++;
-            d.cur = { rep: d.rep, startT: t, beepT: null, shots: [], early: 0, alarms: 0 };
-            // A (180) alarm still sounding at the cue marks the next position too; the run counted it already.
-            if (st.alarmActive) d.cur.alarms = 1;
-            d.phase = 'live';
-          } else {
-            if (d.shared) joinSlot(d, t);                 // shared: the first slot CLASS_JOIN_MS or more after the cue
-            else {
-              const [lo, hi] = def.delayMs;
-              d.dueAt = t + lo + d.rng() * (hi - lo);     // Low Ready: next beep 2–5 s after the cue (D-96)
-            }
-            d.phase = 'standby';
-          }
-          return;
-        }
-        let res;
-        if (def.next === 'live') {                        // Box: total = beep → last shot at position 5
-          res = {
-            drill: d.id, seed: d.seed, beepT: d.beepT, reps: d.reps, total: r4(lastShotT - d.beepT),
-            early: d.early, alarms: d.alarms, withAlarm: d.alarms > 0, endT: t,
-          };
-        } else {
-          const clean = d.reps.filter(x => !x.withAlarm).map(x => x.reaction);
-          res = {
-            drill: d.id, seed: d.seed, beepT: d.reps[0].beepT, reps: d.reps, total: r4(t - d.reps[0].beepT),
-            avgReaction: clean.length ? r4(clean.reduce((a, b) => a + b, 0) / clean.length) : null,
-            bestReaction: clean.length ? Math.min.apply(null, clean) : null,
-            early: d.early, alarms: d.alarms, withAlarm: d.alarms > 0, endT: t,
-          };
-          if (d.shared) res.shared = true;
-        }
-        d.result = res;
-        d.phase = 'ended';
-        st.drillRuns.push(res);
-        emit({ type: 'drillEnd', t, drill: d.id, result: res });
-      } else if (d.phase === 'finishing' && st.onRest) {
-        const res = d.result;
-        res.alarms = d.alarms; res.withAlarm = d.alarms > 0; res.endT = t;
-        d.phase = 'ended';
-        st.drillRuns.push(res);
-        emit({ type: 'drillEnd', t, drill: d.id, result: res });
-      }
-    }
-
-    // Counts alarm episodes from the beep to the end (a move alarm escalating to 180 is one episode).
-    // Per-rep drills also count into the rep in progress, and (Low Ready) an episode that starts between reps (standby
-    // after rep 1's beep) into the run and the next rep (carried in alarmsPending to its beep). Box has no standby
-    // after the beep.
-    const drillAlarm = () => {
-      const d = st.drill;
-      if (!d) return;
-      if (d.phase === 'live' || d.phase === 'finishing') { d.alarms++; if (d.cur) d.cur.alarms++; d.alarmCounted = true; }
-      else if (d.phase === 'standby' && d.rep > 0 && DRILL_DEFS[d.id].reps) {
-        d.alarms++; d.alarmsPending++; d.alarmCounted = true; d.alarmInPending = true;
-      }
-    };
-
-    // Shared run: the first slot at least CLASS_JOIN_MS after engine time t (no generator call).
-    function joinSlot(d, t) {
-      d.slot = nextSlotAfter(d.seed, classCycle(S), t + d.wallOff + K.CLASS_JOIN_MS, false);
-      d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
-    }
-
-    function freshRun(d) {
-      if (d.shared) d.slot = null;                  // shared / wallOff / seed belong to the run and stay
-      d.phase = 'standby'; d.dueAt = null; d.beepT = null; d.rep = 0; d.shots = []; d.early = 0; d.alarms = 0; d.result = null;
-      d.reps = []; d.cur = null; d.cueDueAt = null; d.earlyPending = 0;   // per-rep (a cancel loses the reps, D-98 e, D-107)
-      d.alarmsPending = 0; d.alarmCounted = false; d.alarmInPending = false;
-      return d;
-    }
-
-    // A run replaced or dropped inside the Transitions window: re-take the drift reference (as at a lift, D-112 f) so
-    // the swing already made does not alarm at the next tick, and clear the window flag.
-    function closeWindow() {
-      if (freeOnTrigger() && st.qOff) st.qOff = st.q.slice();
-      st.drillFree = false;
-    }
-
-    /** Start a run of drill `id` (a ready DRILL_DEFS key) with generator seed `seed`. Returns false and changes
-     *  nothing for an unknown or not-yet-built drill. A run already in progress is cancelled first. `wall` (optional,
-     *  ms, the page's Date.now() at t) makes a shareable drill a shared run (D-135, D-136); the engine never reads it. */
-    function startDrill(t, id, seed, wall) {
-      const def = Object.prototype.hasOwnProperty.call(DRILL_DEFS, id) ? DRILL_DEFS[id] : null;
-      if (!def || !def.ready) return false;
-      closeWindow();
-      if (drillActive(st.drill)) emit({ type: 'drillCancel', t, drill: st.drill.id });
-      const shared = !!def.shareable && Number.isFinite(wall);
-      st.drill = freshRun({ id, seed: seed >>> 0, rng: mulberry32(seed), shared, wallOff: shared ? wall - t : null });
-      return true;
-    }
-
-    /** The page's wall clock at engine time t (after a resume): re-anchor a shared run, keeping the pending slot. */
-    function syncWall(t, wall) {
-      const d = st.drill;
-      if (!d || !d.shared || !Number.isFinite(wall)) return;
-      d.wallOff = wall - t;
-      if (d.phase === 'standby' && d.dueAt != null && d.slot != null) d.dueAt = slotAt(d.seed, classCycle(S), d.slot) - d.wallOff;
-    }
-
-    /** Back to Freestyle: cancel any run in progress (event) and drop the drill. */
-    function cancelDrill(t) {
-      if (!st.drill) return;
-      closeWindow();
-      if (drillActive(st.drill)) emit({ type: 'drillCancel', t, drill: st.drill.id });
-      st.drill = null;
-    }
-
-    // Transitions window (D-112 d): a drill with onTriggerFree, live, at least one shot, finger on the trigger.
-    // Phase finishing (after the last shot) is outside it by construction.
-    const freeOnTrigger = () => {
-      const d = st.drill;
-      return !!d && !!DRILL_DEFS[d.id].onTriggerFree && d.phase === 'live' && d.shots.length > 0 && !!st.trig;
-    };
 
     function tick(t) {
       if (st.paused) return;
       if (st.lastMotionT && t - st.lastMotionT > K.STALE_MOTION_MS) st.linEMA = 0;
       if (!rotationFresh(st.lastRotT, t)) st.rotEMA = 0;
       checkDownrange(t);
+      tickFrame(t);
+      const moving = tickPress(t);
+      st.drillFree = drills.free();                   // after this tick's st.trig (D-112 d)
+      st.dev180 = st.refSet ? muzzleAngle(st.q) : 0;  // live readout even before arming
+      st.devOff = st.qOff ? muzzleAngleFrom(st.qOff, st.q) : 0;
+      if (st.armed) { tick180(t); tickOk(t); tickMoveAlarm(t, moving); }
+      else if (st.onRest) arm(t);
+      st.wasOnRest = st.onRest;
+      drills.tick(t);
+      tickTrace(t);
+    }
 
+    /** Finger on the frame, with the debounce when it leaves. */
+    function tickFrame(t) {
       const rest = restTouch();
       st.restContact = !!rest;
       if (rest) { if (!st.onRest) st.restSinceT = t; st.restLostAt = null; st.onRest = true; st.qOff = null; }
@@ -847,70 +1042,76 @@
         if (st.restLostAt == null) st.restLostAt = t;
         if (t - st.restLostAt > K.REST_LOSS_DEBOUNCE_MS) { st.onRest = false; st.offSince = st.restLostAt; st.qOff = st.q.slice(); }
       }
+    }
 
+    /** Is the phone moving, and is a press in progress? Returns the first answer. */
+    function tickPress(t) {
       const moving = st.rotEMA > S.moveDps || st.linEMA > S.moveAcc;
       if (!moving) st.movingSince = null;
       else if (st.movingSince == null) st.movingSince = t;
 
-      const tr0 = st.trig;
-      const inPress = !!tr0 && (tr0.fired ? t - tr0.breakT <= K.PRESS_AFTER_BREAK_MS
-                                          : tr0.pull >= S.pullPx * K.PULL_START_FRACTION);
+      const tr = st.trig;
+      const inPress = !!tr && (tr.fired ? t - tr.breakT <= K.PRESS_AFTER_BREAK_MS
+                                        : tr.pull >= S.pullPx * K.PULL_START_FRACTION);
       if (st.inPress && !inPress) st.pressEndAt = t;
       st.inPress = inPress;
       // Total time moving during this press (each follow-up shot starts its own count), so a wobble
       // broken into short bursts adds up instead of restarting the clock.
       const dtMs = st.lastTickT == null ? 0 : Math.max(0, Math.min(t - st.lastTickT, K.MAX_DT_S * 1000));
       st.lastTickT = t;
-      if (inPress && moving) tr0.moveMs += dtMs;
+      if (inPress && moving) tr.moveMs += dtMs;
+      return moving;
+    }
 
-      st.drillFree = freeOnTrigger();                 // after this tick's st.trig (D-112 d)
-      st.dev180 = st.refSet ? deviation180() : 0;     // live readout even before arming
-      st.devOff = st.qOff ? deviationFrom(st.qOff) : 0;
-      if (!st.armed) {
-        // The only alarm before arming is the one for a trigger touched before the frame (D-149); the frame ends it.
-        // `armed` plays the OK tone, so no separate `ok` follows.
-        if (st.onRest) {
-          if (st.alarmActive) { st.alarmActive = false; st.alarmReason = null; emit({ type: 'alarmStop', t }); }
-          st.armed = true; emit({ type: 'armed', t });
-        }
-      } else {
-        if (S.rule180 && st.refSet && st.dev180 > S.limit180Deg && st.alarmReason !== '180') {
-          const wasActive = st.alarmActive;
-          st.alarmActive = true; st.alarmReason = '180'; st.breaks180++;     // also escalates a movement alarm
-          if (!wasActive) drillAlarm();
-          emit({ type: 'alarmStart', t, reason: '180', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180 });
-        }
-        if (st.alarmActive) {
-          const back = st.alarmReason !== '180' || !S.rule180 || !st.refSet || st.dev180 < S.limit180Deg - K.HYST_180_DEG;
-          if (st.onRest && back) {
-            st.alarmActive = false; st.alarmReason = null;
-            emit({ type: 'alarmStop', t }); emit({ type: 'ok', t });
-          }
-        } else if (st.onRest && !st.wasOnRest) {
-          emit({ type: 'ok', t });
-        }
-        // Off the frame, movement alarms after the grace period. A finger resting on the trigger
-        // counts as off the frame. During a press (pull started → shortly after the break) one short
-        // jerk is graded, not alarmed, but more than jerkMs of movement in total still alarms.
-        // Grace also applies after a press ends and after the finger leaves the trigger.
-        // In every off-frame state (trigger and press included) the muzzle may also drift at most
-        // offFrameDeg from where it pointed when the finger left, however slowly (D-56).
-        // Inside the Transitions window (st.drillFree, D-112 d) none of these start an alarm; the 180 rule above stays.
-        if (!st.onRest && !st.alarmActive && !st.drillFree) {
-          let alarm;
-          if (st.inPress) alarm = st.trig.moveMs > S.jerkMs;
-          else alarm = moving && t - st.offSince > S.graceMs && t - st.pressEndAt > S.graceMs && t - st.trigOffAt > S.graceMs
-                       && (!st.trig || t - st.movingSince > K.ON_TRIGGER_CONFIRM_MS);
-          if (!alarm && st.qOff && st.devOff > S.offFrameDeg && t - st.offSince > S.graceMs) alarm = true;
-          if (alarm) startMoveAlarm(t);
-        }
+    /** The finger is on the frame for the first time. The only alarm before arming is the one for a trigger touched before
+     *  the frame (D-149); the frame ends it. `armed` plays the OK tone, so no separate `ok` follows. */
+    function arm(t) {
+      if (st.alarmActive) { st.alarmActive = false; st.alarmReason = null; emit({ type: 'alarmStop', t }); }
+      st.armed = true; emit({ type: 'armed', t });
+    }
+
+    function tick180(t) {
+      if (!(S.rule180 && st.refSet && st.dev180 > S.limit180Deg && st.alarmReason !== '180')) return;
+      const wasActive = st.alarmActive;
+      st.alarmActive = true; st.alarmReason = '180'; st.breaks180++;     // also escalates a movement alarm
+      if (!wasActive) drills.alarm();
+      emit({ type: 'alarmStart', t, reason: '180', rot: st.rotEMA, lin: st.linEMA, dev: st.dev180 });
+    }
+
+    /** The end of an alarm, or the finger back on the frame. */
+    function tickOk(t) {
+      if (st.alarmActive) {
+        if (!st.onRest || (st.alarmReason === '180' && !muzzleBack())) return;
+        st.alarmActive = false; st.alarmReason = null;
+        emit({ type: 'alarmStop', t }); emit({ type: 'ok', t });
+      } else if (st.onRest && !st.wasOnRest) {
+        emit({ type: 'ok', t });
       }
-      st.wasOnRest = st.onRest;
-      if (st.drill) tickDrill(t);
+    }
 
+    // Off the frame, movement alarms after the grace period. A finger resting on the trigger
+    // counts as off the frame. During a press (pull started → shortly after the break) one short
+    // jerk is graded, not alarmed, but more than jerkMs of movement in total still alarms.
+    // Grace also applies after a press ends and after the finger leaves the trigger.
+    // In every off-frame state (trigger and press included) the muzzle may also drift at most
+    // offFrameDeg from where it pointed when the finger left, however slowly (D-56).
+    // Inside the Transitions window (st.drillFree, D-112 d) none of these start an alarm; the 180 rule stays.
+    function tickMoveAlarm(t, moving) {
+      if (st.onRest || st.alarmActive || st.drillFree) return;
+      let alarm;
+      if (st.inPress) alarm = st.trig.moveMs > S.jerkMs;
+      else alarm = moving && t - st.offSince > S.graceMs && t - st.pressEndAt > S.graceMs && t - st.trigOffAt > S.graceMs
+                   && (!st.trig || t - st.movingSince > K.ON_TRIGGER_CONFIRM_MS);
+      if (!alarm && st.qOff && st.devOff > S.offFrameDeg && t - st.offSince > S.graceMs) alarm = true;
+      if (alarm) startMoveAlarm(t);
+    }
+
+    /** The origin follows the muzzle while no pull is in progress; then the aim is traced until shortly after the break. */
+    function tickTrace(t) {
       const tr = st.trig;
-      if (tr) retakeOrigin(tr, t);
-      if (tr && pullStarted(tr) && st.armed && !tr.blind && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
+      if (!tr) return;
+      retakeOrigin(tr, t);
+      if (pullStarted(tr) && st.armed && !tr.blind && (!tr.fired || t - tr.breakT < K.FOLLOW_THROUGH_MS) && tr.trace.length < K.TRACE_MAX) {
         tr.trace.push([st.aimH - tr.oh, st.aimV - tr.ov]);
       }
     }
@@ -925,12 +1126,7 @@
         st.armed = false; st.onRest = st.wasOnRest = false; st.restLostAt = null; st.restContact = false;
         st.qOff = null; st.devOff = 0; st.drillFree = false;
         if (st.trig) endTrigger(t);
-        // A pause cancels a run without the completion tone; the drill waits in a fresh standby (D-98 e).
-        // The generator carries on, so the next run's delay is still decided by the seed.
-        if (drillActive(st.drill)) {
-          emit({ type: 'drillCancel', t, drill: st.drill.id });
-          freshRun(st.drill);
-        }
+        drills.pause(t);
       } else if (st.touches.size) {
         updateTrigger(t);
       }
@@ -941,7 +1137,7 @@
     function setDownrange(t) {
       if (!rotationFresh(st.lastRotT, t)) return false;
       st.q = [1, 0, 0, 0]; st.refSet = true; st.dev180 = 0; st.prevW = null;
-      if (st.qOff) st.qOff = st.q.slice();           // st.q restarted: restart the off-frame drift reference too
+      rebaseDrift();                                 // st.q restarted: restart the off-frame drift reference too
       emit({ type: 'downrange', t });
       return true;
     }
@@ -950,9 +1146,20 @@
       axisEstimator.reset(); st.axisEst = null; st.drillRuns = [];
     }
 
-    return { motion, touches, tick, setPaused, setDownrange, resetStats, startDrill, cancelDrill, syncWall, state: st,
-      version: VERSION };
+    return { motion, touches, tick, setPaused, setDownrange, resetStats, startDrill: drills.start, cancelDrill: drills.cancel,
+      syncWall: drills.syncWall, status: drills.status, view: () => view, state: st,
+      version: E.VERSION };
   }
+
+  Object.assign(E, { createEngine });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/core.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine/recording.js
+// The rows of a recording, and the replay.
+(E => {
+  'use strict';
+  const { DEFAULTS, norm360, r2, r4, createEngine } = E;
 
   /* ---------- record / replay helpers ---------- */
   // Log rows (in the order they happened):
@@ -962,8 +1169,8 @@
   //   ['f', t]                                            animation-frame tick
   //   ['d', t]                                            Set downrange pressed
   //   ['r', t, drill, seed]                               drill run requested (seed for the engine's generator)
-  //   ['r', t, drill, seed, wall]                         shared Low Ready run (class code): wall = Date.now() at t
-  //   ['w', t, wall]                                      wall clock at a resume, shared run only (syncWall)
+  //   ['r', t, drill, seed, wall]                         replay only (D-165): shared Low Ready run, wall = Date.now() at t
+  //   ['w', t, wall]                                      replay only (D-165): wall clock at a resume of a shared run (syncWall)
   //   ['x', t]                                            drill cancelled (back to the start screen)
   function fromDeviceMotion(e, t, angle) {
     const r = e.rotationRate || {}, a = e.acceleration, g = e.accelerationIncludingGravity;
@@ -1009,9 +1216,40 @@
     return { S, events, packed: events.map(packEvent), path, state: eng.state };
   }
 
-  return {
-    VERSION, DEFAULTS, ZONES, K, zoneFor, inZone, hasRotation, rotationFresh, axisMismatch, gradeShot, createEngine, summarize, DRILL_DEFS, mulberry32, slotAt, nextSlotAfter,
-    rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion, packTouches, unpackTouchList, packEvent, replay,
+  Object.assign(E, { fromDeviceMotion, fromTouch, packMotion, unpackMotion, packTouches, unpackTouchList, packEvent, replay });
+})(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/recording.js'] = '1.0.0';   // written by scripts/stamp.js
+
+// ===== engine.js
+/*
+ * Trigger Discipline Trainer: the engine, one object `TDT` for the page and for the Node tests.
+ * The logic is in the files of engine/, which index.html links before this file. In Node this file loads them.
+ * No engine file reads a clock, window or the DOM. Every input carries its own timestamp, so a recorded session replays
+ * deterministically.
+ */
+(() => {
+  'use strict';
+
+  // Bump when a change alters engine outputs for the same inputs. Recordings store this;
+  // replay.js only demands live == replay for recordings made with the current version.
+  const VERSION = '0.21.0';
+
+  // The order of index.html: a file takes names only from the files before it (tests/site/scripts.test.js checks this).
+  const FILES = ['settings', 'geometry', 'axis-estimate', 'grading', 'schedule', 'drills', 'view', 'core', 'recording'];
+  const inNode = typeof module === 'object' && module.exports;
+  if (inNode) for (const f of FILES) require(`./engine/${f}.js`);
+
+  const E = globalThis.TDT_PARTS;                       // what the files give each other; everything outside uses TDT
+  E.VERSION = VERSION;
+  const { DEFAULTS, ZONES, K, zoneFor, inZone, hasRotation, rotationFresh, axisMismatch, gradeShot, createEngine, summarize,
+    DRILL_DEFS, mulberry32, slotAt, nextSlotAfter, rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion,
+    packTouches, unpackTouchList, packEvent, replay } = E;
+  const TDT = {
+    VERSION, DEFAULTS, ZONES, K, zoneFor, inZone, hasRotation, rotationFresh, axisMismatch, gradeShot, createEngine, summarize,
+    DRILL_DEFS, mulberry32, slotAt, nextSlotAfter, rt, r2, r4, fromDeviceMotion, fromTouch, packMotion, unpackMotion,
+    packTouches, unpackTouchList, packEvent, replay,
   };
-});
+  if (inNode) module.exports = TDT; else globalThis.TDT = TDT;
+})();
 (globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine.js'] = '1.0.0';   // written by scripts/stamp.js
+})({}, () => {});

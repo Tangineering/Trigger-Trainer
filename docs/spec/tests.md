@@ -76,11 +76,11 @@ To change the output of the engine:
 4. When the change is accepted, run `node tests/differential.js --renew`. This command freezes the new engine and
    empties the list. It refuses while the comparison fails.
 
-`node tests/differential.js --faults` checks the suite itself. It inserts the 23 faults of
+`node tests/differential.js --faults` checks the suite itself. It inserts the 25 faults of
 `tests/differential-faults.js` into the frozen engine, one at a time, and reports the faults that no log shows. The
 comparison of the constants does not count for this check. Run it after a change of the logs. It takes one to two
 minutes and is not part of `npm test`. The faults are text replacements, so adapt those that it reports as STALE after a
-renewal of the frozen engine. Seven faults are stated in two spellings (`either`), for the engine before and after its split.
+renewal of the frozen engine.
 
 ## 3. Test hooks in the page
 

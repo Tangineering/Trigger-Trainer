@@ -1,10 +1,7 @@
-// Deliberate faults for `node tests/differential.js --faults`: the 23 of the review of 2026-12-22 (E6). Each is a list of
+// Deliberate faults for `node tests/differential.js --faults`: the 23 of the review of 2026-12-22 (E6) and two for the end of a drill (D-153). Each is a list of
 // text replacements in the frozen engine. When the frozen engine is renewed, adapt an entry that is reported as STALE.
-// { either: [edit, edit] } gives one fault in two spellings, of which exactly one must fit: the first for engine 0.20.0 as one
-// file, the second for the files of engine/ (WQ-072). Drop the first one when the frozen engine is renewed.
 module.exports = [
-  ['a pause does not release the trigger', { either: [['if (st.trig) endTrigger(t);\n        // A pause', '// A pause'],
-    ['if (st.trig) endTrigger(t);\n        drills.pause(t);', 'drills.pause(t);']] }],
+  ['a pause does not release the trigger', ['if (st.trig) endTrigger(t);\n        drills.pause(t);', 'drills.pause(t);']],
   ['no hysteresis of the 180 rule', ['HYST_180_DEG: 5,', 'HYST_180_DEG: 0,']],
   ['ORIENT_GAP_MS 1000 to 5000', ['ORIENT_GAP_MS: 1000,', 'ORIENT_GAP_MS: 5000,']],
   ['STALE_MOTION_MS 250 to 2500', ['STALE_MOTION_MS: 250,', 'STALE_MOTION_MS: 2500,']],
@@ -12,24 +9,23 @@ module.exports = [
   ['PRESS_AFTER_BREAK_MS 500 to 100', ['PRESS_AFTER_BREAK_MS: 500,', 'PRESS_AFTER_BREAK_MS: 100,']],
   ['no grace after a press', ['&& t - st.pressEndAt > S.graceMs ', '']],
   ['no grace after the finger leaves the trigger', ['&& t - st.trigOffAt > S.graceMs', '']],
-  ['the 180 alarm does not replace a movement alarm', { either: [["&& st.alarmReason !== '180') {", '&& !st.alarmActive) {'],
-    ["&& st.alarmReason !== '180')) return;", '&& !st.alarmActive)) return;']] }],
-  ['drift reference kept at Set downrange', { either: [['if (st.qOff) st.qOff = st.q.slice();           // st.q restarted', '// st.q restarted'],
-    ['rebaseDrift();                                 // st.q restarted', '// st.q restarted']] }],
-  ['drift reference kept after a long motion gap', { either: [['if (reOff) st.qOff = st.q.slice();', ''], ['if (reOff) rebaseDrift();', '']] }],
+  ['the 180 alarm does not replace a movement alarm', ["&& st.alarmReason !== '180')) return;", '&& !st.alarmActive)) return;']],
+  ['drift reference kept at Set downrange', ['rebaseDrift();                                 // st.q restarted', '// st.q restarted']],
+  ['drift reference kept after a long motion gap', ['if (reOff) rebaseDrift();', '']],
   ['left-handed layout not mirrored', ["if (S.hand === 'left') x = 1 - x;", '']],
   ['yaw sign wrong at one screen angle', ['=== 270 ? -1 : 1;', '=== 270 ? 1 : 1;']],
   ['the trigger finger counts on the frame (D-75)', ['if (st.trig && id === st.trig.id) continue;', '']],
   ['no movement from gravity-only samples', ['lin = Math.hypot(m.gx - grav.x, m.gy - grav.y, m.gz - grav.z);', 'lin = 0;']],
-  ['a pause does not restart the drill', { either: [['          freshRun(st.drill);\n', ''], ['\n      freshRun(st.drill);\n', '\n']] }],
-  ['Transitions: drift reference kept at a lift', { either: [['if (wasFree && st.qOff) st.qOff = st.q.slice();', ''], ['if (wasFree) rebaseDrift();', '']] }],
+  ['a pause does not restart the drill', ['\n      freshRun(st.drill);\n', '\n']],
+  ['Transitions: drift reference kept at a lift', ['if (wasFree) rebaseDrift();', '']],
   ['syncWall does nothing', ['d.wallOff = wall - t;\n      if', 'if']],
-  ['a class-code slot is not skipped', { either: [['&& !(st.onRest && t - st.restSinceT >= K.DRILL_BEEP_HOLD_MS)) {', '&& false) {'],
-    ['if (d.shared) setSlot(d, t + d.wallOff, true);', '']] }],
+  ['a class-code slot is not skipped', ['if (d.shared) setSlot(d, t + d.wallOff, true);', '']],
   ['REST_LOSS_DEBOUNCE_MS 60 to 0', ['REST_LOSS_DEBOUNCE_MS: 60,', 'REST_LOSS_DEBOUNCE_MS: 0,']],
   ['no new zero point after a forward slide', ['if (pull < 0 && !tr.fired) { tr.base = rearPx(tc); pull = 0; }', '']],
   ['press movement not cleared at a trigger reset', ['trace: [], moveMs: 0,\n', 'trace: [],\n']],
   ['drift reference taken at the lift, not after the debounce',
     ['if (st.restLostAt == null) st.restLostAt = t;', 'if (st.restLostAt == null) { st.restLostAt = t; tick.qLift = st.q.slice(); }'],
     ['st.offSince = st.restLostAt; st.qOff = st.q.slice();', 'st.offSince = st.restLostAt; st.qOff = tick.qLift;']],
+  ['Bill and Transitions end during a 180 alarm', ['if (!st.onRest || st.alarmActive) return;', 'if (!st.onRest) return;']],
+  ['Low Ready and Box Drill end during a 180 alarm', ['if (!st.onRest || (st.alarmActive && d.rep >= def.reps))', 'if (!st.onRest)']],
 ].map(([name, ...edits]) => ({ name, edits }));
