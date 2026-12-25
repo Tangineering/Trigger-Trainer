@@ -8,6 +8,8 @@ only and were not public. Format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
 This release also contains the changes of 0.19.0 and 0.20.0 below, which were not public before.
 
 ### Added
