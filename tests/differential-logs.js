@@ -60,9 +60,10 @@ function student(T, settings, rnd, angle = 90) {
     },
     /** The last finger lifts and is not replaced; another one stays. */
     lift(first) { if (first) touches.shift(); else touches.pop(); p.send(); },
-    slideTo(zone) {
+    /** The first finger slides to the zone, `up` of its height from the lower edge. */
+    slideTo(zone, up = 0.5) {
       const z = T.zoneFor(zone, W), q = touches[0]; if (!q) return;
-      q.x = q.x0 = mir((z.x + z.w * 0.6) * W); q.y = (z.y + z.h * 0.5) * H; p.send();
+      q.x = q.x0 = mir((z.x + z.w * 0.6) * W); q.y = (z.y + z.h * (1 - up)) * H; p.send();
     },
     /** Trigger finger at `px` rearward of its first contact, reached over `ms`. */
     pull(px, ms) {
@@ -200,6 +201,16 @@ function targeted(T) {
   make('pause with the finger on the trigger', {}, p => {
     ready(p); p.put(null); p.run(100); p.put('trigger'); p.run(300); p.pull(30, 100);
     p.pause(true); p.run(300); p.put('rest'); p.pause(false); p.run(300); p.put(null); p.run(100); p.put('trigger'); p.run(200); shoot(p);
+  });
+  // The edge of the strip belongs to the press (D-75, D-193); from 20% of its height on the finger is on the frame (D-192).
+  make('the trigger finger on the edge of the frame strip: a press, then a movement alarm that goes on', {}, p => {
+    ready(p); p.put(null); p.run(100); p.put('trigger'); p.run(300); p.slideTo('rest', 0.1); p.run(200); shoot(p); shoot(p);
+    p.rate = [60, 0, 0]; p.run(600); p.still(); p.run(300); p.put(null); p.run(300); p.put('rest'); p.run(300);
+  });
+  make('the trigger finger slides onto the frame and back, without a lift', {}, p => {
+    ready(p); p.slideTo('trigger'); p.run(300); shoot(p); p.pull(70, 150); p.slideTo('rest'); p.run(300);
+    p.slideTo('trigger'); p.run(300); shoot(p); p.pull(30, 100); p.slideTo('rest', 0.3); p.run(300);
+    p.put(null); p.run(300); p.put('trigger'); p.run(300); shoot(p); p.put('rest'); p.run(300); p.put(null); p.run(300);
   });
   make('stalled samples while the finger rests on the trigger, then a pull', {}, p => {
     ready(p); p.put(null); p.run(100); p.put('trigger'); p.run(200); p.data = 'none'; p.run(400); p.data = 'ok'; p.run(200); shoot(p);

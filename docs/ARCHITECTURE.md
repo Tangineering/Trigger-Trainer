@@ -111,7 +111,7 @@ The engine starts paused.
 | Subject | Fields of `view()` |
 |---|---|
 | Finger | `armed`, `onRest`, `restContact`, `onTrigger`, `pull`, `fired`, `shotOnTouch` (a shot has counted since this finger came onto the trigger), `inPress`, `ignored` (a count), `touches` |
-| Slid finger | `triggerOnFrame`: the finger that came onto the trigger now lies on the frame strip, where it does not count (D-75) |
+| Slid finger | `triggerOnFrame`: the trigger finger lies on the lowest part of the frame strip, where it still counts on the trigger (D-75, D-193) |
 | Extra finger | `extraFinger`: an ignored finger (D-115) lies on the frame strip or on the trigger |
 | Alarm | `alarmActive`, `alarmReason`, `violations`, `breaks180`, `drillFree` |
 | 180 alarm | `muzzleBack`: the muzzle is back inside the limit, so the alarm waits only for the finger |
@@ -136,7 +136,8 @@ last 200 shots for drawing only.
 ### Order of the work
 
 - `touches()` replaces the touch list, calls `resolveControl()`, and calls `updateTrigger()` unless the engine is
-  paused. A shot therefore breaks in the touch call, not in the next tick. The alarm for a trigger that is
+  paused. A shot therefore breaks in the touch call, not in the next tick. A trigger finger that slides onto the frame also leaves
+  the trigger there, and the next `tick()` counts it on the frame (D-192). The alarm for a trigger that is
   touched before the frame also starts there.
 - `motion()` checks whether downrange is still valid and updates the smoothed values. For a sample with rotation rates,
   `rotation()` updates the muzzle position, the 180 orientation and the advisory axis estimate.

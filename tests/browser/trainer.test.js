@@ -2,7 +2,7 @@
 // The rules themselves are in tests/engine/alarm.test.js.
 const { test, check, at } = require('../lib/page.js');
 const { W, H, FRAME, TRIGGER, pulled } = require('../lib/geometry.js');
-const { K, zoneFor } = require('../../engine.js');
+const { K, ZONES, zoneFor } = require('../../engine.js');
 
 test('a training session', async p => {
   await p.start(); let s = await p.st();
@@ -76,11 +76,22 @@ for (const hand of ['right', 'left']) test(`zones, ${hand}-handed`, async p => {
   check('the blade follows the finger to the dashes, and there the shot breaks', Math.abs(near.x - rest.x - back * 59) < 0.6 && Math.abs(near.x - mark.x) < 1.5 && one.shots === 0 && s.shots === 1, { rest, near, mark });
 });
 
+test('a slide to the trigger and back in Freestyle', async p => {
+  const slideTo = async pt => { await p.touch('touchMove', [[pt[0], pt[1], FRAME[2]]]); await p.still(20); }, screen = async () => [await p.text(at.trainer.command), await p.page.$eval(at.trainer.stage, e => e.dataset.tone), await p.page.$eval('#restZone', e => e.className)];
+  await p.start(); await p.setDownrange(); await p.onFrame(20); await slideTo(TRIGGER); await slideTo([TRIGGER[0] - 70, TRIGGER[1]]); const shot = await screen();
+  await slideTo(FRAME); const s = await p.st(), back = await screen();
+  check('the shot, then green again with the same finger', s.shots === 1 && s.onRest && !s.trig && s.ignored === 0 && shot[0] === 'FINGER ON THE FRAME' && back[0] === 'SAFE TO MOVE' && back[1] === 'safe' && /\bon\b/.test(back[2]), [shot, back, s]);
+  await p.wobble(80, 40); check('and the phone may move', !(await p.st()).alarmActive);
+  await p.liftAll(); await p.still(25); await p.onTrigger(); await p.wobble(80, 40); const loud = await p.st(); await p.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); await p.still(20); const quiet = await p.st();
+  check('in an alarm the slide stops the sound', loud.alarmSound === 'move' && !quiet.alarmSound && !quiet.alarmActive && await p.text(at.trainer.command) === 'SAFE TO MOVE', [loud, quiet]);
+});
 test('a finger that slides onto the frame in a drill', { drill: 'bill' }, async p => {     // the rules: tests/engine/command.test.js
-  await p.start(); await p.onFrame(1); await p.live(); await p.onTrigger(); await p.pull(70); await p.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); await p.wait(400);
+  const slideTo = y => p.touch('touchMove', [[FRAME[0], y, TRIGGER[2]]]), edge = (ZONES.rest.y + ZONES.rest.h) * H - 4;
+  await p.start(); await p.onFrame(1); await p.live(); await p.onTrigger(); await p.pull(70); await slideTo(edge); await p.wait(400);
   const first = await p.text(at.trainer.command); await p.wait(1300);
-  check('after one of six shots PRESS AGAIN stays, then the page says to lift', first === 'PRESS AGAIN' && await p.text(at.trainer.command) === 'FINGER ON THE FRAME' && /^Lift your finger/.test(await p.text(at.trainer.info)), [first, await p.text(at.trainer.info)]);
-  await p.onFrame(20); check('the finger lifted and back: the drill goes on', await p.text(at.trainer.command) === 'PRESS AGAIN', await p.text(at.trainer.command));
+  check('at the edge of the strip after one of six shots PRESS AGAIN stays, then the page says to slide higher', first === 'PRESS AGAIN' && await p.text(at.trainer.command) === 'FINGER ON THE FRAME' && /^Slide your finger/.test(await p.text(at.trainer.info)), [first, await p.text(at.trainer.info)]);
+  await slideTo(FRAME[1]); await p.still(20); let s = await p.st(); check('the finger slides higher, without a lift: it is on the frame, and the drill goes on', s.onRest && !s.trig && s.shots === 1 && await p.text(at.trainer.command) === 'PRESS AGAIN', [s, await p.text(at.trainer.command)]);
+  await p.touch('touchMove', [TRIGGER]); await p.still(3); for (const px of [20, 45, 70]) await p.pull(px, 1); s = await p.st(); check('it slides back to the trigger and fires again', s.shots === 2 && !s.alarmActive, s);
 });
 
 test('debug readout', { settings: { debug: true }, init: () => Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => false }) }, async p => {

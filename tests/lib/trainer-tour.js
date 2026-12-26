@@ -8,6 +8,7 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   const flip = x => (hand === 'left' ? W - x : x), back = hand === 'left' ? 1 : -1;
   const mid = (z, id, dx = 0) => [flip((z.x + z.w / 2) * W + dx), (z.y + z.h / 2) * H, id];
   const FRAME = mid(ZONES.rest, 1), T = mid(zoneFor('trigger', W), 2), SECOND = mid(ZONES.rest, 7, 60);
+  const EDGE = [FRAME[0], (ZONES.rest.y + ZONES.rest.h) * H - 4, 2];     // the trigger finger, not deep enough to count on the frame (D-193)
   const cdp = await p.ctx.newCDPSession(p.page), READ = 400;        // READ: longer than a command stays at least (SHOW_MS)
   if (insets) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
   const on = async pt => { await p.liftAll(); await p.touch('touchStart', [pt]); await p.still(8); };
@@ -23,13 +24,13 @@ module.exports = async function tour(p, { hand, size: [W, H], insets }, look) {
   await on(FRAME); await see('safe');
   await p.liftAll(); await see('off');
   await on(T); await pull(25); await see('trigger');
-  await on(FRAME); await press(); await see('shot-clean'); await p.touch('touchMove', [[FRAME[0], FRAME[1], 2]]); await see('shot-lift');
+  await on(FRAME); await press(); await see('shot-clean'); await p.touch('touchMove', [EDGE]); await see('shot-edge');
   await on(FRAME); await press(12); await see('shot-moved');
   await on(FRAME); await press(40); await see('shot-jerked');
   await on(FRAME); await p.wait(4200); await see('safe-shots');
   await p.touch('touchStart', [FRAME, SECOND]); await see('two'); await p.touch('touchEnd', [FRAME]); await see('two-first-lifted'); await p.touch('touchEnd', [SECOND]); await p.still(3);
   await p.liftAll(); await p.wobble(80, 40); await see('alarm');
-  await on(FRAME); await on(T); await p.wobble(80, 40); await see('alarm-trigger'); await p.touch('touchMove', [[FRAME[0], FRAME[1], 2]]); await see('alarm-lift');
+  await on(FRAME); await on(T); await p.wobble(80, 40); await see('alarm-trigger'); await p.touch('touchMove', [EDGE]); await see('alarm-edge');
   await on(FRAME); await p.swing(110, s => s.dev180 > 110); await see('turn');
   await p.liftAll(); await see('turn-finger-off');
   await p.page.evaluate(() => __sim.audio.suspend()); await p.page.waitForFunction(() => __sim.audio.state !== 'running'); await p.wait(700); await look('turn-no-sound');

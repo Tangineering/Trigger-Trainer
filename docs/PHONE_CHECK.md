@@ -110,8 +110,8 @@ Go on from Part 1: browser, right hand, **Freestyle**, sound on.
 | Step | Phone | Do this | Expected result |
 |---|---|---|---|
 | 29 | Both | Tap **Pause**, then **Restart**. Put the finger on the trigger before the frame. | The alarm sounds, and the shot count stays at 0. |
-| 30 | Both | Slide the finger up to the frame. | The text says **Lift your finger. Then lay it on the frame.** |
-| 31 | Both | Lift the finger and lay it on the frame. | The alarm stops. |
+| 30 | Both | Slide the finger up slowly. Stop where it only touches the edge of the frame. | The alarm goes on. The text says **Slide your finger higher, onto the frame.** |
+| 31 | Both | Slide the finger higher, to the middle of the frame. Do not lift it. | The alarm stops, and **SAFE TO MOVE** shows. |
 | 32 | Both | With the finger off the frame, turn the phone only about the line of the barrel. | No alarm sounds. |
 | 33 | Both | Put the finger on the frame, lift it, then move the phone fast. | The screen is red at once, and the alarm sounds. |
 | 34 | Both | Put the finger on the trigger. Let the muzzle settle slowly for two seconds, hold still, then press straight back. | The shot is **Clean**. The finger does not leave the trigger. |
@@ -148,8 +148,8 @@ Go on from Part 2. Hold the phone at arm's length and read each text there.
 | 58 | Both | Do a run. Move the phone for one second while the trigger is half pressed. | The tip says to hold still while you press. |
 | 59 | Both | Set downrange and do a run. Turn past 90° with the finger on the frame. | The tip is about the muzzle. |
 | 60 | Both | Do a run and fire six shots. Keep the finger off the frame and turn past 90°. Put the finger on the frame. | The alarm sounds. The results show only after you turn back. |
-| 61 | Both | Start a run. Fire one shot, slide the finger up to the frame and wait. | The text says **Lift your finger. Then lay it on the frame.** |
-| 62 | Both | Do two fast runs and one run with slow presses. | That text does not show before shot six. |
+| 61 | Both | Start a run. Fire six shots. Between the shots, slide the finger up to the middle of the frame and back down, and do not lift it. | Each press counts one shot, and a slide fires none. After the sixth shot, a slide to the frame ends the run. |
+| 62 | Both | Do two fast runs and one run with slow presses. | **Slide your finger higher, onto the frame.** does not show before shot six. |
 | 63 | Both | Do one clean run of **Box Drill**. | You can read each command in time. The results fit the run, and nothing scrolls. |
 | 64 | Both | Do one clean run of **Transitions**. | No alarm sounds between the shots. The results fit the run, and nothing scrolls. |
 | 65 | Both | Tap **Details**, then **Back**. | The results show again. |

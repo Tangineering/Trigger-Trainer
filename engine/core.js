@@ -171,7 +171,8 @@
       }
     }
 
-    // D-75: the touch that engaged the trigger never counts as frame contact, wherever it moves.
+    // D-75, D-192: the touch that engaged the trigger never counts as frame contact while it is on the trigger. updateTrigger()
+    // ends that when the finger lifts or slides far enough into the strip.
     // D-115: an ignored touch never counts as frame contact.
     function restTouch() {
       let best = null;
@@ -186,8 +187,18 @@
 
     const rearPx = tc => (S.hand === 'left' ? tc.cx : -tc.cx);   // larger = further rearward
 
+    /** Has the trigger finger slid back onto the frame (D-192)? Only from K.SLIDE_IN_FRACTION of the height of the strip on: a
+     *  finger that presses near the lower edge can touch the strip, and it stays on the trigger (D-75, D-193). */
+    function slidBack(tc) {
+      const z = ZONES.rest;
+      return inZone(tc, z) && tc.y <= z.y + z.h * (1 - K.SLIDE_IN_FRACTION);
+    }
+
     function updateTrigger(t) {
       if (st.trig && !st.touches.has(st.trig.id)) endTrigger(t);
+      // Before the pull is read, so no shot breaks in the call that hands the finger over. It keeps control, and the next tick
+      // counts it on the frame.
+      if (st.trig && slidBack(st.touches.get(st.trig.id))) return endTrigger(t);
       if (!st.trig) {
         for (const [id, tc] of st.touches) {
           if (st.ignored.has(id)) continue;                            // D-115: an ignored touch never engages
@@ -250,7 +261,7 @@
       if (st.trig && st.trig.trace.length) st.lastTrace = st.trig;
       const wasFree = drills.free();
       st.trig = null; shotOnTouch = false;
-      // Transitions (D-112 f): a finger lifted off the trigger inside the window, not onto the frame, is judged by the
+      // Transitions (D-112 f): a finger that leaves the trigger inside the window, not onto the frame, is judged by the
       // normal off-frame rules from here, so the swing already made is not counted as drift.
       if (wasFree) rebaseDrift();
       st.trigOffAt = t;
@@ -285,7 +296,8 @@
     /** The angle from downrange at this moment, also while the engine is paused; st.dev180 is that of the last tick. */
     function muzzleDeg() { return st.refSet ? muzzleAngle(st.q) : 0; }
 
-    /** Does the finger that came onto the trigger now lie on the frame strip? It does not count there until it is lifted (D-75). */
+    /** Does the trigger finger lie on the lowest part of the frame strip? It counts there only when it slides higher (slidBack())
+     *  or is lifted and laid down again (D-75, D-192). */
     function triggerOnFrame() {
       const tc = st.trig && st.touches.get(st.trig.id);
       return !!tc && inZone(tc, ZONES.rest);

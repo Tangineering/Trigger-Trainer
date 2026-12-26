@@ -9,7 +9,7 @@
 
   // Bump when a change alters engine outputs for the same inputs. Recordings store this;
   // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.21.0';
+  const VERSION = '0.22.0';
 
   // The order of index.html: a file takes names only from the files before it (tests/site/scripts.test.js checks this).
   const FILES = ['settings', 'geometry', 'axis-estimate', 'grading', 'schedule', 'drills', 'view', 'core', 'recording'];

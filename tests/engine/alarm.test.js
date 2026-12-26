@@ -1,7 +1,7 @@
 // The movement alarm, the press and the frame contact (docs/spec/behavior.md), on the engine alone.
 const { test, check } = require('../lib/test.js');
 const { Rig, TDT } = require('../lib/rig.js');
-const { FRAME, TRIGGER, pulled } = require('../lib/geometry.js');
+const { W, H, FRAME, TRIGGER, pulled } = require('../lib/geometry.js');
 const LIM = TDT.DEFAULTS.offFrameDeg;                     // off-frame drift limit (D-56)
 
 const safe = async () => { const r = new Rig(); await r.onFrame(); return r; };
@@ -89,14 +89,83 @@ test('180 rule', async () => {
   check('back downrange with finger on the frame: 180 alarm clears', !s.alarmActive && s.onRest, s);
 });
 
-test('a finger stays on the trigger until it lifts', async () => {     // D-75
-  const r = await safe(); let s;
-  await r.offFrame(); await r.onTrigger(); r.wobble(80); r.still(10); s = r.st();
-  check('moving while resting on the trigger alarms', s.alarmActive && !!s.trig, s);
-  r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(10); s = r.st();
-  check('trigger finger slid into the frame strip stays on the trigger, not on the frame', !!s.trig && !s.onRest && s.alarmActive, s);
-  await r.onFrame(); s = r.st();
-  check('lifting it and placing a finger on the strip arms and clears the alarm', !s.trig && s.onRest && !s.alarmActive, s);
+// D-75, D-192, D-193: the trigger finger may slide back onto the frame. It leaves the trigger only when it is SLIDE_IN_FRACTION deep
+// in the strip; the edge of the strip belongs to the press.
+const Z = TDT.ZONES.rest, LIMIT_Y = (Z.y + Z.h * (1 - TDT.K.SLIDE_IN_FRACTION)) * H, EDGE_Y = (Z.y + Z.h) * H - 4;
+for (const hand of ['right', 'left']) test(`the trigger finger slides onto the frame, ${hand} hand`, async () => {
+  const mx = x => (hand === 'left' ? W - x : x), ID = 2;
+  const T0 = TRIGGER[0], rig = () => new Rig({ hand });
+  const move = (r, x, y, n = 0) => { r.touch('touchMove', [[mx(x), y, ID]]); r.still(n); };
+  const down = (r, x, y, id = ID, n = 3) => { r.touch('touchStart', [[mx(x), y, id]]); r.still(n); };
+  const onFrame = async r => { await r.liftAll(); down(r, FRAME[0], FRAME[1], 1, 8); };
+  const onTrigger = async r => { await r.liftAll(); down(r, T0, TRIGGER[1]); };
+  const pull = (r, px, y = TRIGGER[1]) => move(r, T0 - px, y, 2);
+  const ready = async () => { const r = rig(); await onFrame(r); await onTrigger(r); r.still(25); r.events.length = 0; return r; };
+  // The slide itself, and what follows it: no event but trigOff in the touch call, then `want` at the next tick; movement is then safe.
+  const hands = (r, name, want, x = FRAME[0], y = FRAME[1]) => {
+    const n = r.events.length, shots = r.st().shots; move(r, x, y); const inCall = r.events.slice(n).map(e => e.type).join(); r.still(1);
+    let s = r.st(); const types = r.events.slice(n).map(e => e.type).join();
+    check(`${name}: trigOff, then ${want} at the next tick`, inCall === 'trigOff' && types === 'trigOff,' + want && s.onRest && s.restContact && !s.trig && !s.alarmActive && s.shots === shots && s.ignored === 0, [inCall, types, s]);
+    const v = s.violations; r.wobble(80, 40); r.still(20); s = r.st(); check(`${name}: movement is then safe`, !s.alarmActive && s.violations === v && s.onRest, s);
+  };
+  let r = await ready(), s;
+  hands(r, 'at rest on the trigger', 'ok');
+  r = await ready(); pull(r, 30); hands(r, 'during a pull', 'ok');
+  r = await ready(); pull(r, 70); check('a shot', r.st().shots === 1); hands(r, 'after a shot, not reset', 'ok');
+  r = await ready(); pull(r, 70); pull(r, 0); hands(r, 'after a shot and a reset', 'ok');
+  r = await ready(); r.wobble(80); check('an alarm', r.st().alarmActive); hands(r, 'in a movement alarm', 'alarmStop,ok');
+  r = rig(); r.still(3); down(r, T0, TRIGGER[1]); check('the alarm before arming', r.st().alarmActive && !r.st().armed); hands(r, 'before arming', 'alarmStop,armed');
+  check('... and it is armed', r.st().armed);
+
+  // No shot breaks in the call that hands over, although the finger has moved farther back than the pull.
+  r = await ready(); hands(r, 'a jump 90 px back onto the frame', 'ok', T0 - 90 < Z.x * W ? Z.x * W + 1 : T0 - 90);
+  r = await ready(); pull(r, 50); hands(r, 'a pull that would reach the break in the same call', 'ok', T0 - 65, LIMIT_Y - 0.5);
+  check('no shot at all', r.types(/shot/).length === 0);
+  r = await ready(); pull(r, 50); move(r, T0 - 65, LIMIT_Y + 0.5); check('the same pull just below the limit fires', r.st().shots === 1);
+
+  // The limit, 20% of the strip.
+  r = await ready(); r.wobble(80); move(r, FRAME[0], LIMIT_Y + 0.5, 20); s = r.st();
+  check('just below the limit it stays on the trigger, and the alarm goes on', !!s.trig && !s.onRest && !s.restContact && s.alarmActive && r.engine.view().triggerOnFrame, s);
+  hands(r, 'just above the limit', 'alarmStop,ok', FRAME[0], LIMIT_Y - 0.5); check('nothing is left on the edge', !r.engine.view().triggerOnFrame);
+  move(r, FRAME[0], EDGE_Y, 20); s = r.st(); check('a finger that is on the frame stays there down to the edge of the strip', s.onRest && !s.trig, s);
+  r = await ready(); move(r, Z.x * W - 3, FRAME[1], 20); s = r.st(); check('beside the strip, over the grip: still on the trigger', !!s.trig && !s.onRest, s);
+
+  // A string with the finger on the edge of the strip counts as before.
+  for (const y of [EDGE_Y, LIMIT_Y + 0.5]) {
+    r = await ready(); move(r, T0, y, 2); for (let i = 0; i < 6; i++) { for (const px of [20, 45, 70, 20, 0]) pull(r, px, y); }
+    s = r.st(); check(`six shots ${Math.round((Z.y + Z.h) * H - y)} px inside the strip`, s.shots === 6 && s.summary.graded === 6 && r.types(/trigOff|ok/).length === 0 && !s.alarmActive, s);
+  }
+
+  // And back: the same touch engages again, with a new zero point.
+  r = await ready(); pull(r, 70); move(r, FRAME[0], FRAME[1], 8); move(r, T0 - 40, TRIGGER[1], 3); s = r.st();
+  check('back on the trigger: engaged, pull 0, no shot', s.trig && s.trig.pull === 0 && !s.trig.fired && !s.onRest && s.shots === 1 && !s.alarmActive && r.types(/^trigOn$/).length === 1, s);
+  pull(r, 40 + 55); check('55 px from there do not fire', r.st().shots === 1); pull(r, 40 + 62); check('62 px do', r.st().shots === 2);
+  for (let i = 0; i < 5; i++) { move(r, FRAME[0], FRAME[1], 4); move(r, T0, TRIGGER[1], 2); for (const px of [30, 65]) pull(r, px); }
+  s = r.st(); check('five more shots, each from the frame, without a lift', s.shots === 7 && s.summary.unsafeShots === 0 && s.ignored === 0, s);
+
+  // One finger (D-113, D-115).
+  r = await ready(); down(r, FRAME[0] + 60, FRAME[1], 9); s = r.st(); check('a second finger on the strip counts for nothing', !!s.trig && !s.onRest && s.ignored === 1, s);
+  const both = [mx(FRAME[0] + 60), FRAME[1], 9]; r.touch('touchMove', [[mx(FRAME[0]), FRAME[1], ID], both]); r.still(1); s = r.st();
+  check('the trigger finger slides up beside it: that one is on the frame', s.onRest && !s.trig && s.ignored === 1, s);
+  r.touch('touchEnd', [[0, 0, ID]]); r.still(8); s = r.st(); check('it lifts: the second one still counts for nothing', !s.onRest && !s.restContact && s.ignored === 1, s);
+  r = await ready(); r.touch('touchStart', [[mx(FRAME[0]), FRAME[1], ID], [mx(T0), TRIGGER[1], 9]]); r.still(8); s = r.st();
+  check('a finger that lands on the trigger in the call that hands over does not engage', s.onRest && !s.trig && s.ignored === 1, s);
+
+  // A pause while the finger lies on the strip. It ends the trigger, so at the resume any part of the strip is the frame.
+  for (const y of [EDGE_Y, FRAME[1]]) {
+    r = await ready(); move(r, FRAME[0], y, 3); r.pause(true); r.t += 500; r.pause(false); r.still(1); s = r.st();
+    check(`pause and resume with the finger ${y === EDGE_Y ? 'on the edge' : 'in the middle'} of the strip: armed, no alarm`, s.armed && s.onRest && !s.trig && !s.alarmActive && !r.types(/alarmStart/).length, s);
+  }
+  r = await ready(); r.pause(true); move(r, FRAME[0], FRAME[1]); r.t += 500; r.pause(false); r.still(1); s = r.st(); check('slid up during a pause: armed at the resume', s.armed && s.onRest && !s.alarmActive, s);
+  r = await ready(); move(r, FRAME[0], FRAME[1], 3); r.pause(true); move(r, T0, TRIGGER[1]); r.t += 500; r.pause(false); s = r.st(); check('slid down during a pause: the trigger before the frame', !!s.trig && !s.armed && s.alarmActive, s);
+  hands(r, 'and up again', 'alarmStop,armed');
+});
+
+test('the trigger finger slides onto the frame in a 180 alarm', async () => {
+  const r = await safe(); r.setDownrange(); await r.offFrame(5); await r.onTrigger(); r.swing(-120, s => s.dev180 > 95); let s = r.st();
+  check('the 180 alarm', s.alarmActive && s.alarmReason === '180', s);
+  r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(8); s = r.st(); check('the finger is on the frame, the alarm goes on', s.onRest && !s.trig && s.alarmActive, s);
+  r.swing(120, s => s.dev180 < 80); r.still(3); s = r.st(); check('the muzzle comes back: the alarm ends', !s.alarmActive && s.onRest, s);
 });
 
 test('sensitivity', async () => {                               // D-91: the presets are the page's; the engine reads three limits

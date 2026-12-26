@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { test, check } = require('../lib/test.js');
 const { ROOT } = require('../lib/server.js');
 const { Rig, TDT } = require('../lib/rig.js');
-const { STEP_MS } = require('../lib/geometry.js');
+const { STEP_MS, FRAME, TRIGGER } = require('../lib/geometry.js');
 
 const drill = (id, seed) => { const r = new Rig(); r.startDrill(id, seed); return r; };
 const live = (r, rep, ms = 6000) => r.until((s, rep) => s.drill.phase === 'live' && (!rep || s.drill.rep === rep), ms, rep);
@@ -231,4 +231,22 @@ test('Transitions window', async () => {                  // D-111, D-112: from 
   check('65 deg off downrange with the finger on the trigger inside the window: no alarm', s.dev180 > 65 && s.dev180 < 90 && !s.alarmActive && s.drill.freeOnTrigger, s);
   r.swing(-80, s => s.dev180 > 95); s = r.st();
   check('past 90 deg of downrange inside the window: the 180 alarm fires', s.alarmActive && s.alarmReason === '180' && s.breaks180 === 1 && s.drill.freeOnTrigger, s);
+});
+
+test('every drill with one finger that never lifts', async () => {        // D-192: it slides to the trigger and back to the frame
+  const go = (r, [x, y], n) => { r.touch('touchMove', [[x, y, FRAME[2]]]); r.still(n); }, toFrame = (r, n = 8) => go(r, FRAME, n), at = px => [TRIGGER[0] - px, TRIGGER[1]];
+  const string = (r, n) => { go(r, TRIGGER, 3); for (let i = 0; i < n; i++) { for (const px of [20, 45, 70]) go(r, at(px), 2); go(r, at(0), 3); } };
+  const touches = r => [r.types(/^trigOn$/).length, r.types(/^trigOff$/).length, r.types(/^alarmStart$/).length].join();
+  for (const [id, reps, shots] of [['bill', 1, 6], ['transitions', 1, 10], ['lowready', 5, 2], ['box', 5, 2]]) {
+    const r = drill(id, 3); r.still(3); await r.onFrame();
+    for (let rep = 1; rep <= reps; rep++) { live(r, rep); string(r, shots); toFrame(r); r.wait(300); }
+    r.wait(800); const s = r.st();
+    check(`${id}: the run ends clean, with ${reps} times ${shots} shots`, s.drill.phase === 'ended' && s.shots === reps * shots && !s.drill.result.withAlarm && !s.drill.early && touches(r) === [reps, reps, 0].join(), [touches(r), s]);
+  }
+  // In the free window of Transitions: the frame between two targets, a swing there, and on.
+  const r = drill('transitions', 3); r.still(3); await r.onFrame(); live(r); string(r, 2); await r.turn(1, 40); let s = r.st();
+  check('Transitions, after a swing on the trigger: the window is open', s.drill.freeOnTrigger && !s.alarmActive && s.devOff > 30, s);
+  toFrame(r); s = r.st(); check('... the finger slides onto the frame: the window closes, no alarm, no drift is left', !s.drill.freeOnTrigger && s.onRest && !s.alarmActive && s.devOff === 0 && s.drill.phase === 'live', s);
+  await r.turn(-1, 40); check('... a swing on the frame is safe', !r.st().alarmActive);
+  string(r, 8); toFrame(r); s = r.st(); check('... and the run ends with ten shots', s.drill.phase === 'ended' && s.drill.shots === 10 && s.violations === 0, s);
 });

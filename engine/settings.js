@@ -27,6 +27,8 @@
   const K = Object.freeze({
     TRIGGER_FWD_PX: 40,          // trigger zone (and the guard's front edge) sit this many CSS px toward the muzzle (D-72, D-82)
     REST_LOSS_DEBOUNCE_MS: 60,   // contact flicker tolerance on the frame strip
+    SLIDE_IN_FRACTION: 0.2,      // the trigger finger that slides this far into the frame strip (part of its height, from the
+                                 // lower edge) leaves the trigger and counts on the frame, without a lift (D-192, D-193)
     RESET_FRACTION: 0.5,         // trigger re-arms after returning forward to this fraction of travel
     FOLLOW_THROUGH_MS: 350,      // keep tracing aim this long after the break
     PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx; the pull that is

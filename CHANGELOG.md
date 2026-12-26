@@ -8,6 +8,12 @@ only and were not public. Format follows
 
 ## [Unreleased]
 
+### Changed
+- The finger can slide from the trigger back onto the frame. You do not have to lift it first. This also stops an alarm, and the finger can
+  slide to the trigger again for the next shot.
+- When the finger stops at the lower edge of the frame, it still counts as on the trigger, because a finger that presses can touch that edge.
+  The text then says "Slide your finger higher, onto the frame."
+
 ## [1.0.0] - 2026-12-25
 
 This release also contains the changes of 0.19.0 and 0.20.0 below, which were not public before.

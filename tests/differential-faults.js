@@ -14,7 +14,7 @@ module.exports = [
   ['drift reference kept after a long motion gap', ['if (reOff) rebaseDrift();', '']],
   ['left-handed layout not mirrored', ["if (S.hand === 'left') x = 1 - x;", '']],
   ['yaw sign wrong at one screen angle', ['=== 270 ? -1 : 1;', '=== 270 ? 1 : 1;']],
-  ['the trigger finger counts on the frame (D-75)', ['if (st.trig && id === st.trig.id) continue;', '']],
+  ['the finger on the trigger also counts on the frame (D-75, D-193)', ['if (st.trig && id === st.trig.id) continue;', '']],
   ['no movement from gravity-only samples', ['lin = Math.hypot(m.gx - grav.x, m.gy - grav.y, m.gz - grav.z);', 'lin = 0;']],
   ['a pause does not restart the drill', ['\n      freshRun(st.drill);\n', '\n']],
   ['Transitions: drift reference kept at a lift', ['if (wasFree) rebaseDrift();', '']],

@@ -134,7 +134,7 @@ function drawFrameStrip(x, c) {
   const wanted = ['place', 'off', 'shot', 'back'].includes(c.key);
   const cls = bad ? (on ? 'keep' : 'alarm') : on ? (works ? 'on' : 'on demo') : wanted ? 'want' : 'dim';
   part('strip', cls, () => { $('restZone').className = 'z rest ' + cls; });
-  part('stripText', bad ? (on ? 'Keep your finger here' : x.v.triggerOnFrame ? 'Lift your finger first' : c.key === 'turn' ? 'And your finger here' : 'Put your finger here') : c.key === 'place' && !on ? 'Index finger, flat' : '',
+  part('stripText', bad ? (on ? 'Keep your finger here' : x.v.triggerOnFrame ? 'Slide your finger higher' : c.key === 'turn' ? 'And your finger here' : 'Put your finger here') : c.key === 'place' && !on ? 'Index finger, flat' : '',
     s => { $('restText').textContent = s; });
   part('finger', on ? '' : bad ? 'red' : c.key === 'place' ? 'calm' : '', s => { $('fingerArt').dataset.show = s; });
 }

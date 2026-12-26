@@ -10,7 +10,7 @@ const SIZES = [
   { name: 'small iPhone', size: [667, 331], insets: null },
   { name: 'Android', size: [892, 360], insets: { left: 28, right: 28, top: 0, bottom: 16 } },
 ];
-const PICTURES = { 'right852': ['place', 'safe-unset', 'low-wait', 'safe', 'off', 'trigger', 'shot-clean', 'shot-moved', 'shot-lift', 'alarm', 'alarm-trigger', 'alarm-lift', 'turn-no-sound', 'volume-0', 'turn', 'turn-finger-off', 'two', 'no-sound', 'demo', 'bill-wait', 'bill-again', 'low-cue', 'box-move', 'recording'], 'left852': ['trigger', 'alarm'], 'right667': ['alarm', 'alarm-lift', 'turn-no-sound', 'shot-moved'], 'left667': ['place'], 'right892': ['turn'] };
+const PICTURES = { 'right852': ['place', 'safe-unset', 'low-wait', 'safe', 'off', 'trigger', 'shot-clean', 'shot-moved', 'shot-edge', 'alarm', 'alarm-trigger', 'alarm-edge', 'turn-no-sound', 'volume-0', 'turn', 'turn-finger-off', 'two', 'no-sound', 'demo', 'bill-wait', 'bill-again', 'low-cue', 'box-move', 'recording'], 'left852': ['trigger', 'alarm'], 'right667': ['alarm', 'alarm-edge', 'turn-no-sound', 'shot-moved'], 'left667': ['place'], 'right892': ['turn'] };
 
 // Runs in the page. One line for each thing that is wrong.
 const audit = ([sel, insets, hand, wide]) => {

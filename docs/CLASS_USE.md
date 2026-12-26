@@ -13,7 +13,7 @@ Read the large command at the top of the phone first. Then read the text under t
 | The student says or sees | Do this |
 |---|---|
 | **FINGER ON THE FRAME** on red, fast high beeps | Say: "Finger flat on the frame." The beeps stop. |
-| **Lift your finger. Then lay it on the frame.** | The finger slid from the trigger. Say: "Lift the finger. Lay it down flat." |
+| **Slide your finger higher, onto the frame.** | The finger slid from the trigger only to the edge of the frame. Say: "Slide the finger higher." |
 | **POINT DOWNRANGE** on red, slow low wail | Say: "Muzzle to the targets. Finger on the frame." |
 | The student turns round, but no alarm sounds | Point at the targets. Tap **Set downrange**. |
 | The wail sounds, but the muzzle points at the targets | Point at the targets. Hold **Downrange set** until it reads **Set again**. Put the finger on the frame. |
@@ -108,7 +108,7 @@ If the page says **Students cannot use this address**, open it from the public a
 9. Show the sign **Freestyle**. Tell the students to lay the index finger flat on the frame. **SAFE TO MOVE** shows on green.
 10. Let the students walk with the finger on the frame and the muzzle toward the targets. No alarm sounds.
 11. Tell the students to lift the finger and to move the phone. The alarm sounds. The finger on the frame stops it.
-12. Let the students press straight back until the phone clicks. Then the finger goes back on the frame.
+12. Let the students press straight back until the phone clicks. Then the finger goes back on the frame. It can slide there.
 
 **How it works** on the start screen and on **Pause** explains the same in eight pictures. To correct a hold, show its first picture.
 

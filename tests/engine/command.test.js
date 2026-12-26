@@ -45,43 +45,53 @@ test('the trigger before the frame', async () => {
   is(r, 'bad alert FINGER ON THE FRAME | The frame comes first. Finger on the frame stops the alarm. | ');
 });
 
-// The touch that engaged the trigger never counts on the frame (D-75), so a student who slides it there must hear: lift.
-test('a finger that slides from the trigger onto the frame', async () => {
-  const LIFT = 'Lift your finger. Then lay it on the frame.', slide = r => { r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(8); };
-  let r = new Rig(); r.still(3); r.setDownrange(); await r.onTrigger(); slide(r); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, {}, 'in the alarm of the trigger before the frame');
-  is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, { sound: 'off' }, 'also without sound: the lift is a tap');
-  await r.onFrame(); is(r, 'safe check SAFE TO MOVE | 1 Freestyle | again', {}, 'lifted and laid down again');
-  await r.press(); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | `, {}, 'after a shot');
-  r.wait(5000); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | `, {}, 'however long that takes');
-  r.wobble(80, 30); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | `, {}, 'in a movement alarm');
-  await r.onFrame(); await r.offFrame(6); await r.onTrigger(); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'without a shot');
-  await r.onFrame(); r.wait(4000); await r.turn(1, 100); await r.onTrigger(); slide(r); r.swing(-80, s => s.dev180 < 80); is(r, `bad alert FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a 180 alarm');
-  r = await drill('bill'); await r.presses(5); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${LIFT} | again`, {}, 'at the end of a drill');
+// The trigger finger may slide back onto the frame (D-192). On the lowest part of the strip it is still on the trigger (D-193), so a
+// student who stops there must hear: slide higher.
+const EDGE_Y = (TDT.ZONES.rest.y + TDT.ZONES.rest.h) * H - 4, SLIDE = 'Slide your finger higher, onto the frame.';
+const slideTo = (r, y, n = 8) => { r.touch('touchMove', [[FRAME[0], y, TRIGGER[2]]]); r.still(n); };
+test('a finger that slides from the trigger onto the edge of the frame', async () => {
+  const slide = r => slideTo(r, EDGE_Y), up = (r, want, why) => { slideTo(r, FRAME[1]); is(r, want, {}, why); };
+  let r = new Rig(); r.still(3); r.setDownrange(); await r.onTrigger(); slide(r); is(r, `bad alert FINGER ON THE FRAME | ${SLIDE} | `, {}, 'in the alarm of the trigger before the frame');
+  is(r, `bad alert FINGER ON THE FRAME | ${SLIDE} | `, { sound: 'off' }, 'also without sound: the slide ends the alarm, and then TAP FOR SOUND shows');
+  up(r, 'safe check SAFE TO MOVE | 1 Freestyle | again', 'slid higher'); is(r, 'hold mute TAP FOR SOUND | Tap the screen. iPhone: Silent mode off. | again', { sound: 'off' });
+  await r.press(); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${SLIDE} | `, {}, 'after a shot');
+  r.wait(5000); is(r, `trig down FINGER ON THE FRAME | ${SLIDE} | `, {}, 'however long that takes');
+  r.wobble(80, 30); is(r, `bad alert FINGER ON THE FRAME | ${SLIDE} | `, {}, 'in a movement alarm');
+  up(r, 'safe check SAFE TO MOVE | 2 shots, Last one: clean | again', 'slid higher');
+  await r.offFrame(6); await r.onTrigger(); slide(r); is(r, `trig down FINGER ON THE FRAME | ${SLIDE} | again`, {}, 'without a shot');
+  await r.onFrame(); r.wait(4000); await r.turn(1, 100); await r.onTrigger(); slide(r); r.swing(-80, s => s.dev180 < 80); is(r, `bad alert FINGER ON THE FRAME | ${SLIDE} | again`, {}, 'at the end of a 180 alarm');
+  r = await drill('bill'); await r.presses(5); await r.onTrigger(); await r.pull(70); slide(r); is(r, `trig down FINGER ON THE FRAME | ${SLIDE} | again`, {}, 'at the end of a drill');
+  slideTo(r, FRAME[1]); check('slid higher: the drill ends, without a lift', r.st().drill.phase === 'ended' && /^safe check SAFE TO MOVE/.test(sign(r)), sign(r));
+});
+test('a finger that slides from the trigger to the middle of the frame', async () => {
+  const r = new Rig(); r.still(3); r.setDownrange(); await r.onTrigger(); slideTo(r, FRAME[1], 1); is(r, 'safe check SAFE TO MOVE | 1 Freestyle | again', {}, 'before arming, at the next tick');
+  await r.offFrame(); await r.onTrigger(); await r.pull(70); slideTo(r, FRAME[1], 1); is(r, 'safe check SAFE TO MOVE | Clean, Or press again | ', {}, 'after a shot, at the next tick');
+  r.touch('touchMove', [TRIGGER]); r.still(8); is(r, 'trig press PRESS STRAIGHT BACK | Hold the phone still. | again', {}, 'back on the trigger with the same finger: a new press');
 });
 
 // During a drill the command tells to press or to go on, and that finger does nothing there. But the strip and the trigger are
 // neighbours, so a finger that presses fast and correctly may touch the strip: it must never read FINGER ON THE FRAME.
 test('a slid finger before the last shot of a drill', async () => {
-  const LIFT = 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | ', EDGE = [TRIGGER[0], (TDT.ZONES.rest.y + TDT.ZONES.rest.h) * H - 4];
+  const HELP = `trig down FINGER ON THE FRAME | ${SLIDE} | `, EDGE = [TRIGGER[0], EDGE_Y];
   // Looks at the screen in every frame, as the page does.
   const watch = r => { let slid = null; const step = r.step.bind(r); r.seen = []; r.step = (...a) => { step(...a); const v = r.engine.view(); slid = TT.slidSince(v, r.t, slid); r.now = { slid }; const c = TT.commandFor(state(r, r.now)); if (c.text !== r.seen[r.seen.length - 1]) r.seen.push(c.text); }; return r; };
-  const slide = r => { r.touch('touchMove', [[FRAME[0], FRAME[1], TRIGGER[2]]]); r.still(2); }, says = (r, want, why) => is(r, want, r.now, why);
+  const slide = r => slideTo(r, EDGE_Y, 2), says = (r, want, why) => is(r, want, r.now, why);
   const count = r => r.st().shots;
   for (const [id, need, button] of [['bill', 'Shot 1 of 6', 'again'], ['box', 'Shot 1 of 2', 'again'], ['lowready', 'Shot 1 of 2', 'again'], ['transitions', 'Shot 1 of 10', 'again']]) {
     const r = watch(await drill(id)); await r.onTrigger(); slide(r); says(r, `trig press PRESS STRAIGHT BACK | ${need}. Hold still. | ${button}`, `${id}, no shot, at once`);
-    r.wait(800); says(r, LIFT + button, `${id}, no shot, after 0.8 s`);
-    await r.onFrame(); check(`${id}, lifted and laid down: it asks to fire again`, /FIRE (SIX|TWO)/.test(sign(r, r.now)), sign(r, r.now));
+    r.wait(800); says(r, HELP + button, `${id}, no shot, after 0.8 s`);
+    slideTo(r, FRAME[1]); check(`${id}, slid higher: it asks to fire again`, /FIRE (SIX|TWO)/.test(sign(r, r.now)), sign(r, r.now));
   }
   let r = watch(await drill('box')); await r.onTrigger(); await r.pull(70); slide(r); check('after one of two shots the command stays at first', /PRESS AGAIN/.test(sign(r, r.now)));
-  r.wait(1400); says(r, LIFT + 'again', 'and then helps'); await r.onFrame(); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 | again', 'the finger is back');
+  r.wait(1400); says(r, HELP + 'again', 'and then helps'); slideTo(r, FRAME[1]); says(r, 'trig press PRESS AGAIN | 1 of 2 or more, Spot 1 | again', 'the finger is back');
   r = watch(await drill('transitions')); await r.press(); await r.press(); await r.onTrigger(); await r.pull(70); slide(r); r.wait(1500);
   check('in the free window of Transitions nothing changes: the finger may stay', r.engine.view().drillFree && /PRESS AGAIN/.test(sign(r, r.now)), sign(r, r.now));
   // A pull that only stays does not hold the help back: the finger lies there, px behind its first point.
-  const slideTo = (r, px) => { r.touch('touchMove', [[TRIGGER[0] - px, EDGE[1], TRIGGER[2]]]); r.still(2); };
+  const slideBack = (r, px) => { r.touch('touchMove', [[TRIGGER[0] - px, EDGE[1], TRIGGER[2]]]); r.still(2); };
   for (const px of [10, 25, 50]) {
-    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(70); slideTo(r, px); r.wait(1500); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `after a shot, the finger ${px} px back`);
-    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(px); slideTo(r, px); r.wait(900); says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', `without a shot, ${px} px back`);
-    r.wait(900); for (let i = 0; i < 20; i++) { slideTo(r, px + (i % 2 ? 1 : -1)); } says(r, 'trig down FINGER ON THE FRAME | Lift your finger. Then lay it on the frame. | again', '... also when it trembles');
+    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(70); slideBack(r, px); r.wait(1500); says(r, HELP + 'again', `after a shot, the finger ${px} px back`);
+    r = watch(await drill('bill')); await r.onTrigger(); await r.pull(px); slideBack(r, px); r.wait(900); says(r, HELP + 'again', `without a shot, ${px} px back`);
+    r.wait(900); for (let i = 0; i < 20; i++) { slideBack(r, px + (i % 2 ? 1 : -1)); } says(r, HELP + 'again', '... also when it trembles');
   }
   // A slow press at the edge of the strip is a press: 60 px in 3 s.
   r = watch(await drill('bill')); r.seen = []; await r.onTrigger(1); for (let i = 0; i <= 190; i++) { r.touch('touchMove', [[EDGE[0] - i / 3, EDGE[1], TRIGGER[2]]]); r.still(1); }

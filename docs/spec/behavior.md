@@ -62,8 +62,17 @@ depend on tick timing, so replays stay deterministic. A pause keeps both fields.
 
 One finger that slides from the frame strip into the trigger zone is one touch, and it engages the trigger (D-114 b).
 
-**Trigger wins** (D-75). A touch that engaged the trigger counts as on the trigger until it is lifted, wherever it
-moves. It never counts as frame contact, even inside the frame strip.
+**Slide to the frame** (D-192). The same finger can also slide from the trigger back onto the frame strip, without a
+lift. When it lies inside the strip, at least `K.SLIDE_IN_FRACTION` (20%) of the height of the strip above the lower
+edge, the trigger disengages in that touch call (`trigOff`). No shot breaks in that call. The finger keeps control and
+counts as frame contact from the next tick. This applies in every state: at rest, during a pull, after a shot, in an
+alarm, in every drill and before arming.
+
+**Trigger wins at the edge** (D-75, D-193). The strip and the trigger are neighbours, so a finger that presses can touch
+the strip. In the lowest 20% of the strip, and everywhere outside the strip, a touch that engaged the trigger stays on
+the trigger and does not count as frame contact. A finger that is already on the frame counts there down to the edge.
+
+The finger can slide to the trigger again. That is a new trigger contact with a new zero point of the pull.
 
 ## 4. Trigger
 
@@ -73,7 +82,7 @@ moves. It never counts as frame contact, even inside the frame strip.
 3. The shot breaks when the pull reaches `S.pullPx` (60 px by default, about 9–10 mm on most phones, D-71).
 4. The trigger resets when the pull returns to `K.RESET_FRACTION` (0.5) of `S.pullPx`. A follow-up shot is then
    possible.
-5. When the touch is lifted, the trigger disengages. The event is `trigOff`.
+5. When the touch is lifted or slides onto the frame (section 3), the trigger disengages. The event is `trigOff`.
 
 A **press** starts when the pull passes `K.PULL_START_FRACTION` (15%) of `S.pullPx`. It ends `K.PRESS_AFTER_BREAK_MS`
 (500 ms) after the break, or when the pull falls below 15% before the break (D-25).
@@ -87,8 +96,8 @@ It also stops an active alarm.
 in the same touch call, also when the phone is still. This is the only alarm that can start before arming. It applies
 after **Start** and after every pause, and also to a finger that is still on the trigger at the resume.
 
-- The alarm continues until the finger is on the frame. The events are then `alarmStop` and `armed`, which give one OK
-  tone.
+- The alarm continues until the finger is on the frame. The finger can slide there from the trigger (section 3). The
+  events are then `alarmStop` and `armed`, which give one OK tone.
 - The trigger moves and resets, but there is no `shot` event, no count, no grade and no trace. A drill does not count
   the shot as early.
 
@@ -187,9 +196,9 @@ only. The shot count, the alarm shots and the most common miss cover all shots (
 ```
 not armed → finger on the frame → SAFE (OK tone) → finger lifts → OFF FRAME
 not armed → finger on the trigger → ALARM (latched) → finger on the frame → SAFE (OK tone)
-OFF FRAME → finger on the trigger → ON TRIGGER → pull → SHOT → reset or lift → …
+OFF FRAME → finger on the trigger → ON TRIGGER → pull → SHOT → reset, lift, or slide to the frame → …
 any off-frame state → movement alarm test true → ALARM (latched) → finger on the frame → SAFE (OK tone)
-any off-frame state → finger on the frame → SAFE (OK tone)
+any off-frame state → finger on the frame, also by a slide from the trigger → SAFE (OK tone)
 any armed state → 180 test true → ALARM (180) → inside the limit and finger on the frame → SAFE (OK tone)
 ```
 

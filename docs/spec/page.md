@@ -238,7 +238,7 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
 | The same, but an alarm could not sound | DEMO: NO ALARMS | amber |
 | Freestyle, finger off the frame | HOLD STILL | amber |
 | Freestyle, finger on the trigger | PRESS STRAIGHT BACK | blue |
-| The same finger has slid onto the frame strip without a shot | FINGER ON THE FRAME | blue |
+| The trigger finger lies on the lowest part of the frame strip, without a shot | FINGER ON THE FRAME | blue |
 | Freestyle, after a shot, until the finger leaves the trigger | FINGER ON THE FRAME | blue |
 | A drill runs | See "Page" in `drills.md` | |
 
@@ -249,13 +249,14 @@ state of the sound and the state of the motion data. It has no DOM. The first ro
   alarm, the end of a green command and the command of the start beep do not wait. Commands in between are not shown.
 - **Volume 0.** The text is "The volume is 0. Tap Pause, Settings.", also before the start beep of a drill. The page cannot read the
   volume of the phone.
-- **Slid finger.** The finger that came onto the trigger does not count on the frame until it is lifted (D-75). When it lies on the
-  frame strip and the command is FINGER ON THE FRAME, the text is "Lift your finger. Then lay it on the frame." (D-177). This text
+- **Slid finger.** The trigger finger counts on the frame when it slides far enough into the strip ("Finger contact" in
+  `behavior.md`). When it stops on the lowest part of the strip and the command is FINGER ON THE FRAME, the text is "Slide your
+  finger higher, onto the frame." (D-193). In an alarm the strip reads "Slide your finger higher". The text under the muzzle
   comes before the result of the shot and before the text for missing sound.
 - **Slid finger in a drill.** Before the last shot the command first stays, because the strip and the trigger are neighbours and the
-  finger of a fast string can touch the strip. When the finger has rested there for 0.7 s (`SLID_MS`), the command is FINGER
+  finger of a fast string can touch the edge of the strip. When the finger has rested on the edge for 0.7 s (`SLID_MS`), the command is FINGER
   ON THE FRAME with the same text. The 500 ms after a shot do not count, and a pull that goes on starts the time again. A pull that only
-  stays, for example after a shot, does not. A press or a lift ends the help. In the free window of Transitions the finger may stay, so nothing changes.
+  stays, for example after a shot, does not. A press, a slide onto the frame or a lift ends the help. In the free window of Transitions the finger may stay, so nothing changes.
 - **Alarm.** The whole screen is red. The text gives the reason, or it says that the sound is missing. A 180 alarm without sound
   also shows the angle. Sound, vibration
   and timing of the alarm do not depend on the command.
@@ -506,7 +507,7 @@ stores nothing about it. It has eight steps, which is the maximum:
 **Release number** (D-160). The page has one release number, separate from the engine `VERSION`. Its source is
 `data-release` on the `html` element. `scripts/stamp.js` copies it to every asset link (`?v=1.0.0`), to `sw.js`, to
 `package.json` and to the last line of each script. `renderVersionLine()` writes `Version 1.0.0` on About
-and `Version 1.0.0 · engine 0.21.0` under **Sensors** on Advanced, with " · offline ready" when the worker controls the page. A recording
+and `Version 1.0.0 · engine 0.22.0` under **Sensors** on Advanced, with " · offline ready" when the worker controls the page. A recording
 holds the number in `release`. `docs/RELEASE.md` describes when it changes.
 
 **File list.** The links in `index.html`, in the style sheets and in the manifest decide which files the phone keeps offline.

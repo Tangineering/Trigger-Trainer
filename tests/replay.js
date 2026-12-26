@@ -990,8 +990,11 @@ for (const [ua, list] of Object.entries(byDevice)) {
     t('a finger still on the trigger at the resume alarms at once', quiet && c.st.alarmActive && c.of('alarmStart')[0].t === c.T);
   }
   {
-    const c = mk(); c.touch([at(2, TP)]); c.eng.touches(c.T, [at(2, RP)], W, H); c.run(200);
-    t('the trigger finger slid onto the strip does not end it (D-75)', c.st.alarmActive && !c.st.armed);
+    const strip = TDT.ZONES.rest, low = [RP[0], (strip.y + strip.h) * H - 4];
+    const c = mk(); c.touch([at(2, TP)]); c.eng.touches(c.T, [at(2, low)], W, H); c.run(200);
+    t('the trigger finger slid only onto the edge of the strip does not end it (D-75, D-193)', c.st.alarmActive && !c.st.armed);
+    c.eng.touches(c.T, [at(2, RP)], W, H); c.run(200);
+    t('slid higher, without a lift, it ends the alarm and arms (D-192)', !c.st.alarmActive && c.st.armed && c.of('armed').length === 1 && c.of('ok').length === 0);
   }
   {
     const c = mk(); c.eng.startDrill(c.T, 'bill', 5); c.press(); c.run(6000);
