@@ -37,7 +37,7 @@ test('what the start screen says', async p => {
 test('About', async p => {
   await p.tap(at.start.about);
   check('the full disclaimer', /Not firearms training; use it with a qualified instructor and never with a real firearm\. Provided as is, no warranty/.test(await p.text(at.about.disclaimer)));
-  check('the privacy line and the release', /^Nothing leaves the phone/.test(await p.text(at.about.privacy)) && await p.text(at.about.release) === 'Version 1.0.0', await p.text(at.about.release));
+  check('the privacy line and the release', /^Nothing leaves the phone/.test(await p.text(at.about.privacy)) && await p.text(at.about.release) === 'Version ' + require('../../package.json').version, await p.text(at.about.release));
   for (const list of [at.start.links, at.about.links]) {
     const a = await p.page.$$eval(list, as => as.map(x => [x.getAttribute('href'), x.target, x.rel, x.children.length]));
     check('Ko-fi and the source are plain links without a referrer (D-63)', a.length === 2 && /ko-fi\.com\/rickytan4$/.test(a[0][0]) && /github\.com\/Tangineering\/Trigger-Trainer$/.test(a[1][0]) && a.every(x => x[1] === '_blank' && x[2] === 'noopener noreferrer' && x[3] === 0), a);
