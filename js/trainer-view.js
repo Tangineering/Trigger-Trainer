@@ -240,4 +240,4 @@ function renderDebug(s) {
 
 Object.assign(TT, { flash, updateSoundNotice, render, layout, drawTarget, commandNow, buttonNote });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/trainer-view.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/trainer-view.js'] = '1.1.0';   // written by scripts/stamp.js

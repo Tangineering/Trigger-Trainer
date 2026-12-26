@@ -84,4 +84,4 @@ function bindInput() {
 
 Object.assign(TT, { applyTouches, isPortrait, PORTRAIT_HOLD_MS, screenAngle, bindMotion, bindInput });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/input.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/input.js'] = '1.1.0';   // written by scripts/stamp.js

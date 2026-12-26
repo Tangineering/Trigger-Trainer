@@ -92,4 +92,4 @@ function bindSettings() {
 
 Object.assign(TT, { buildSettings, prepareSettings, openSettings, closeSettings, bindSettings, showChoice, bindChoice });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/settings.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/settings.js'] = '1.1.0';   // written by scripts/stamp.js

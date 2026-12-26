@@ -13,4 +13,4 @@ function bindDetails() { onTap($('detailsBack'), close); }
 
 Object.assign(TT, { openDetails, bindDetails });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/details.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/details.js'] = '1.1.0';   // written by scripts/stamp.js

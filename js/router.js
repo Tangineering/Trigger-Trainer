@@ -85,4 +85,4 @@ function bindRouter() {
 
 Object.assign(TT, { go, open, close, engineRuns, guardTaps, tapGuarded, settled, bindRouter });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/router.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/router.js'] = '1.1.0';   // written by scripts/stamp.js

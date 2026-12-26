@@ -37,4 +37,4 @@ function bindStart() {
 
 Object.assign(TT, { renderStart, setHand, renderVersionLine, bindStart });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/start.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/start.js'] = '1.1.0';   // written by scripts/stamp.js

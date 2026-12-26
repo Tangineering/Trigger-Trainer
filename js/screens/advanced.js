@@ -97,4 +97,4 @@ function bindAdvanced() {
 
 Object.assign(TT, { openAdvanced, openRecorder, showAdvanced, renderAdvanced, bindAdvanced });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/advanced.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/advanced.js'] = '1.1.0';   // written by scripts/stamp.js

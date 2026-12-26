@@ -67,4 +67,4 @@
 
   Object.assign(E, { turn, muzzleAngle, muzzleAngleFrom, ZONES, zoneFor, inZone, norm360, rt, r2, r4, hasRotation, rotationFresh });
 })(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/geometry.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/geometry.js'] = '1.1.0';   // written by scripts/stamp.js

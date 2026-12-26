@@ -143,4 +143,4 @@ function sessionResult(m, { ms = 0, alarms = [], rule180 = true } = {}) {
 
 Object.assign(TT, { alarmKind, runResult, sessionResult });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/verdict.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/verdict.js'] = '1.1.0';   // written by scripts/stamp.js

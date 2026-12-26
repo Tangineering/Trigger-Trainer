@@ -8,6 +8,8 @@ only and were not public. Format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
 ### Changed
 - The finger can slide from the trigger back onto the frame. You do not have to lift it first. This also stops an alarm, and the finger can
   slide to the trigger again for the next shot.

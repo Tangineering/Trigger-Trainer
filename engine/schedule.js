@@ -42,4 +42,4 @@
 
   Object.assign(E, { mulberry32, classCycle, slotAt, nextSlotAfter });
 })(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/schedule.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/schedule.js'] = '1.1.0';   // written by scripts/stamp.js

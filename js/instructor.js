@@ -92,4 +92,4 @@ function showInstructorPage() {
 
 Object.assign(TT, { showInstructorPage });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/instructor.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/instructor.js'] = '1.1.0';   // written by scripts/stamp.js

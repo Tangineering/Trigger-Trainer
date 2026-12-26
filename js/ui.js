@@ -105,4 +105,4 @@ function bindTaps() {
 Object.assign(TT, { reducedMotion, $, stage, sizeCanvas, onTap, now, isIOS, isUi, isUiTouch, escHtml,
   bindTaps });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/ui.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/ui.js'] = '1.1.0';   // written by scripts/stamp.js

@@ -52,4 +52,4 @@
 
   Object.assign(E, { NOT_MEASURED, gradeShot, newTally, addToTally, summarize });
 })(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/grading.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/grading.js'] = '1.1.0';   // written by scripts/stamp.js

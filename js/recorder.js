@@ -105,4 +105,4 @@ function updateRecUi() {
 Object.assign(TT, { logRow, endRecording, stopRecording, REC_MAX_MS, saveNote, updateRecUi, DRILLS, startRecording,
   saveRecording });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/recorder.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/recorder.js'] = '1.1.0';   // written by scripts/stamp.js

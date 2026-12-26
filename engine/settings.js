@@ -53,4 +53,4 @@
 
   Object.assign(E, { DEFAULTS, K });
 })(globalThis.TDT_PARTS = globalThis.TDT_PARTS || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/settings.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['engine/settings.js'] = '1.1.0';   // written by scripts/stamp.js

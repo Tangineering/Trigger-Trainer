@@ -59,4 +59,4 @@ const menu = () => svg('-3 -3 426 116', trainer('safe', 'frame', { ring: true })
 const tutPics = { trainer: plain, moving, side: holdPic, above, rule180, clean, moved, menu };
 Object.assign(TT, { tutPics });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/tutorial-art.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/tutorial-art.js'] = '1.1.0';   // written by scripts/stamp.js

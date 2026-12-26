@@ -31,4 +31,4 @@ function bindResults() {
 
 Object.assign(TT, { drawVerdict, showDrillResult, drillAgain, bindResults });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/results.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/results.js'] = '1.1.0';   // written by scripts/stamp.js

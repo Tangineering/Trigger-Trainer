@@ -123,4 +123,4 @@ function loadSettings() {
 Object.assign(TT, { S, sensPreset, save, SENS_KEYS, sensitivityFor, advancedChanged, SLIDERS, setShotFlash, clearSaved,
   loadSettings });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/settings.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/settings.js'] = '1.1.0';   // written by scripts/stamp.js

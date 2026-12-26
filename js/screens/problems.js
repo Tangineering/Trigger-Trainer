@@ -92,4 +92,4 @@ function bindProblems() {
 
 Object.assign(TT, { renderMotion, showMotionAsk, motionRefused, openMotionHelp, motionBack, bindProblems });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/problems.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/problems.js'] = '1.1.0';   // written by scripts/stamp.js

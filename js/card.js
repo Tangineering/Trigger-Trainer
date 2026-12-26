@@ -19,4 +19,4 @@ function showCard() {
 
 Object.assign(TT, { showCard });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/card.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/card.js'] = '1.1.0';   // written by scripts/stamp.js

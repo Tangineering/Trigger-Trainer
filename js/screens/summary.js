@@ -32,4 +32,4 @@ function bindSummary() {
 
 Object.assign(TT, { finish, bindSummary });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/summary.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/screens/summary.js'] = '1.1.0';   // written by scripts/stamp.js

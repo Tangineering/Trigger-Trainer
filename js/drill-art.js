@@ -79,4 +79,4 @@ const holdPic = () => `<svg viewBox="24 20 590 206" aria-hidden="true"><g fill="
 
 Object.assign(TT, { ART, phone, arrow, stepPics, turnPic, handPic, holdPic });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/drill-art.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/drill-art.js'] = '1.1.0';   // written by scripts/stamp.js

@@ -170,4 +170,4 @@ const commandTexts = () => [...Object.values(COMMANDS).map(c => c[2]), ...DRILL_
 
 Object.assign(TT, { COMMANDS, slidSince, commandFor, stepText, steady, infoFor, buttonFor, commandTexts });
 })(globalThis.TT = globalThis.TT || {});
-(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/command.js'] = '1.0.0';   // written by scripts/stamp.js
+(globalThis.TDT_LOADED = globalThis.TDT_LOADED || {})['js/command.js'] = '1.1.0';   // written by scripts/stamp.js
