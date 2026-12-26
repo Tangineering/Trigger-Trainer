@@ -38,7 +38,7 @@ updated: 2026-12-26
 
 | ID | Name | Title | Pri | Size | Status | Depends on | Track |
 |----|------|-------|-----|------|--------|------------|-------|
-| WQ-087 | Slide to Frame | Let the trigger finger slide back onto the frame without a lift | P1 | M | queued | — | alarm |
+| WQ-087 | Slide to Frame | Let the trigger finger slide back onto the frame without a lift | P1 | M | claimed:round-20261226-1 | — | alarm |
 | WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:user | — | docs |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
@@ -60,7 +60,7 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 
 ### WQ-087 Slide to Frame — Let the trigger finger slide back onto the frame without a lift
 
-- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
+- **Status:** claimed:round-20261226-1 · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
 - **Added:** 2026-12-26 by Ricky's request in the release 1.0.0 session
 - **Depends on:** — · **Blocks:** —
 
