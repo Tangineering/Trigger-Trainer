@@ -15,6 +15,8 @@ module.exports = [
   ['left-handed layout not mirrored', ["if (S.hand === 'left') x = 1 - x;", '']],
   ['yaw sign wrong at one screen angle', ['=== 270 ? -1 : 1;', '=== 270 ? 1 : 1;']],
   ['the finger on the trigger also counts on the frame (D-75, D-193)', ['if (st.trig && id === st.trig.id) continue;', '']],
+  ['the trigger finger does not slide back onto the frame (D-192)', ['if (st.trig && slidBack(st.touches.get(st.trig.id))) return endTrigger(t);', '']],
+  ['any contact with the strip takes the finger off the trigger (D-193)', ['SLIDE_IN_FRACTION: 0.2,', 'SLIDE_IN_FRACTION: 0,']],
   ['no movement from gravity-only samples', ['lin = Math.hypot(m.gx - grav.x, m.gy - grav.y, m.gz - grav.z);', 'lin = 0;']],
   ['a pause does not restart the drill', ['\n      freshRun(st.drill);\n', '\n']],
   ['Transitions: drift reference kept at a lift', ['if (wasFree) rebaseDrift();', '']],

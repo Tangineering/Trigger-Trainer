@@ -9,8 +9,8 @@
     moveDps: 25,         // rotation-rate alarm threshold, deg/s
     moveAcc: 1.5,        // linear-acceleration alarm threshold, m/s^2
     graceMs: 300,        // ignore motion this long after the finger leaves the frame
-    offFrameDeg: 5,      // off the frame, muzzle drift (deg, roll ignored) past this from where it pointed
-                         // when the finger left alarms, however slow; D-56, 5° (D-81)
+    offFrameDeg: 5,      // off the frame, muzzle drift (deg, roll ignored) past this from where it pointed when the loss of
+                         // the frame was confirmed (REST_LOSS_DEBOUNCE_MS after the lift) alarms, however slow; D-56, 5° (D-81)
     jerkMs: 300,         // during a press, total movement longer than this alarms (one short jerk doesn't); D-47
     rule180: true,       // alarm when the muzzle points more than limit180Deg from downrange
     limit180Deg: 90,
@@ -29,6 +29,8 @@
   const K = Object.freeze({
     TRIGGER_FWD_PX: 40,          // trigger zone (and the guard's front edge) sit this many CSS px toward the muzzle (D-72, D-82)
     REST_LOSS_DEBOUNCE_MS: 60,   // contact flicker tolerance on the frame strip
+    SLIDE_IN_FRACTION: 0.2,      // the trigger finger that slides this far into the frame strip (part of its height, from the
+                                 // lower edge) leaves the trigger and counts on the frame, without a lift (D-192, D-193)
     RESET_FRACTION: 0.5,         // trigger re-arms after returning forward to this fraction of travel
     FOLLOW_THROUGH_MS: 350,      // keep tracing aim this long after the break
     PULL_START_FRACTION: 0.15,   // a press starts once the trigger is pulled this fraction of pullPx; the pull that is
@@ -678,7 +680,7 @@
   /** One read-only object for the life of the engine: each field reads the present state, so a frame allocates nothing. The
    *  lists (shots, trace, drillRuns), tally, touches and axisEst are those of the engine: read them, never change or keep them.
    *  The names are those of the state where the value is the same. docs/ARCHITECTURE.md lists the fields. */
-  function createView(st, { muzzleBack, extraFinger }) {
+  function createView(st, { muzzleBack, muzzleDeg, extraFinger, triggerOnFrame, shotOnTouch }) {
     const traced = () => (st.trig && st.trig.trace.length ? st.trig : st.lastTrace);
     return Object.freeze({
       // finger
@@ -688,6 +690,8 @@
       get onTrigger() { return !!st.trig; },
       get pull() { return st.trig ? st.trig.pull : 0; },
       get fired() { return !!st.trig && st.trig.fired; },
+      get shotOnTouch() { return shotOnTouch(); },
+      get triggerOnFrame() { return triggerOnFrame(); },
       get inPress() { return st.inPress; },
       get ignored() { return st.ignored.size; },
       get extraFinger() { return extraFinger(); },
@@ -702,6 +706,7 @@
       // motion
       get refSet() { return st.refSet; },
       get dev180() { return st.dev180; },
+      get muzzleDeg() { return muzzleDeg(); },
       get devOff() { return st.devOff; },
       get aimH() { return st.aimH; },
       get aimV() { return st.aimV; },
@@ -755,7 +760,7 @@
       // Orientation since downrange was set (quaternion w,x,y,z, device frame → reference frame).
       q: [1, 0, 0, 0], dev180: 0, refSet: false,    // 180 check is off until setDownrange()
       prevW: null,                                 // previous body-frame rates [wx, wy, wz] (deg/s) for the gap bridge
-      qOff: null, devOff: 0,                       // orientation when the finger left the frame; drift from it (deg, D-56)
+      qOff: null, devOff: 0,                       // orientation when the loss of the frame was confirmed, REST_LOSS_DEBOUNCE_MS after the lift; drift from it (deg, D-56)
       trig: null, lastTrace: null, shots: [], tally: newTally(),
       touches: new Map(),
       ctrl: null,                                  // id of the one touch that controls the engine (D-113, D-115)
@@ -766,11 +771,12 @@
       drillFree: false,                            // Transitions window this tick: no move alarm on the trigger (D-112 d)
     };
     let grav = null, vw = 1, vh = 1;
+    let shotOnTouch = false;                       // a shot counted since this finger came onto the trigger; for view() only
     const axisEstimator = createAxisEstimator();
     /** Off the frame: count the drift from where the muzzle points now (D-56). */
     const rebaseDrift = () => { if (st.qOff) st.qOff = st.q.slice(); };
     const drills = createDrills(S, st, { emit, rebaseDrift, resetPress: () => { st.trig.moveMs = 0; } });
-    const view = createView(st, { muzzleBack, extraFinger });
+    const view = createView(st, { muzzleBack, muzzleDeg, extraFinger, triggerOnFrame, shotOnTouch: () => shotOnTouch });
 
     // 'auto' = x/y/z rotationRate order on every platform (the only order real recordings fit; D-52).
     const axisMode = () => (S.axisMode === 'auto' ? 'ios' : S.axisMode);
@@ -896,7 +902,8 @@
       }
     }
 
-    // D-75: the touch that engaged the trigger never counts as frame contact, wherever it moves.
+    // D-75, D-192: the touch that engaged the trigger never counts as frame contact while it is on the trigger. updateTrigger()
+    // ends that when the finger lifts or slides far enough into the strip.
     // D-115: an ignored touch never counts as frame contact.
     function restTouch() {
       let best = null;
@@ -911,8 +918,18 @@
 
     const rearPx = tc => (S.hand === 'left' ? tc.cx : -tc.cx);   // larger = further rearward
 
+    /** Has the trigger finger slid back onto the frame (D-192)? Only from K.SLIDE_IN_FRACTION of the height of the strip on: a
+     *  finger that presses near the lower edge can touch the strip, and it stays on the trigger (D-75, D-193). */
+    function slidBack(tc) {
+      const z = ZONES.rest;
+      return inZone(tc, z) && tc.y <= z.y + z.h * (1 - K.SLIDE_IN_FRACTION);
+    }
+
     function updateTrigger(t) {
       if (st.trig && !st.touches.has(st.trig.id)) endTrigger(t);
+      // Before the pull is read, so no shot breaks in the call that hands the finger over. It keeps control, and the next tick
+      // counts it on the frame.
+      if (st.trig && slidBack(st.touches.get(st.trig.id))) return endTrigger(t);
       if (!st.trig) {
         for (const [id, tc] of st.touches) {
           if (st.ignored.has(id)) continue;                            // D-115: an ignored touch never engages
@@ -974,8 +991,8 @@
     function endTrigger(t) {
       if (st.trig && st.trig.trace.length) st.lastTrace = st.trig;
       const wasFree = drills.free();
-      st.trig = null;
-      // Transitions (D-112 f): a finger lifted off the trigger inside the window, not onto the frame, is judged by the
+      st.trig = null; shotOnTouch = false;
+      // Transitions (D-112 f): a finger that leaves the trigger inside the window, not onto the frame, is judged by the
       // normal off-frame rules from here, so the swing already made is not counted as drift.
       if (wasFree) rebaseDrift();
       st.trigOffAt = t;
@@ -999,13 +1016,23 @@
       st.shots.push(shot);
       if (st.shots.length > 200) st.shots.shift();       // drawing only; totals live in st.tally
       addToTally(st.tally, shot);
-      tr.fired = true; tr.breakT = t; tr.breakIdx = tr.trace.length;
+      tr.fired = true; tr.breakT = t; tr.breakIdx = tr.trace.length; shotOnTouch = true;
       emit({ type: 'shot', t, shot });
       drills.shot(t, shot);
     }
 
     /** Is the muzzle back inside the limit, so that a 180 alarm may end? True without the rule or without downrange. */
     function muzzleBack() { return !S.rule180 || !st.refSet || st.dev180 < S.limit180Deg - K.HYST_180_DEG; }
+
+    /** The angle from downrange at this moment, also while the engine is paused; st.dev180 is that of the last tick. */
+    function muzzleDeg() { return st.refSet ? muzzleAngle(st.q) : 0; }
+
+    /** Does the trigger finger lie on the lowest part of the frame strip? It counts there only when it slides higher (slidBack())
+     *  or is lifted and laid down again (D-75, D-192). */
+    function triggerOnFrame() {
+      const tc = st.trig && st.touches.get(st.trig.id);
+      return !!tc && inZone(tc, ZONES.rest);
+    }
 
     /** Does an ignored finger (D-115) lie on the frame strip or on the trigger, where it does nothing? */
     function extraFinger() {
@@ -1094,7 +1121,7 @@
     // jerk is graded, not alarmed, but more than jerkMs of movement in total still alarms.
     // Grace also applies after a press ends and after the finger leaves the trigger.
     // In every off-frame state (trigger and press included) the muzzle may also drift at most
-    // offFrameDeg from where it pointed when the finger left, however slowly (D-56).
+    // offFrameDeg from where it pointed when the loss of the frame was confirmed (st.qOff), however slowly (D-56).
     // Inside the Transitions window (st.drillFree, D-112 d) none of these start an alarm; the 180 rule stays.
     function tickMoveAlarm(t, moving) {
       if (st.onRest || st.alarmActive || st.drillFree) return;
@@ -1232,7 +1259,7 @@
 
   // Bump when a change alters engine outputs for the same inputs. Recordings store this;
   // replay.js only demands live == replay for recordings made with the current version.
-  const VERSION = '0.21.0';
+  const VERSION = '0.22.0';
 
   // The order of index.html: a file takes names only from the files before it (tests/site/scripts.test.js checks this).
   const FILES = ['settings', 'geometry', 'axis-estimate', 'grading', 'schedule', 'drills', 'view', 'core', 'recording'];
