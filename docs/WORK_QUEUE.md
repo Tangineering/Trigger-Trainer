@@ -30,14 +30,15 @@ How to use it:
   Rules in `work-queue-add`, "Field rules".
 
 ```yaml
-next_id: WQ-087
-updated: 2026-12-23
+next_id: WQ-088
+updated: 2026-12-26
 ```
 
 ## Index
 
 | ID | Name | Title | Pri | Size | Status | Depends on | Track |
 |----|------|-------|-----|------|--------|------------|-------|
+| WQ-087 | Slide to Frame | Let the trigger finger slide back onto the frame without a lift | P1 | M | queued | — | alarm |
 | WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:user | — | docs |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
@@ -56,6 +57,39 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 ---
 
 ## Items
+
+### WQ-087 Slide to Frame — Let the trigger finger slide back onto the frame without a lift
+
+- **Status:** queued · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
+- **Added:** 2026-12-26 by Ricky's request in the release 1.0.0 session
+- **Depends on:** — · **Blocks:** —
+
+**Context.** A finger may slide from the frame to the trigger, but not back: D-75 Trigger Wins says that a touch that engaged the trigger never counts as frame contact until it is lifted. Ricky, 2026-12-26: "I want to change it so that sliding to the frame is accepted as well without raising the finger off the screen first. This is the main usability trip up I'm seeing with new users."
+
+D-75 exists because a finger can drift into the frame strip during a press. The strip ends at y = 0.544 and the trigger zone starts at y = 0.574. Measured over every recording on 2026-12-26, a finger that engaged the trigger entered the strip two times: `iphone-15/tdt-jerked-press-2026-10-21-03-36-36` (452 ms, 2.7% of the strip height deep, after a shot) and `iphone-15/tdt-press-wobble-2026-10-21-03-36-52` (503 ms, 7.4% deep). A handover at the edge of the strip removes a shot from the first recording. A handover at a depth of 20% (about 20 px) changes neither, needs no delay, and keeps a fast string at the edge of the strip working.
+
+**Scope.**
+- `engine/settings.js`: a constant in `K`, for example `SLIDE_IN_FRACTION: 0.2`, the part of the height of the frame strip, measured from its lower edge.
+- `engine/core.js`, `updateTrigger()`: when the touch of `st.trig` lies in `ZONES.rest` and is at least that deep, call `endTrigger(t)` and leave the trigger disengaged. The same touch keeps control (`resolveControl()`) and `restTouch()` then counts it as frame contact at the next tick. This applies in every state: at rest, after a shot, during a pull, in an alarm, in every drill, and before arming (it then ends the alarm of D-149 and arms). No shot may break in the touch call that hands over.
+- A finger less deep than that stays on the trigger, as now. Its help text (`infoFor()` in `js/command.js`, `stripText` in `js/trainer-view.js`) must no longer ask for a lift: tell the student to slide the finger higher onto the frame. Keep `triggerOnFrame`, `slidSince()` and `slidOff()` for this case.
+- The same finger can slide back to the trigger and engage it again, with a new zero point of the pull.
+- The one-finger rule (D-113, D-115) stays: a second finger still counts for nothing.
+- `VERSION` in `engine.js` becomes 0.22.0. State the differences in `tests/differential-intended.js`; adapt the fault for D-75 in `tests/differential-faults.js`. Follow `docs/spec/tests.md`.
+- Tests: `tests/engine/alarm.test.js`, `tests/engine/command.test.js`, `tests/replay.js` (the D-75 check), `tests/browser/trainer.test.js`, and new checks for each state above, both hands, the depth just below and above the limit, and the way back to the trigger. Change an old expectation only where this item changes the rule.
+- Documents: every statement that becomes wrong in `docs/spec/` (`behavior.md` sections 3, 4, 5 and 9, `page.md`), `docs/ARCHITECTURE.md`, `docs/CLASS_USE.md`, `docs/PHONE_CHECK.md` (steps 30, 31, 61; keep the step numbers), `card.html`, code comments. Add lines under `[Unreleased]` in `CHANGELOG.md`.
+- `docs/DECISIONS.md`: row D-192 Slide to Frame (Ricky, 2026-12-26, amends D-75 and D-149, with the quote above) and row D-193 Slide to Frame Details (`Claude (proposed)`: the depth, its evidence, the text, and other choices). Update the status of D-75 and D-177 only.
+- Out of scope: the zones, the pull distance, the grading, the release number, `docs/WORK_QUEUE.md`, `docs/WORK_COMPLETED.md`, and any edit of a recording.
+
+**Acceptance.**
+- A finger that slides from the trigger to the middle of the strip gives frame contact at the next tick: `trigOff`, then `ok`, or `alarmStop` with `ok` or `armed`. Movement is then safe.
+- A press or string with the finger in the lowest 20% of the strip fires and counts as before.
+- No recording of a real phone changes its events, shots or grades. If one does, the report names it and the reason.
+- `npm test` passes, apart from checks that the environment cannot run; the report names each one.
+- *Owner-verifiable:* on a phone, sliding down to the trigger and up to the frame works without a lift, and a slide back does not fire a shot by accident.
+
+**Verification.** `npm run test:replay`, `npm run test:diff`, `node tests/differential.js --faults`, `npm test`, with counts.
+
+---
 
 ### WQ-006 Second Phone Recordings — Record axis and clean-press drills on an iPhone and a second Android phone
 
