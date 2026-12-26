@@ -38,7 +38,7 @@ updated: 2026-12-26
 
 | ID | Name | Title | Pri | Size | Status | Depends on | Track |
 |----|------|-------|-----|------|--------|------------|-------|
-| WQ-087 | Slide to Frame | Let the trigger finger slide back onto the frame without a lift | P1 | M | claimed:round-20261226-1 | — | alarm |
+| WQ-087 | Slide to Frame | Let the trigger finger slide back onto the frame without a lift | P1 | M | blocked:owner-machine | — | alarm |
 | WQ-006 | Second Phone Recordings | Record axis and clean-press drills on an iPhone and a second Android phone | P1 | S | blocked:owner-machine | — | recordings |
 | WQ-042 | GitHub Repo Metadata | Set the GitHub repository description, topics, website and social preview | P2 | S | blocked:user | — | docs |
 | WQ-047 | Main Branch Protection | Protect main: require a pull request and the replay check | P2 | S | blocked:owner-machine | — | hygiene |
@@ -60,8 +60,8 @@ Tracks: axis · platform · recordings · grading · alarm · layout · decision
 
 ### WQ-087 Slide to Frame — Let the trigger finger slide back onto the frame without a lift
 
-- **Status:** claimed:round-20261226-1 · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
-- **Added:** 2026-12-26 by Ricky's request in the release 1.0.0 session
+- **Status:** blocked:owner-machine · **Priority:** P1 · **Size:** M · **Track:** alarm · **Env:** any
+- **Added:** 2026-12-26 by Ricky's request in the release 1.0.0 session · **Updated:** 2026-12-26: the agent half landed (63c5762, 940eedf, 85850e1, ff59128; release 1.1.0, 7fbefa1; round-20261226-1). No recording changes. Remaining, for the owner: steps 29 to 31, 61 and 62 of `docs/PHONE_CHECK.md` on the iPhone and the Android phone; look for a shot by accident on the way up to the frame, and for a finger that misses the frame because it slides up behind it (I-37 Slide Behind the Strip)
 - **Depends on:** — · **Blocks:** —
 
 **Context.** A finger may slide from the frame to the trigger, but not back: D-75 Trigger Wins says that a touch that engaged the trigger never counts as frame contact until it is lifted. Ricky, 2026-12-26: "I want to change it so that sliding to the frame is accepted as well without raising the finger off the screen first. This is the main usability trip up I'm seeing with new users."
