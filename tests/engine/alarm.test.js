@@ -137,7 +137,7 @@ for (const hand of ['right', 'left']) test(`the trigger finger slides onto the f
   }
 
   // And back: the same touch engages again, with a new zero point.
-  r = await ready(); pull(r, 70); move(r, FRAME[0], FRAME[1], 8); move(r, T0 - 40, TRIGGER[1], 3); s = r.st();
+  r = await ready(); pull(r, 70); move(r, FRAME[0], FRAME[1], 8); move(r, T0 - 40, TRIGGER[1], 6); s = r.st();     // longer than the 60 ms after which the loss of the frame counts
   check('back on the trigger: engaged, pull 0, no shot', s.trig && s.trig.pull === 0 && !s.trig.fired && !s.onRest && s.shots === 1 && !s.alarmActive && r.types(/^trigOn$/).length === 1, s);
   pull(r, 40 + 55); check('55 px from there do not fire', r.st().shots === 1); pull(r, 40 + 62); check('62 px do', r.st().shots === 2);
   for (let i = 0; i < 5; i++) { move(r, FRAME[0], FRAME[1], 4); move(r, T0, TRIGGER[1], 2); for (const px of [30, 65]) pull(r, px); }
